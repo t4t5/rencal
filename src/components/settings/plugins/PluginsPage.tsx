@@ -108,7 +108,7 @@ export function PluginsPage() {
 
   return (
     <div className="flex w-full min-w-0 flex-col">
-      <div className="flex shrink-0 flex-col gap-3 border-b border-border p-4 pt-7">
+      <div className="flex shrink-0 flex-col gap-3 border-b border-border p-4">
         <div className="flex items-center gap-2">
           <Input
             variant="default"

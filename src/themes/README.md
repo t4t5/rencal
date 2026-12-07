@@ -375,11 +375,9 @@ sidebar apart from the calendar-group tabs without relying on layout. Like
 `calendars`, `reminders`, `themes`, `plugins`): on `settings-window` it is the
 active page, and each `settings-page` and sidebar `tabs-trigger` carries its own.
 
-Each settings page's scrolling pane exposes `settings-content`. On Linux and
-Windows, the settings window's own close button exposes `settings-close`; macOS
-uses the native title bar instead. The calendar colour dialog's hue slider is a
-native range input exposing `hue-slider`, so its WebKit slider pseudo-elements
-can be styled.
+Each settings page's scrolling pane exposes `settings-content`. The calendar
+colour dialog's hue slider is a native range input exposing `hue-slider`, so
+its WebKit slider pseudo-elements can be styled.
 
 Toasts are rendered by Sonner on the `--toast` surface, with the icon in the
 type's status colour. Style them further through its `data-sonner-toast`
