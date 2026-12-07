@@ -188,7 +188,9 @@ build-notifierd:
 
 # Install the reminder daemon binary + systemd user unit, then enable + start it.
 # Also drops the rencal icon at the XDG user path so daemon notifications get
-# the app icon (deb/rpm/AUR installs put it at /usr/share/icons/... instead).
+# the app icon (deb/rpm/AUR installs put it at /usr/share/icons/... instead),
+# unless something is already there: Omarchy links its themed icon to that path
+# and never replaces a regular file.
 # Idempotent — safe to re-run after rebuilds.
 install-notifierd: build-notifierd
   install -Dm755 src-tauri/target/release/rencal-notifierd ~/.local/bin/rencal-notifierd
@@ -196,7 +198,7 @@ install-notifierd: build-notifierd
   sed 's|/usr/bin/rencal-notifierd|%h/.local/bin/rencal-notifierd|' \
     src-tauri/notifierd/rencal-notifierd.service \
     > ~/.config/systemd/user/rencal-notifierd.service
-  install -Dm644 src-tauri/icons/linux/icon.svg ~/.local/share/icons/hicolor/scalable/apps/rencal.svg
+  [ -e ~/.local/share/icons/hicolor/scalable/apps/rencal.svg ] || install -Dm644 src-tauri/icons/linux/icon.svg ~/.local/share/icons/hicolor/scalable/apps/rencal.svg
   systemctl --user daemon-reload
   systemctl --user enable --now rencal-notifierd.service
   -systemctl --user restart rencal-notifierd.service
@@ -208,7 +210,7 @@ uninstall-notifierd:
   -systemctl --user disable --now rencal-notifierd.service
   rm -f ~/.local/bin/rencal-notifierd
   rm -f ~/.config/systemd/user/rencal-notifierd.service
-  rm -f ~/.local/share/icons/hicolor/scalable/apps/rencal.svg
+  [ -L ~/.local/share/icons/hicolor/scalable/apps/rencal.svg ] || rm -f ~/.local/share/icons/hicolor/scalable/apps/rencal.svg
   systemctl --user daemon-reload
 
 # Tail the reminder daemon's logs
