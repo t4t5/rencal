@@ -23,7 +23,9 @@ const settled = (app: App) => app.wait(SETTLE_MS)
 async function compose(app: App, text: string, summary: string) {
   await tap(app, "id:compose-event")
   await app.waitFor("text:Meeting at 3pm")
-  await app.type("text:Meeting at 3pm", text)
+  // nsh 0.9 drops the rest of one step's keys while the first mounts the field's outline.
+  await app.type("id:compose-input", text[0])
+  await app.type("id:compose-input", text.slice(1))
   await app.waitUntil(() => app.value("id:event-summary") === summary)
   await app.press("text:ADD EVENT")
   await app.waitFor("id:compose-event", { timeout: 3000 })

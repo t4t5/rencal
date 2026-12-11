@@ -19,7 +19,9 @@ test("picks a date from another month through the month select", async () => {
   const app = await openApp()
   await tap(app, "id:compose-event")
   await app.waitFor("text:Meeting at 3pm")
-  await app.type("text:Meeting at 3pm", `${TITLE} tomorrow at 1pm`)
+  // nsh 0.9 drops the rest of one step's keys while the first mounts the field's outline.
+  await app.type("id:compose-input", TITLE[0])
+  await app.type("id:compose-input", `${TITLE.slice(1)} tomorrow at 1pm`)
   await app.waitUntil(() => app.value("id:event-summary") === TITLE)
   await app.press("text:ADD EVENT")
   await app.waitFor("id:compose-event", { timeout: 3000 })

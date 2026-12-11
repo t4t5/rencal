@@ -69,7 +69,7 @@ const pointAnchor = (press: PressEvent): Bounds => ({
 export const clearPopoverAnchor = () => anchor.set(null)
 
 // Whether the keyboard focus is in what floats over the calendar (`Overlays`):
-// a popover, a dialog. Only Rust hears focus-within, through `FocusWatch`.
+// a popover, a dialog, as its `onFocusIn` / `onFocusOut` report it.
 const overlaysFocus = signal(false)
 export const overlaysFocused = () => overlaysFocus()
 export const setOverlaysFocused = (focused: boolean) => overlaysFocus.set(focused)

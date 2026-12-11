@@ -4,7 +4,7 @@ The NSH port of renCal: a mixed app (TSX screens on QuickJS, a Rust crate in `na
 
 ## Commands
 
-Run from `app/`, with `~/.local/bin` on `PATH`. The `nsh` CLI must match the version of nsh's crates in `native/Cargo.toml`, since it generates the hosts and the type declarations: `nsh update` installs the latest release. `nsh.json`'s `nsh` makes every command refuse a CLI outside that version; bump it with the crates.
+Run from `app/`, with `~/.local/bin` on `PATH`. The `nsh` CLI must match the version of nsh's crates in `native/Cargo.toml`, since it generates the hosts and the type declarations: `nsh upgrade` installs the latest release (`nsh update` updates the app's nshm in `nsh.lock`). `nsh.json`'s `nsh` makes every command refuse a CLI outside that version; bump it with the crates.
 
 - `nsh check`: `cargo check`, then `tsc`. The only type check.
 - `nsh build`: read every warning; it reports unknown classes.
@@ -49,7 +49,7 @@ Run from `app/`, with `~/.local/bin` on `PATH`. The `nsh` CLI must match the ver
 - No `capabilities` key doesn't mean `fs`: `fs/promises` refuses every path until `capabilities.fs` grants it, and declaring the key limits everything else. The backend reads files; `Backend.pickPath` shows the system's file dialog. `Picker.pickFiles` gives a file's bytes but no path, and picks no folders, so it doesn't replace it.
 - On desktops Tab stops at every enabled `Input`, ignoring `focusable={false}`: keep a hidden or inert field out with `disabled`. A ref's `focus()` still works on it there.
 - On Linux a ref's `focus()` does nothing until the input is on screen, so one in a just-opened `Overlay` misses even after a `setTimeout`. Use `autoFocus`, which waits for the input to show.
-- On Linux Tab follows GTK's focus chain across the window, so an `Overlay` isn't next after what opened it. `onFocus` / `onBlur` are only a view's own: for focus coming into or leaving a subtree, wrap it in `FocusWatch` from `rencal/native` (`native/src/focus_watch.rs`; NSH has it for Rust only, longbridge/nsh#2477).
+- On Linux Tab follows GTK's focus chain across the window, so an `Overlay` isn't next after what opened it. `onFocus` / `onBlur` are only a view's own: for focus coming into or leaving a subtree, use `onFocusIn` / `onFocusOut` on a view around it.
 - Only `Input` reports keys, without modifiers. To capture a keystroke, bind them all (`components/settings/shortcuts/key-capture.ts`).
 - `style={{ display: "flex" }}` makes a view a row, like the `flex` class: write `flex-col` too.
 - `Command`'s `renderItem` content sits in a host a `flex-row` item would shrink to fit: keep `itemClass` a column (`components/ui/command.tsx` does).

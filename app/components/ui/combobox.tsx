@@ -1,7 +1,6 @@
 import type { ViewRef } from "nsh"
-import { cleanup, Keyboard, signal, split, Text } from "nsh"
+import { cleanup, Keyboard, signal, split, Text, View } from "nsh"
 import { Combobox as BaseCombobox, type ComboboxProps } from "nsh/base"
-import { FocusWatch } from "rencal/native"
 
 import { BlurOnPressOutside } from "@/components/ui/blur-on-press-outside"
 
@@ -50,7 +49,7 @@ export function Combobox(props: ComboboxProps & { variant?: "ghost" | "default" 
   }
   cleanup(() => clearTimeout(settling))
   return (
-    <FocusWatch onFocusIn={() => focused.set(true)} onFocusOut={() => focused.set(false)}>
+    <View onFocusIn={() => focused.set(true)} onFocusOut={() => focused.set(false)}>
       <BaseCombobox
         ref={(ref) => field.set(ref)}
         offset={4}
@@ -80,6 +79,6 @@ export function Combobox(props: ComboboxProps & { variant?: "ghost" | "default" 
       />
       {/* While open, a press on a row is outside too; the list handles those. */}
       <BlurOnPressOutside when={focused() && !isOpen()} anchor={field()} blur={blur} />
-    </FocusWatch>
+    </View>
   )
 }

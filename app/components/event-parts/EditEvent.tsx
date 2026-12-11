@@ -1,5 +1,4 @@
 import { cleanup, keymap, type JSX, signal, Text, token, untracked, View } from "nsh"
-import { FocusWatch } from "rencal/native"
 import type { RRule, RRuleSet } from "rrule"
 
 import { Button } from "@/components/ui/button"
@@ -38,7 +37,7 @@ function OverflowMenu(props: { onDuplicate: () => void; onDelete: () => void }) 
   // The button takes no focus handlers: the watch hears it.
   const stop = popupStop(STOP_PLACE.menu)
   return (
-    <FocusWatch onFocusIn={stop.onFocus} onFocusOut={stop.onBlur}>
+    <View onFocusIn={stop.onFocus} onFocusOut={stop.onBlur}>
       <Menu
         placement="bottom"
         align="end"
@@ -59,7 +58,7 @@ function OverflowMenu(props: { onDuplicate: () => void; onDelete: () => void }) 
         </MenuItem>
         <MenuItem label="Delete event" destructive onSelect={props.onDelete} />
       </Menu>
-    </FocusWatch>
+    </View>
   )
 }
 

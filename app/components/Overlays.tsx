@@ -1,5 +1,4 @@
 import { View } from "nsh"
-import { FocusWatch } from "rencal/native"
 
 import { AnnotateOverlay } from "@/components/annotate/AnnotateOverlay"
 import { ConnectPrompt } from "@/components/event-parts/ConnectPrompt"
@@ -28,10 +27,7 @@ import { EventDragOverlay } from "@/views/EventDragOverlay"
 export function Overlays() {
   return (
     <View class="absolute">
-      <FocusWatch
-        onFocusIn={() => setOverlaysFocused(true)}
-        onFocusOut={() => setOverlaysFocused(false)}
-      >
+      <View onFocusIn={() => setOverlaysFocused(true)} onFocusOut={() => setOverlaysFocused(false)}>
         <EventDragOverlay />
         <SearchPalette />
         <If when={isWideWindow()} else={<SheetEvent />}>
@@ -51,7 +47,7 @@ export function Overlays() {
           <AnnotateOverlay />
         </If>
         <Toaster />
-      </FocusWatch>
+      </View>
     </View>
   )
 }

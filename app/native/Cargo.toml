@@ -19,8 +19,8 @@ provider-tag = "v0.14.12"
 name = "rencal_native"
 
 [dependencies]
-nsh-core = "0.6.0"
-nsh-base = "0.6.0"
+nsh-core = "0.9.0"
+nsh-base = "0.9.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 specta = { version = "=2.0.0-rc.22", features = ["derive"] }
@@ -57,8 +57,8 @@ tar = "0.4"
 libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nsh-engine = { version = "0.6.0", default-features = false }
-nsh-platform-linux = { version = "0.6.0", default-features = false }
+nsh-engine = { version = "0.9.0", default-features = false }
+nsh-platform-linux = { version = "0.9.0", default-features = false }
 
 
 [target.'cfg(target_os = "macos")'.dependencies]

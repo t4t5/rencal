@@ -134,6 +134,7 @@ export function ComposeEventInput(props: { onExit: () => void }) {
       </If>
       <Input
         ref={input}
+        testID="compose-input"
         readonly={!isDrafting()}
         // Desktop Tab treats every enabled input as a stop, whatever `focusable` says.
         disabled={!isDrafting()}

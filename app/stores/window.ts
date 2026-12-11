@@ -14,6 +14,8 @@ export function startWindow() {
     win.set({ closeOnPress: false })
     cleanup(win.on("closePress", () => win.hide()))
   }
+  // NSH windows close independently: an open Settings would keep the app running.
+  cleanup(win.on("close", () => Application.quit()))
   // GTK's "hidden" keeps a close button, which a tiling compositor's windows don't
   // have, and "default" draws no bar there and the system's on stacking ones.
   if (platform.os === "macos") win.set({ titleBar: { style: "hidden" } })

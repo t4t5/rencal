@@ -1,5 +1,4 @@
 import { type JSX, signal, Text, token, View } from "nsh"
-import { FocusWatch } from "rencal/native"
 
 import { Combobox } from "@/components/ui/combobox"
 
@@ -47,7 +46,7 @@ export function TimeInput(props: {
 
   return (
     // Linux inputs report no presses, so the list opens as the field takes focus.
-    <FocusWatch onFocusIn={() => !props.disabled && open.set(true)}>
+    <View onFocusIn={() => !props.disabled && open.set(true)}>
       <Combobox
         // No gaps or end padding: the input and the chevron fill the row, so
         // every point of it takes a press.
@@ -106,6 +105,6 @@ export function TimeInput(props: {
           </View>
         )}
       />
-    </FocusWatch>
+    </View>
   )
 }

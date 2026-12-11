@@ -45,6 +45,12 @@ test("settings: opening it again brings the open window forward", async () => {
   expect(app.count("text:Time format")).toBe(1)
 })
 
+test("settings: closing the main window quits the app, Settings and all", async () => {
+  const app = await openSettings()
+  await app.window("main").pressClose()
+  expect(app.quit()).toBe(true)
+})
+
 // Escape in a dialog of Settings closes the dialog on the desktops, but the
 // headless driver hands Escape to the window's `closeOnEscape` first.
 test("settings: closing a dialog in Settings leaves Settings open", async () => {
@@ -64,7 +70,7 @@ test("themes: picking one switches the app live", async () => {
   const app = await openSettings()
   await app.press("text:Themes")
   // A new config syncs with the system, which would put Nord in the slot not showing.
-  await app.press("text:SINGLE THEME")
+  await app.press("text:Single theme")
   await app.waitFor("label:Nord")
 
   await app.press("label:Nord")
@@ -78,16 +84,16 @@ test("themes: syncing follows the system's appearance, off Omarchy", async () =>
   const app = await openSettings()
   await app.press("text:Themes")
   await app.waitFor("text:Theme mode")
-  await app.press("text:SINGLE THEME")
+  await app.press("text:Single theme")
   await app.waitFor("label:Nord")
-  await app.press("text:SYNC WITH SYSTEM")
+  await app.press("text:Sync with system")
 
   // Omarchy's palette replaces the pair on a desktop that has it.
   await app.waitUntil(
     () => app.shows("text:Choosing for") || app.shows("text:renCal follows your Omarchy theme."),
   )
   if (app.shows("text:renCal follows your Omarchy theme.")) {
-    await app.press("text:SINGLE THEME")
+    await app.press("text:Single theme")
     await app.waitFor("label:Nord")
     return
   }
@@ -97,6 +103,6 @@ test("themes: syncing follows the system's appearance, off Omarchy", async () =>
   await app.setColorScheme("dark")
   await app.waitUntil(() => app.spanStyle("text:Theme mode").color === "#ffffffff")
 
-  await app.press("text:SINGLE THEME")
+  await app.press("text:Single theme")
   await app.waitFor("label:Nord")
 })
