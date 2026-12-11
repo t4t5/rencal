@@ -8,9 +8,19 @@ Run from `app/`, with `~/.local/bin` on `PATH`. The `nsh` CLI must match the ver
 
 - `nsh check`: `cargo check`, then `tsc`. The only type check.
 - `nsh build`: read every warning; it reports unknown classes.
-- `nsh test .`: every Rust and TS test.
-- `nsh run .`: the app, TSX hot, Rust restarts. Never run it against real data while developing: set `XDG_CONFIG_HOME` to an isolated config (`.agents/skills/screenshots` makes one).
+- `just nsh-test [filter]`: the Rust and TS tests (only those whose name contains `filter`), against a mock caldir on the week they pin. Never a bare `nsh test .`: the flow tests write events to whatever caldir is active, real calendars included.
+- `just nsh-demo`: the app on this week's mock data, TSX hot, Rust restarts. Use it, not a bare `nsh run .`; `just nsh-dev` is the user's, against their real calendars. Both `nsh-demo` and `nsh-test` go through `../scripts/nsh-sandbox.sh`, which moves only the XDG config, data and state dirs.
 - `RENCAL_ANNOTATE=1 nsh run .`: annotate mode (`mod+shift+a`), for the user's feedback. It copies a Markdown prompt of pinned notes, with where each points and the app's state, for the user to paste; the screenshot it links goes in `../.agents/feedback/`. Views name themselves to it with `ref={inspectable(...)}` (`lib/inspect.ts`).
+
+## Fast feedback
+
+A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep it warm and run as little as tells you what you need:
+
+- After an edit, the post-edit hook type checks it: nsh's `tsc` for TSX (under a second), `cargo check` for `native/`. Don't run `nsh check` or tests on top of that per edit.
+- Looks and layout: read the code, change the TSX, and let the user's running `nsh run` hot-reload it. Don't build or test to look at a change.
+- Logic (`lib/`, `stores/`, `native/`): one `just nsh-test <filter>` for the area you touched. The whole suite only before handing over, and only when asked.
+- Never change `HOME`, `CARGO_HOME`, `RUSTUP_HOME` or `XDG_CACHE_HOME` for an nsh command: the registry path is in every crate's fingerprint, so it rebuilds everything, and does again when it's put back. `../scripts/nsh-sandbox.sh` isolates what needs it.
+- One build at a time: `app/target` is shared with the user's `nsh run`. Never wrap a build in a `timeout`; run a long one in the background and wait for it.
 
 ## Layout
 

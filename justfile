@@ -251,19 +251,13 @@ nsh-dev: nsh-providers
 
 # Run the NSH port against a generated mock caldir, leaving your calendars alone
 nsh-demo: nsh-providers
-    #!/usr/bin/env bash
-    set -euo pipefail
-    export RENCAL_SHOTS_DIR="${XDG_RUNTIME_DIR:-/tmp}/rencal-nsh-demo"
-    .agents/skills/screenshots/scripts/shots.sh setup
-    cd app
-    XDG_CONFIG_HOME="$RENCAL_SHOTS_DIR/xdg" nsh run .
+    scripts/nsh-sandbox.sh run .
 
 # Type check the NSH port (Rust, then TSX)
 [working-directory('app')]
 nsh-check:
     nsh check
 
-# Run the NSH port's Rust and TSX tests
-[working-directory('app')]
-nsh-test:
-    nsh test .
+# Run the NSH port's tests against a mock caldir; `just nsh-test settings` runs only tests named with "settings"
+nsh-test filter="":
+    scripts/nsh-sandbox.sh test . {{ if filter == "" { "" } else { "--filter " + quote(filter) } }}
