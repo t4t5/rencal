@@ -1,12 +1,14 @@
-import { type AnimatedNode, Text, View, type ViewRef } from "nsh"
+import { type AnimatedNode, signal, Text, untracked, View, type ViewRef } from "nsh"
 
 import { Tooltip } from "@/components/ui/tooltip"
 
+import { dayAt } from "@/lib/day-hits"
+import { type ResizeEdge, resizeEdgeAt } from "@/lib/event-drag"
 import { DAY_MINUTES, formatTime } from "@/lib/event-time"
 import { type AllDayBar, type TimedBlock } from "@/lib/layout"
 import { cn, FOCUS_RING } from "@/lib/utils"
 
-import { activeDrag, dragRole, eventDragHandlers } from "@/stores/drag"
+import { activeDrag, dragRole, eventDragHandlers, isDraggable } from "@/stores/drag"
 import { timeFormat } from "@/stores/settings"
 import { typography } from "@/themes"
 import {
@@ -60,6 +62,18 @@ export function TimedEventBlock(props: {
     props.block().item.endMinutes > DAY_MINUTES ? start() : `${start()} ${dash} ${end()}`
   const summary = () => event().summary || UNTITLED
 
+  // The edge a press `y` points below the block's top would resize. The hover
+  // cursor and the press use the same test, so the cursor matches what a press does.
+  const edgeAt = (y: number): ResizeEdge | null =>
+    untracked(() =>
+      isDraggable(event()) ? resizeEdgeAt({ top: 0, bottom: box().height }, y) : null,
+    )
+  const hoverEdge = signal<ResizeEdge | null>(null)
+  const resizeEdge = (point: { x: number; y: number }) => {
+    const column = dayAt(point.x, point.y, "timed")
+    return column ? edgeAt(point.y - column.rect.y - untracked(box).top) : null
+  }
+
   return (
     <View
       ref={block}
@@ -76,7 +90,13 @@ export function TimedEventBlock(props: {
       }
       onPress={(press) => pressBlock(event(), block, press)}
       onContextMenu={(menu) => openEventMenu(event(), block, menu)}
-      {...eventDragHandlers({ event, kind: "block", block: () => block })}
+      onMouseMove={(mouse) =>
+        hoverEdge.set(
+          mouse.pressedButton || untracked(activeDrag) ? null : edgeAt(mouse.position.y),
+        )
+      }
+      onMouseLeave={() => hoverEdge.set(null)}
+      {...eventDragHandlers({ event, kind: "block", block: () => block, resizeEdge })}
       class={cn(
         "absolute overflow-hidden rounded-(--radius-sm) ring-1 ring-background",
         FOCUS_RING,
@@ -95,6 +115,7 @@ export function TimedEventBlock(props: {
         paddingRight: PADDING + box().coveredWidth,
         ...blockStyle(event()),
         zIndex: role() === "preview" ? 10 : undefined,
+        cursor: hoverEdge() ? "ns-resize" : undefined,
       }}
     >
       <If when={stripe()}>

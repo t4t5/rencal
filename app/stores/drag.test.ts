@@ -118,6 +118,40 @@ describe("drag", () => {
     expect(formatDateKey(pendingEdit()!.current.start)).toBe("2026-11-03")
   })
 
+  test("a dropped recurring event stays where it was left until the dialog closes", () => {
+    setDayAreas("test", () => timedAreas())
+    const event = eventAt(day(0), 9, true)
+    setCalendarEvents(() => [event])
+
+    startEventDrag(event, { x: 50, y: 190 }, "block", undefined)
+    movePointer({ x: 150, y: 190 })
+    endGesture({ commit: true })
+    expect(displayedEvents().map((shown) => formatDateKey(shown.start))).toEqual(["2026-11-03"])
+
+    closeEditDialog()
+    expect(displayedEvents()).toEqual([event])
+  })
+
+  test("resizing moves only the dragged end, and the preview takes the block's place", () => {
+    setDayAreas("test", () => timedAreas())
+    const event = eventAt(day(0), 9)
+    setCalendarEvents(() => [event])
+
+    // Grabbed on its bottom edge, dragged to 11:36 on the same day.
+    startEventDrag(event, { x: 50, y: 199 }, "block", undefined, "end")
+    movePointer({ x: 50, y: 216 })
+    const preview = activeDrag()?.preview
+    expect(preview && wallclockTime(preview.start)).toEqual({ hour: 9, minute: 0 })
+    expect(preview && wallclockTime(preview.end)).toEqual({ hour: 11, minute: 30 })
+    expect(displayedEvents()).toEqual([preview])
+    expect(dragRole(event)).toBe(null)
+
+    // Above the start, it stops one snap step after it.
+    movePointer({ x: 50, y: 150 })
+    const shortest = activeDrag()?.preview
+    expect(shortest && wallclockTime(shortest.end)).toEqual({ hour: 9, minute: 15 })
+  })
+
   test("cancelling a drag saves nothing, and the release finds nothing to do", () => {
     setDayAreas("test", () => timedAreas())
     const event = eventAt(day(0), 9, true)

@@ -1,18 +1,18 @@
 import { platform, View } from "nsh"
-import { Button as BaseButton } from "nsh/base"
 import { currentWindow, Window } from "nsh/desktop"
 
 import { Toaster } from "@/components/ui/toaster"
-import { Tooltip } from "@/components/ui/tooltip"
 
-import { CloseIcon } from "@/icons"
+import { needsNativeDecorations } from "@/lib/api/internal"
+
 import { SETTINGS_WINDOW, setSettingsOpen, settingsOpen, settingsTab } from "@/stores/view"
 
-import { settingsFrameless } from "./SettingsContent"
 import { NAV_ITEMS, SettingsSidebar } from "./SettingsSidebar"
 import { checkPluginUpdates } from "./plugins/plugin-updates"
 
 const isMacOS = platform.os === "macos"
+// GTK gives a dialog a title bar of its own; Omarchy's compositor draws one, with its close button.
+const settingsFrameless = platform.os === "linux" && !needsNativeDecorations()
 
 function SettingsPanel() {
   const win = currentWindow()
@@ -32,16 +32,6 @@ function SettingsPanel() {
           )}
         </Each>
       </View>
-      <If when={settingsFrameless}>
-        <BaseButton
-          accessibilityLabel="Close"
-          onPress={() => win.close()}
-          tooltip={<Tooltip label="Close" placement="left" />}
-          class="absolute right-2 top-[3px] p-1 opacity-70 hover:opacity-100"
-        >
-          <CloseIcon class="size-4" />
-        </BaseButton>
-      </If>
       <Toaster />
     </View>
   )

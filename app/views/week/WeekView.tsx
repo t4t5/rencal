@@ -25,6 +25,7 @@ import {
   formatWeekday,
   getViewerTzid,
   plainDateFromEpochDay,
+  type TimeFormat,
 } from "@/lib/event-time"
 import { type AllDayBar, layoutAllDay, type TimedBlock } from "@/lib/layout"
 import { cn, FOCUS_RING } from "@/lib/utils"
@@ -47,7 +48,7 @@ import { trackWindow } from "@/views/track-window"
 import { holdVisibleDays } from "@/views/visible-range"
 
 import { AllDayBarBlock, LANE_HEIGHT, TimedEventBlock } from "./EventBlocks"
-import { GRID_HEIGHT, GUTTER_WIDTH, HOUR_HEIGHT, selectionWidth, verticalBox } from "./grid"
+import { GRID_HEIGHT, HOUR_HEIGHT, selectionWidth, verticalBox } from "./grid"
 import {
   centerTrack,
   firstVisibleIndex,
@@ -58,7 +59,13 @@ import {
   VISIBLE_DAYS,
   weekEvents,
 } from "./layout"
-import { type GutterZone, hourInZone, zoneAbbreviation, zoneDescription } from "./zones"
+import {
+  type GutterZone,
+  hourInZone,
+  zoneAbbreviation,
+  zoneColumnWidth,
+  zoneDescription,
+} from "./zones"
 
 /** Day column width: the span's days fill the viewport right of the gutter, never under this. */
 const DAY_WIDTH_MIN = 100
@@ -91,21 +98,28 @@ function dayClass(date: Temporal.PlainDate, span: Span) {
   return date.dayOfWeek >= 6 ? "bg-weekend" : undefined
 }
 
+// 12-hour labels drop ":00" ("10 AM") so whole-hour zones fit a narrow column.
+function formatZoneHour({ hour, minute }: { hour: number; minute: number }, format: TimeFormat) {
+  if (format === "24h" || minute !== 0) return formatWallclockTime(hour, minute, format)
+  return `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "AM" : "PM"}`
+}
+
 /**
  * One column of hour labels per zone. The grid's hours are the viewer's; the other zones
  * read them as they fall on the active date, since a zone's offset can change from one day to the next.
  */
-function TimeGutter(props: { zones: () => GutterZone[] }) {
+function TimeGutter(props: { zones: () => GutterZone[]; width: () => number }) {
   return (
     <View
       class="flex-row border-r border-border bg-background shrink-0"
-      style={{ width: props.zones().length * GUTTER_WIDTH, height: GRID_HEIGHT }}
+      style={{ width: props.width(), height: GRID_HEIGHT }}
     >
       <Each of={props.zones()} key={(zone) => zone.tzid}>
         {(zone) => (
           <View
             testID="week-time-zone"
-            class={cn("relative flex-1", !zone().local && "opacity-70")}
+            class={cn("relative shrink-0", !zone().local && "opacity-70")}
+            style={{ width: zone().width }}
           >
             <Each of={HOURS}>
               {(hour) => (
@@ -118,7 +132,7 @@ function TimeGutter(props: { zones: () => GutterZone[] }) {
                 >
                   {(() => {
                     const there = hourInZone(activeDate(), hour(), viewerTzid(), zone().tzid)
-                    return formatWallclockTime(there.hour, there.minute, timeFormat())
+                    return formatZoneHour(there, timeFormat())
                   })()}
                 </Text>
               )}
@@ -150,7 +164,7 @@ function GutterHeader(props: { zones: () => GutterZone[] }) {
             <View
               testID="week-zone-label"
               class={cn("pr-1 items-end justify-center", !zone().local && "opacity-70")}
-              style={{ width: GUTTER_WIDTH }}
+              style={{ width: zone().width }}
               tooltip={
                 <Tooltip label={zoneDescription(zone().tzid, activeDate())} placement="bottom" />
               }
@@ -342,11 +356,16 @@ function timeGridView(span: Span): JSX.Element {
   const width = signal(0)
   const height = signal(0)
   // The gutter's zones from left to right: the extra ones, then the viewer's own beside the days.
-  const zones = computed((): GutterZone[] => [
-    ...extraTimeZones().map((tzid) => ({ tzid, local: false })),
-    { tzid: viewerTzid(), local: true },
-  ])
-  const gutterWidth = () => zones().length * GUTTER_WIDTH
+  const zones = computed((): GutterZone[] =>
+    [
+      ...extraTimeZones().map((tzid) => ({ tzid, local: false })),
+      { tzid: viewerTzid(), local: true },
+    ].map((zone) => ({
+      ...zone,
+      width: zoneColumnWidth(activeDate(), viewerTzid(), zone.tzid, timeFormat()),
+    })),
+  )
+  const gutterWidth = () => zones().reduce((sum, zone) => sum + zone.width, 0)
   const dayWidth = () => Math.max(DAY_WIDTH_MIN, (width() - gutterWidth()) / VISIBLE_DAYS[span])
   const showDays = holdVisibleDays(LOAD_BUFFER_DAYS, LOAD_EDGE_DAYS)
 
@@ -623,7 +642,7 @@ function timeGridView(span: Span): JSX.Element {
           }}
         >
           <View class="flex-row" style={{ height: GRID_HEIGHT }}>
-            <TimeGutter zones={zones} />
+            <TimeGutter zones={zones} width={gutterWidth} />
             {span === "week" ? (
               <Scroll
                 ref={days}

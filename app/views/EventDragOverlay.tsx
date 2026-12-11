@@ -52,13 +52,21 @@ function FloatCard(props: { drag: () => ActiveEventDrag; float: () => DragFloat 
   )
 }
 
-/** The copy of the dragged event that follows the pointer. */
+/**
+ * The cursor while an event is dragged and, when moving, the copy of the event
+ * that follows the pointer; a resize stretches the event in place instead.
+ */
 export function EventDragOverlay() {
   return (
     <If when={activeDrag()}>
       {(drag) => (
-        <Overlay class="inset-0" style={{ pointerEvents: "none", cursor: "grabbing" }}>
-          <If when={drag().float}>{(float) => <FloatCard drag={drag} float={float} />}</If>
+        <Overlay
+          class="inset-0"
+          style={{ pointerEvents: "none", cursor: drag().resize ? "ns-resize" : "grabbing" }}
+        >
+          <If when={drag().resize ? null : drag().float}>
+            {(float) => <FloatCard drag={drag} float={float} />}
+          </If>
         </Overlay>
       )}
     </If>

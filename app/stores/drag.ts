@@ -10,6 +10,10 @@
  * (`setDragScroller`). Event blocks spread `eventDragHandlers`, and the grid
  * around them `createDragHandlers`: blocks are asked first, so a press on one
  * never starts a selection.
+ *
+ * A press on the top or bottom edge of a timed block in the time grid resizes
+ * the event instead: the preview replaces the block, stretched to the snapped
+ * time under the pointer, and no floating copy is shown.
  */
 import type { Temporal } from "@js-temporal/polyfill"
 import {
@@ -39,12 +43,14 @@ import {
 } from "@/lib/drag-to-create"
 import {
   computeDropRange,
+  computeResizeRange,
   type DragGrab,
   DRAG_THRESHOLD_PX,
   type DropHit,
   edgeScrollDelta,
   grabFor,
   makeDragPreview,
+  type ResizeEdge,
 } from "@/lib/event-drag"
 import { eventPaint } from "@/lib/event-paint"
 import {
@@ -60,6 +66,7 @@ import {
   withViewerZone,
 } from "@/lib/event-time"
 import { isEventReadonly } from "@/lib/event-utils"
+import { withPendingEdits } from "@/lib/recurrence-edit"
 
 import { calendars } from "@/stores/calendar"
 import {
@@ -71,7 +78,7 @@ import {
 } from "@/stores/draft"
 import { calendarEvents, setActiveEventKey } from "@/stores/events"
 import { anchorPopoverAt } from "@/stores/popover"
-import { requestSave } from "@/stores/recurrence"
+import { pendingEdits, requestSave } from "@/stores/recurrence"
 
 type Point = { x: number; y: number }
 
@@ -96,6 +103,8 @@ export type ActiveEventDrag = {
   preview: CalendarEvent | null
   /** Null until the block has been measured. */
   float: DragFloat | null
+  /** The end being dragged when resizing, or null when moving the whole event. */
+  resize: ResizeEdge | null
 }
 
 /** What a view offers for edge auto-scroll. */
@@ -119,10 +128,21 @@ const shownDraft = computed(() =>
   isDrafting() || draftPopoverOpen() ? draftToCalendarEvent(draftEvent()) : null,
 )
 
-/** The events to lay out: the loaded ones, the draft, and the preview of a drag. */
+/**
+ * The events to lay out: the loaded ones, the draft, and the preview of a drag.
+ * When moving, the source stays (dimmed, see `dragRole`); when resizing, the
+ * preview takes its place so the event stretches in place. A recurring
+ * occurrence whose edit waits on the scope dialog, or on the save chosen there,
+ * is drawn as edited, so a dropped or resized event stays where it was left.
+ */
 export const displayedEvents = computed(() => {
-  const extra = [shownDraft(), drag()?.preview].filter((event) => event != null)
-  return extra.length > 0 ? [...calendarEvents(), ...extra] : calendarEvents()
+  const current = drag()
+  let events = withPendingEdits(calendarEvents(), pendingEdits())
+  if (current?.preview && current.resize) {
+    events = events.filter((event) => eventKey(event) !== current.sourceKey)
+  }
+  const extra = [shownDraft(), current?.preview].filter((event) => event != null)
+  return extra.length > 0 ? [...events, ...extra] : events
 })
 
 /** The flat tint of a range being drawn: the default calendar's. */
@@ -131,13 +151,20 @@ export const selectionColor = computed(() => {
   return `${eventPaint(calendar?.color ?? null).color}33`
 })
 
-/** Whether this block is the event being dragged, drawn dimmed, or its preview. */
+/**
+ * Whether this block is the event being moved, drawn dimmed, or its preview.
+ * A resize has no dimmed source: its preview replaces the block.
+ */
 export function dragRole(event: CalendarEvent): "source" | "preview" | null {
   const current = drag()
   if (!current) return null
   if (current.preview === event) return "preview"
-  return eventKey(event) === current.sourceKey ? "source" : null
+  return !current.resize && eventKey(event) === current.sourceKey ? "source" : null
 }
+
+/** Whether a drag on this block would move or resize it, rather than only claim the press. */
+export const isDraggable = (event: CalendarEvent) =>
+  !isDraftEvent(event) && !isEventReadonly(event, calendars())
 
 let scroller: DragScroller | null = null
 
@@ -219,6 +246,7 @@ export function startEventDrag(
   start: Point,
   kind: DragFloatKind,
   block: ViewRef | undefined,
+  resize: ResizeEdge | null = null,
 ) {
   const sourceKey = eventKey(event)
   const grab: DragGrab = grabFor(event, hitAt(start))
@@ -226,7 +254,7 @@ export function startEventDrag(
 
   // The popover would otherwise stay open on the event being moved.
   setActiveEventKey(null)
-  drag.set({ event, sourceKey, target, preview: null, float: null })
+  drag.set({ event, sourceKey, target, preview: null, float: null, resize })
 
   void block?.measure().then((measured) => {
     if (!measured) return
@@ -244,7 +272,10 @@ export function startEventDrag(
   begin({
     update() {
       const hit = hitAt(untracked(pointer))
-      const range = hit ? computeDropRange(event, hit, grab) : null
+      let range: EventTimeRange | null = null
+      if (hit) {
+        range = resize ? computeResizeRange(event, hit, resize) : computeDropRange(event, hit, grab)
+      }
       if (sameRange(range, target)) return
       target = range
       drag.update(
@@ -265,13 +296,15 @@ export function startEventDrag(
 
 /**
  * The handlers of an event block. `block` is the view itself, to measure, and
- * `kind` how its floating copy looks. They read `event` as they run, so they
- * can stay on a recycled cell.
+ * `kind` how its floating copy looks; `resizeEdge` says which end a press at a
+ * window point would resize, for blocks that can. They read `event` as they
+ * run, so they can stay on a recycled cell.
  */
 export function eventDragHandlers(options: {
   event: () => CalendarEvent
   kind: DragFloatKind
   block: () => ViewRef | undefined
+  resizeEdge?: (point: Point) => ResizeEdge | null
 }): PanResponderInstance["panHandlers"] {
   let start: Point = { x: 0, y: 0 }
   return PanResponder.create({
@@ -284,8 +317,9 @@ export function eventDragHandlers(options: {
       pointer.set({ x: g.moveX, y: g.moveY })
       const event = options.event()
       // These still claim the drag: it must not draw a selection.
-      if (isDraftEvent(event) || isEventReadonly(event, untracked(calendars))) return
-      startEventDrag(event, start, options.kind, options.block())
+      if (!untracked(() => isDraggable(event))) return
+      const resize = options.resizeEdge?.(start) ?? null
+      startEventDrag(event, start, options.kind, options.block(), resize)
     },
     onPanResponderMove: follow,
     onPanResponderRelease: () => endGesture({ commit: true }),

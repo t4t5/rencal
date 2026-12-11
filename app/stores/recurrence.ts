@@ -3,13 +3,13 @@
  * asks whether the edit is for it alone, the ones after it, or the whole series
  * (`RecurrenceEditDialog` reads `pendingEdit`).
  */
-import { signal, untracked } from "nsh"
+import { computed, signal, untracked } from "nsh"
 
 import { getErrorMessage } from "@/lib/api"
 import { getStoredEvent, splitRecurringSeriesAt } from "@/lib/api/internal"
 import { type CalendarEvent, eventKey, withDates } from "@/lib/cal-events"
 import { addDays } from "@/lib/event-time"
-import { anchorRangeToRecurringMaster } from "@/lib/recurrence-edit"
+import { anchorRangeToRecurringMaster, type PendingEdit } from "@/lib/recurrence-edit"
 import { daysToFirstOccurrence } from "@/lib/rrule-utils"
 import { updateAndSyncEvent } from "@/lib/save-event"
 import { toast } from "@/lib/toast"
@@ -17,12 +17,34 @@ import { toast } from "@/lib/toast"
 import { calendarEvents, reloadEvents, setCalendarEvents } from "@/stores/events"
 import { requestSync } from "@/stores/sync"
 
-export type PendingEdit = { current: CalendarEvent; original: CalendarEvent }
-
 const pending = signal<PendingEdit | null>(null)
+const saving = signal<readonly PendingEdit[]>([])
 
 export const pendingEdit = () => pending()
 export const closeEditDialog = () => pending.set(null)
+
+/**
+ * Recurring edits the grid draws in place of their occurrence: the one the
+ * dialog asks about, then each chosen one until its save has finished.
+ */
+export const pendingEdits = computed((): readonly PendingEdit[] => {
+  const asking = pending()
+  return asking ? [...saving(), asking] : saving()
+})
+
+// Keeps the edit drawn until its save has finished, so the occurrence doesn't
+// flash back to its old time while the save and reload are in flight.
+async function choose(apply: (edit: PendingEdit) => Promise<void>) {
+  const edit = untracked(pending)
+  if (!edit) return
+  closeEditDialog()
+  saving.update((edits) => [...edits, edit])
+  try {
+    await apply(edit)
+  } finally {
+    saving.update((edits) => edits.filter((other) => other !== edit))
+  }
+}
 
 /** The repeat field of an occurrence edits its copy of the series rule. */
 export const isRuleChanged = ({ current, original }: PendingEdit) =>
@@ -51,21 +73,17 @@ function reportError(error: unknown) {
   console.error("recurring update failed:", error)
 }
 
-export async function applyToThis() {
-  const edit = untracked(pending)
-  if (!edit) return
-  closeEditDialog()
-  // The backend detects synthetic instance ids and creates an override file
-  // inheriting the master's metadata.
-  await save(edit.current, edit.original)
-}
+// The backend detects synthetic instance ids and creates an override file
+// inheriting the master's metadata.
+export const applyToThis = () => choose((edit) => save(edit.current, edit.original))
 
-export async function applyToFuture() {
-  const edit = untracked(pending)
-  closeEditDialog()
-  const masterUid = edit?.current.recurring_event_id
-  if (!edit || !masterUid) return
-  const { current } = edit
+export const applyToFuture = () => choose(splitAtOccurrence)
+
+export const applyToAll = () => choose(updateSeries)
+
+async function splitAtOccurrence({ current }: PendingEdit) {
+  const masterUid = current.recurring_event_id
+  if (!masterUid) return
 
   try {
     // A null rule is fine here: the split-off part becomes a single event.
@@ -101,12 +119,10 @@ export async function applyToFuture() {
   }
 }
 
-export async function applyToAll() {
-  const edit = untracked(pending)
-  closeEditDialog()
-  const masterUid = edit?.current.recurring_event_id
-  if (!edit || !masterUid) return
+async function updateSeries(edit: PendingEdit) {
   const { current, original } = edit
+  const masterUid = current.recurring_event_id
+  if (!masterUid) return
 
   try {
     const master = await getStoredEvent({
