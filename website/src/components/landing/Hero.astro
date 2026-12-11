@@ -62,8 +62,9 @@ import Button from "../Button.astro"
   const userAgent = navigator.userAgent.toLowerCase()
   const isMacOs = userAgent.includes("macintosh")
   const isWindows = userAgent.includes("windows")
+  const isMobile = /iphone|ipad|ipod|android|mobile/.test(userAgent)
 
-  if (isMacOs || isWindows) {
+  if (isMacOs || isWindows || isMobile) {
     linuxAvailability?.classList.add("hidden")
     platformAvailability?.classList.replace("hidden", "flex")
   }

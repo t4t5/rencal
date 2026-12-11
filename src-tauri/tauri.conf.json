@@ -71,7 +71,9 @@
           "/usr/lib/renCal/providers": "providers",
           "/usr/bin/rencal-notifierd": "target/release/rencal-notifierd",
           "/usr/lib/systemd/user/rencal-notifierd.service": "notifierd/rencal-notifierd.service",
-          "/usr/share/icons/hicolor/scalable/apps/rencal.svg": "icons/linux/icon.svg"
+          "/usr/share/icons/hicolor/scalable/apps/rencal.svg": "icons/linux/icon.svg",
+          "/usr/share/omarchy-icons/papercraft/rencal.svg.tpl": "icons/omarchy/papercraft/rencal.svg.tpl",
+          "/usr/share/omarchy-icons/arcade/rencal.svg.tpl": "icons/omarchy/arcade/rencal.svg.tpl"
         }
       },
       "rpm": {
@@ -81,7 +83,9 @@
           "/usr/lib/renCal/providers": "providers",
           "/usr/bin/rencal-notifierd": "target/release/rencal-notifierd",
           "/usr/lib/systemd/user/rencal-notifierd.service": "notifierd/rencal-notifierd.service",
-          "/usr/share/icons/hicolor/scalable/apps/rencal.svg": "icons/linux/icon.svg"
+          "/usr/share/icons/hicolor/scalable/apps/rencal.svg": "icons/linux/icon.svg",
+          "/usr/share/omarchy-icons/papercraft/rencal.svg.tpl": "icons/omarchy/papercraft/rencal.svg.tpl",
+          "/usr/share/omarchy-icons/arcade/rencal.svg.tpl": "icons/omarchy/arcade/rencal.svg.tpl"
         }
       }
     }

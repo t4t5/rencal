@@ -4,13 +4,10 @@ import { useEffect, useState } from "react"
 import { NAV_ITEMS, SettingsSidebar, SettingsTab } from "@/components/settings/SettingsSidebar"
 import { PluginUpdatesProvider } from "@/components/settings/plugins/PluginUpdates"
 import { DragRegion } from "@/components/ui/drag-region"
-import { ShortcutTooltip } from "@/components/ui/shortcut-tooltip"
 import { Toaster } from "@/components/ui/sonner"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 
 import { cn, isMacOS } from "@/lib/utils"
-
-import { CloseIcon } from "@/icons/close"
 
 export function SettingsWindow() {
   const [activeTab, setActiveTab] = useState<SettingsTab>(() => {
@@ -45,24 +42,6 @@ export function SettingsWindow() {
           hidden: !isMacOS,
         })}
       />
-
-      <ShortcutTooltip text="Close" shortcut="escape">
-        <button
-          data-slot="settings-close"
-          onClick={() =>
-            getCurrentWindow()
-              .close()
-              .catch(() => {})
-          }
-          className={cn(
-            "absolute top-[3px] right-2 z-50 rounded-sm p-1 text-muted-foreground opacity-70 transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring",
-            { hidden: isMacOS },
-          )}
-          aria-label="Close"
-        >
-          <CloseIcon className="size-4" />
-        </button>
-      </ShortcutTooltip>
 
       <PluginUpdatesProvider>
         <Tabs
