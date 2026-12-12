@@ -72,21 +72,30 @@ export function CalendarsColumn({ selectedGroup }: { selectedGroup: string }) {
 
   const remoteCalendars = calendars.filter((c) => c.provider !== null)
   const localCalendars = calendars.filter((c) => c.provider === null)
-  const calendarsByProvider = Object.groupBy(remoteCalendars, (c) => c.provider as string)
+  const calendarsByAccount = Object.groupBy(
+    remoteCalendars,
+    (c) => `${c.provider}/${c.account ?? ""}`,
+  )
 
   return (
     <SettingsContent className="grow py-5">
       {!!calendars.length && (
         <div className="flex flex-col gap-4">
-          {Object.entries(calendarsByProvider).map(([provider, cals]) => (
-            <CalendarAccount
-              key={provider}
-              title={getProviderDisplayName(provider, findProvider(providers, provider))}
-              calendars={cals ?? []}
-              selectedCalendarSlugs={selectedCalendarSlugs}
-              onCalendarEnabledChange={setCalendarEnabled}
-            />
-          ))}
+          {Object.entries(calendarsByAccount).map(([key, cals = []]) => {
+            const provider = cals[0]!.provider!
+            const account = cals[0]!.account
+
+            return (
+              <CalendarAccount
+                key={key}
+                title={getProviderDisplayName(provider, findProvider(providers, provider))}
+                subtitle={account}
+                calendars={cals}
+                selectedCalendarSlugs={selectedCalendarSlugs}
+                onCalendarEnabledChange={setCalendarEnabled}
+              />
+            )
+          })}
 
           {localCalendars.length > 0 && (
             <CalendarAccount
@@ -128,18 +137,28 @@ export function CalendarsColumn({ selectedGroup }: { selectedGroup: string }) {
 
 function CalendarAccount({
   title,
+  subtitle,
   calendars,
   selectedCalendarSlugs,
   onCalendarEnabledChange,
 }: {
   title: string
+  subtitle?: string | null
   calendars: Calendar[]
   selectedCalendarSlugs: string[]
   onCalendarEnabledChange: (calendarSlug: string, enabled: boolean) => Promise<void>
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm text-muted-foreground">{title}</span>
+      <div className="flex items-center gap-1.5 min-w-0 text-sm text-muted-foreground">
+        <span className="shrink-0">{title}</span>
+        {subtitle && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="truncate">{subtitle}</span>
+          </>
+        )}
+      </div>
       <div className="flex flex-col gap-1">
         {calendars.map((calendar) => (
           <CalendarDropdownMenuWrapper key={calendar.slug} calendar={calendar}>
