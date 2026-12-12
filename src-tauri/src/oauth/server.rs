@@ -27,6 +27,22 @@ Connection: close
 </html>
 "#;
 
+const ERROR_RESPONSE: &str = r#"HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Connection: close
+
+<!doctype html>
+<html>
+<head>
+    <title>Authentication Failed</title>
+</head>
+<body>
+    <h1>Authentication Failed</h1>
+    <p>You can close this window and return to renCal.</p>
+</body>
+</html>
+"#;
+
 /// Creates a localhost TCP listener on the specified port with SO_REUSEADDR enabled
 ///
 /// SO_REUSEADDR allows immediate port rebinding, which is important for OAuth flows
@@ -80,9 +96,16 @@ pub async fn handle_oauth_callback(
         .await
         .context("Failed to read HTTP request")?;
 
-    // Send success response to browser
+    let result = parse_oauth_callback_params(port, &http_request);
+
+    // Send response to browser without reflecting untrusted query parameters
+    let response = if result.is_ok() {
+        SUCCESS_RESPONSE
+    } else {
+        ERROR_RESPONSE
+    };
     stream
-        .write_all(SUCCESS_RESPONSE.as_bytes())
+        .write_all(response.as_bytes())
         .await
         .context("Failed to write HTTP response")?;
     stream
@@ -90,7 +113,10 @@ pub async fn handle_oauth_callback(
         .await
         .context("Failed to flush HTTP response")?;
 
-    // Extract the authorization code from the callback URL
+    result
+}
+
+fn parse_oauth_callback_params(port: u16, http_request: &str) -> Result<OAuthCallbackParams> {
     let path = http_request
         .split_whitespace()
         .nth(1)
@@ -98,6 +124,19 @@ pub async fn handle_oauth_callback(
 
     let callback_url = format!("http://localhost:{}{}", port, path);
     let url = Url::parse(&callback_url).context("Failed to parse callback URL")?;
+
+    if let Some((_, error)) = url.query_pairs().find(|(key, _)| key == "error") {
+        let description = url
+            .query_pairs()
+            .find(|(key, _)| key == "error_description")
+            .map(|(_, value)| value.to_string())
+            .filter(|value| !value.trim().is_empty());
+
+        return match description {
+            Some(desc) => Err(anyhow!("OAuth provider returned {error}: {desc}")),
+            None => Err(anyhow!("OAuth provider returned {error}")),
+        };
+    }
 
     let code = url
         .query_pairs()
@@ -155,4 +194,65 @@ pub async fn handle_generic_callback(
         .collect();
 
     Ok(params)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_valid_oauth_callback_params() {
+        let params = parse_oauth_callback_params(
+            8080,
+            "GET /callback?code=auth-code&state=csrf-state HTTP/1.1\r\n",
+        )
+        .unwrap();
+
+        assert_eq!(params.code, "auth-code");
+        assert_eq!(params.state, "csrf-state");
+    }
+
+    #[test]
+    fn surfaces_oauth_provider_error_and_description() {
+        let err = parse_oauth_callback_params(
+            8080,
+            "GET /callback?error=access_denied&error_description=User%20cancelled HTTP/1.1\r\n",
+        )
+        .err()
+        .unwrap();
+
+        assert_eq!(
+            err.to_string(),
+            "OAuth provider returned access_denied: User cancelled"
+        );
+    }
+
+    #[test]
+    fn surfaces_oauth_provider_error_without_description() {
+        let err =
+            parse_oauth_callback_params(8080, "GET /callback?error=access_denied HTTP/1.1\r\n")
+                .err()
+                .unwrap();
+
+        assert_eq!(err.to_string(), "OAuth provider returned access_denied");
+    }
+
+    #[test]
+    fn errors_when_code_or_state_missing() {
+        let missing_code =
+            parse_oauth_callback_params(8080, "GET /callback?state=csrf-state HTTP/1.1\r\n")
+                .err()
+                .unwrap();
+        assert!(
+            missing_code
+                .to_string()
+                .contains("Authorization code not found")
+        );
+
+        let missing_state =
+            parse_oauth_callback_params(8080, "GET /callback?code=auth-code HTTP/1.1\r\n")
+                .err()
+                .unwrap();
+        assert!(missing_state.to_string().contains("State not found"));
+    }
 }

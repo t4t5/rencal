@@ -107,6 +107,7 @@ pub trait CaldirApi {
         app_handle: AppHandle<R>,
         provider_name: String,
         credentials: Vec<CredentialFieldInput>,
+        hosted: Option<bool>,
     ) -> TauResult<CredentialsConnectResult>;
 
     async fn create_local_calendar(name: String, color: Option<String>) -> TauResult<Calendar>;
@@ -275,9 +276,16 @@ impl CaldirApi for CaldirApiImpl {
         app: AppHandle<R>,
         provider_name: String,
         credentials: Vec<CredentialFieldInput>,
+        hosted: Option<bool>,
     ) -> TauResult<CredentialsConnectResult> {
-        connect_provider_with_credentials::handler(&self.state, app, provider_name, credentials)
-            .await
+        connect_provider_with_credentials::handler(
+            &self.state,
+            app,
+            provider_name,
+            credentials,
+            hosted,
+        )
+        .await
     }
 
     async fn create_local_calendar(
