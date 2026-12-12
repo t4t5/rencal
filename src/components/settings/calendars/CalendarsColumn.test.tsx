@@ -3,14 +3,15 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
-import { api } from "@/lib/api"
+import { api, type Calendar } from "@/lib/api"
 
 import { CalendarsColumn } from "./CalendarsColumn"
 
+const calendars = vi.hoisted((): Calendar[] => [])
 const reloadCalendars = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
 vi.mock("@/contexts/CalendarStateContext", () => ({
-  useCalendars: () => ({ calendars: [], reloadCalendars }),
+  useCalendars: () => ({ calendars, reloadCalendars }),
 }))
 vi.mock("@/contexts/SettingsContext", () => ({
   useSettings: () => ({ groups: {}, setGroups: vi.fn() }),
@@ -27,6 +28,7 @@ vi.mock("@/lib/api", () => ({
 let root: Root
 
 beforeEach(() => {
+  calendars.length = 0
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   const container = document.createElement("div")
   document.body.append(container)
@@ -57,4 +59,54 @@ it("creates a local calendar from the calendars page", async () => {
   expect(api.calendars.create).toHaveBeenCalledWith("Work", "#7986cb")
   expect(reloadCalendars).toHaveBeenCalled()
   expect(document.querySelector("input[placeholder='Calendar name']")).toBeNull()
+})
+
+it("separates calendars by account within the same provider", async () => {
+  calendars.push(
+    {
+      slug: "personal-holidays",
+      name: "Holidays in Poland",
+      color: null,
+      provider: "google",
+      account: "me@example.com",
+      email: "me@example.com",
+      read_only: true,
+    },
+    {
+      slug: "work-holidays",
+      name: "Holidays in Poland",
+      color: null,
+      provider: "google",
+      account: "work@company.com",
+      email: "work@company.com",
+      read_only: true,
+    },
+    {
+      slug: "team-feed",
+      name: "Team Feed",
+      color: null,
+      provider: "webcal",
+      account: null,
+      email: null,
+      read_only: true,
+    },
+    {
+      slug: "local-notes",
+      name: "Local",
+      color: null,
+      provider: null,
+      account: null,
+      email: null,
+      read_only: false,
+    },
+  )
+
+  await act(async () => root.render(<CalendarsColumn selectedGroup="default" />))
+
+  const text = document.body.textContent ?? ""
+  expect(text).toContain("Google·me@example.com")
+  expect(text).toContain("Google·work@company.com")
+  expect(text).toContain("Webcal")
+  expect(text).toContain("Local-only")
+  expect(document.querySelectorAll("input, button[role='checkbox']").length).toBe(4)
 })
