@@ -35,8 +35,13 @@ export function connectProvider(providerName: string): Promise<Calendar[]> {
 export function connectProviderWithCredentials(
   providerName: string,
   credentials: CredentialFieldInput[],
+  options?: { hosted?: boolean },
 ): Promise<CredentialsConnectResult> {
-  return rpc.caldir.connect_provider_with_credentials(providerName, credentials)
+  return rpc.caldir.connect_provider_with_credentials(
+    providerName,
+    credentials,
+    options?.hosted ?? null,
+  )
 }
 
 /** Resolves when the stored account can still reach the provider; rejects otherwise. */

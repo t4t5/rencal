@@ -33,11 +33,16 @@ export const useConnectProvider = () => {
     async (
       providerName: string,
       credentials: CredentialFieldInput[],
+      options?: { hosted?: boolean },
     ): Promise<ProviderField[] | null> => {
       setIsConnecting(true)
 
       try {
-        const result = await api.providers.connectWithCredentials(providerName, credentials)
+        const result = await api.providers.connectWithCredentials(
+          providerName,
+          credentials,
+          options,
+        )
         if (result.status === "needs_credentials") return result.fields
         await Promise.all([reloadCalendars(), reloadSettings()])
         return null

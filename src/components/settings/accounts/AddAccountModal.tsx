@@ -7,14 +7,20 @@ import { useProviders } from "@/hooks/useProviders"
 import type { ProviderField } from "@/lib/api"
 import { findProvider, getProviderDisplayName } from "@/lib/providers"
 
+import { ChevronDownIcon } from "@/icons/chevron-down"
+import { ChevronRightIcon } from "@/icons/chevron-right"
+
 import { CredentialsForm } from "./CredentialsForm"
+import { CustomOAuthForm } from "./CustomOAuthForm"
 import { LocalCalendarForm } from "./LocalCalendarForm"
+import { ProviderIcon } from "./ProviderIcon"
 import { ProviderList } from "./ProviderList"
 
 export type ModalStep =
   | { kind: "select-provider" }
   | { kind: "setup"; provider: string; instructions: string; fields: ProviderField[] }
   | { kind: "credentials"; provider: string; fields: ProviderField[] }
+  | { kind: "custom-oauth"; provider: string }
   | { kind: "local-calendar" }
 
 export function AddAccountModal({
@@ -27,7 +33,9 @@ export function AddAccountModal({
   initialStep?: ModalStep
 }) {
   const [step, setStep] = useState<ModalStep>(initialStep ?? { kind: "select-provider" })
+  const [showAdvanced, setShowAdvanced] = useState(false)
   const { providers } = useProviders()
+  const googleProvider = findProvider(providers, "google")
   const providerName = (provider: string) =>
     getProviderDisplayName(provider, findProvider(providers, provider))
 
@@ -47,6 +55,38 @@ export function AddAccountModal({
                 <Button variant="ghost" onClick={() => setStep({ kind: "local-calendar" })}>
                   Local-only calendar
                 </Button>
+              </div>
+            )}
+
+            {googleProvider && (
+              <div className="w-60 flex flex-col gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={showAdvanced}
+                  className="gap-1.5 text-muted-foreground"
+                  onClick={() => setShowAdvanced((prev) => !prev)}
+                >
+                  {showAdvanced ? (
+                    <ChevronDownIcon className="size-3.5" />
+                  ) : (
+                    <ChevronRightIcon className="size-3.5" />
+                  )}
+                  Advanced
+                </Button>
+
+                {showAdvanced && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="gap-3"
+                    onClick={() => setStep({ kind: "custom-oauth", provider: "google" })}
+                  >
+                    <ProviderIcon slug="google" info={googleProvider} className="size-4" />
+                    Google (custom OAuth)
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -88,6 +128,15 @@ export function AddAccountModal({
             onClose={onClose}
           />
         </>
+      )}
+
+      {step.kind === "custom-oauth" && (
+        <CustomOAuthForm
+          provider={step.provider}
+          providerName={providerName(step.provider)}
+          onBack={() => setStep({ kind: "select-provider" })}
+          onClose={onClose}
+        />
       )}
 
       {step.kind === "local-calendar" && <LocalCalendarForm onClose={onClose} />}

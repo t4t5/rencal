@@ -12,6 +12,7 @@ pub(super) async fn handler<R: Runtime>(
     app: AppHandle<R>,
     provider_name: String,
     credentials: Vec<CredentialFieldInput>,
+    hosted: Option<bool>,
 ) -> TauResult<CredentialsConnectResult> {
     let provider = provider(state, &provider_name)?;
 
@@ -41,7 +42,7 @@ pub(super) async fn handler<R: Runtime>(
         state,
         app,
         &provider,
-        build_connect_options(true, &redirect_uri),
+        build_connect_options(hosted.unwrap_or(true), &redirect_uri),
         cred_map,
         listener,
         redirect_uri,
