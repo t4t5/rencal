@@ -14,6 +14,14 @@
     }
   },
   "singleInstance": true,
+  "schemes": ["rencal"],
+  "fileTypes": [
+    {
+      "name": "iCalendar",
+      "extensions": ["ics"],
+      "mimeTypes": ["text/calendar"]
+    }
+  ],
   "updater": {
     "url": "https://github.com/t4t5/rencal/releases/latest/download/nsh-latest.json",
     "publicKey": "QSE4HYwk/sFM81vmE0YoHIk6YV4jtwtizPRB+4WRmso="

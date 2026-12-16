@@ -62,7 +62,14 @@ import {
 import { currentDay, now, viewerTzid } from "@/stores/clock"
 import { calendarCovered, eventOpen } from "@/stores/commands"
 import { triggerDelete } from "@/stores/delete"
-import { activeEvent, eventsReady, eventsSettled, extendActiveRange } from "@/stores/events"
+import {
+  activeEvent,
+  eventLoadFailed,
+  eventsReady,
+  eventsSettled,
+  extendActiveRange,
+  reloadEvents,
+} from "@/stores/events"
 import { pressEvent } from "@/stores/popover"
 import { timeFormat } from "@/stores/settings"
 import { typography } from "@/themes"
@@ -414,11 +421,16 @@ function AgendaList() {
   const extendUntilRows = async (update: (range: DateRange) => DateRange) => {
     if (extending) return
     extending = true
-    const before = untracked(agendaRows).length
-    for (let i = 0; i < MAX_EMPTY_EXTENSIONS && untracked(agendaRows).length === before; i++) {
-      await extendActiveRange(update)
+    try {
+      const before = untracked(agendaRows).length
+      for (let i = 0; i < MAX_EMPTY_EXTENSIONS && untracked(agendaRows).length === before; i++) {
+        await extendActiveRange(update)
+      }
+    } catch {
+      // The store reports the failure. Let the next scroll retry.
+    } finally {
+      extending = false
     }
-    extending = false
   }
 
   const extendBack = () =>
@@ -496,7 +508,16 @@ const eventsOfRow = (row: AgendaRow) => {
 export function Agenda() {
   useSelectionKeys()
   return (
-    <If when={eventsReady()} else={<View class="flex-1" />}>
+    <If
+      when={eventsReady()}
+      else={
+        <View class="flex-1 items-center p-6">
+          <If when={eventLoadFailed()}>
+            <Button size="sm" label="Retry loading events" onPress={() => void reloadEvents()} />
+          </If>
+        </View>
+      }
+    >
       <If when={calendars().length > 0} else={<GetStartedState />}>
         <If
           when={agendaHasEvents()}

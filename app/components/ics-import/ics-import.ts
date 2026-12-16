@@ -16,7 +16,14 @@ const queued: string[] = []
 
 export const importingPath = () => current()
 
-async function next() {
+// Several file-open notifications can arrive before the first read returns.
+// Only take another file after the previous read has set the dialog's path.
+let pending = Promise.resolve()
+function next() {
+  pending = pending.then(showNext)
+}
+
+async function showNext() {
   if (current() !== null) return
   try {
     const path = queued.shift() ?? (await takePendingIcsFile())
@@ -31,7 +38,7 @@ async function next() {
 
 export function closeImport() {
   current.set(null)
-  void next()
+  next()
 }
 
 export function onImported(result: IcsImportResult) {
@@ -39,8 +46,8 @@ export function onImported(result: IcsImportResult) {
 }
 
 export function startIcsImport() {
-  api.notifications.listen("ics-file-available", () => void next())
-  void next()
+  api.notifications.listen("ics-file-available", next)
+  next()
 }
 
 export const icsPaths = (uris: readonly string[]) =>
@@ -52,7 +59,7 @@ export const icsPaths = (uris: readonly string[]) =>
 /** `onFileDrop` of the window. */
 export function dropFiles(event: { uris: string[] }) {
   queued.push(...icsPaths(event.uris))
-  void next()
+  next()
 }
 
 /** Asks for a file with the system's dialog. */
@@ -60,5 +67,5 @@ export async function pickIcsFile() {
   const path = await Backend.pickPath(false, "Import .ics file", ["ics"])
   if (!path) return
   queued.push(path)
-  void next()
+  next()
 }

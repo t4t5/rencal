@@ -7,6 +7,24 @@ import { shortcutRows } from "./ShortcutsOverlay"
 
 const desktop = { width: 1400, height: 860, platform: "linux" } as const
 
+test("runtime: a narrow window shows the draft and keeps it through a resize", async () => {
+  const app = await open("../../App.tsx", { ...desktop, width: 600 })
+  await app.waitFor("id:agenda")
+  await app.keyboard.press("a")
+  await app.waitFor("id:event-summary")
+  await app.type("id:event-summary", "Lunch")
+  await app.setViewport(desktop.width, desktop.height)
+  await app.waitFor("text:ADD EVENT")
+  expect(app.value("id:event-summary")).toBe("Lunch")
+  await app.setViewport(600, desktop.height)
+  // The first Escape leaves the focused title field. The second closes the sheet.
+  await app.keyboard.press("escape")
+  await app.keyboard.press("escape")
+  await app.waitUntil(() => app.count("id:event-summary") === 0)
+  await app.keyboard.press("c")
+  await app.waitFor("text:Meeting at 3pm")
+})
+
 const opened = async () => {
   const app = await open("../../App.tsx", desktop)
   await app.waitFor("TODAY")

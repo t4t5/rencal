@@ -1,9 +1,16 @@
 // The main window itself: its frame, and coming forward when a later launch asks.
-import { appInfo, cleanup, platform } from "nsh"
+import { appInfo, cleanup, platform, UrlScheme } from "nsh"
 import { Application, currentWindow } from "nsh/desktop"
 import { Backend } from "rencal/native"
 
 import { listenFocusWindow } from "@/lib/api/notifications"
+import { logger } from "@/lib/logger"
+
+function openLaunchArgs(args: string[]) {
+  void Backend.openLaunchArgs(args).catch((error: unknown) =>
+    logger.error("Failed to open launch arguments", error),
+  )
+}
 
 /** Called while the root renders, where `currentWindow()` is the main window. */
 export function startWindow() {
@@ -19,9 +26,11 @@ export function startWindow() {
   // GTK's "hidden" keeps a close button, which a tiling compositor's windows don't
   // have, and "default" draws no bar there and the system's on stacking ones.
   if (platform.os === "macos") win.set({ titleBar: { style: "hidden" } })
-  cleanup(listenFocusWindow(() => win.focus()).unlisten)
-  // NSH brings the window forward itself; the launch's links and files are ours.
-  cleanup(
-    Application.on("secondInstance", ({ args, cwd }) => void Backend.openLaunchArgs(args, cwd)),
-  )
+  const reopen = () => win.focus()
+  cleanup(listenFocusWindow(reopen).unlisten)
+  cleanup(Application.on("reopen", reopen))
+  // NSH delivers these on both initial and subsequent launches. On Linux
+  // secondInstance would deliver the same arguments a second time.
+  cleanup(UrlScheme.on("open", ({ url }) => openLaunchArgs([url])))
+  cleanup(Application.on("openFiles", ({ paths }) => openLaunchArgs(paths)))
 }

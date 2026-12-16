@@ -5,7 +5,7 @@
  */
 import { batch, computed, effect, signal, untracked } from "nsh"
 
-import { api } from "@/lib/api"
+import { api, getErrorMessage } from "@/lib/api"
 import { eventKey, type CalendarEvent } from "@/lib/cal-events"
 import {
   eventOverlapsRange,
@@ -15,6 +15,7 @@ import {
   unionRanges,
 } from "@/lib/cal-events-range"
 import { subscribeViewerTzid } from "@/lib/event-time"
+import { toast } from "@/lib/toast"
 import type { DateRange } from "@/lib/types"
 
 import { activeDate, visibleSlugs } from "@/stores/calendar"
@@ -25,12 +26,14 @@ const heldRanges = signal<DateRange[]>([])
 // Follows `wantedRange` once its events are in, so the agenda never lists a gap.
 const activeRangeValue = signal<DateRange>(getStartRangeForDate(activeDate()))
 const ready = signal(false)
+const failed = signal(false)
 let wantedRange = untracked(activeRangeValue)
 
 export const calendarEvents = () => loadedEvents()
 export const activeRange = () => activeRangeValue()
-/** The first load has answered. */
+/** At least one load has succeeded. */
 export const eventsReady = () => ready()
+export const eventLoadFailed = () => failed()
 
 export const activeEvent = computed(() => {
   const key = activeEventKey()
@@ -75,13 +78,24 @@ async function runReload(load: number) {
 }
 
 const track = (load: Promise<void>) => {
+  const generation = latestLoad
   loadsRunning += 1
   const done = load.finally(() => void (loadsRunning -= 1))
-  settled = Promise.all([settled, done]).then(() => undefined)
+  // Callers awaiting this particular load still see its error. Navigation
+  // only waits for completion, so a failure must not reject every later jump.
+  const finished = done.catch((error: unknown) => {
+    if (generation !== latestLoad) return
+    failed.set(true)
+    toast.error("Couldn’t load events", {
+      description: getErrorMessage(error, "Failed to read the calendar"),
+    })
+  })
+  settled = Promise.all([settled, finished]).then(() => undefined)
   return done
 }
 
 export function reloadEvents() {
+  failed.set(false)
   return track(runReload(++latestLoad))
 }
 
@@ -95,9 +109,11 @@ export const eventsSettled = () => settled
 export function extendActiveRange(update: (range: DateRange) => DateRange) {
   const [extended] = unionRanges([wantedRange, update(wantedRange)])
   const added = subtractRanges([extended!], [wantedRange])
-  if (added.length === 0) return settled
+  // A failed fetch may have widened wantedRange without loading all of it.
+  const retry = untracked(failed)
+  if (added.length === 0 && !retry) return settled
   wantedRange = extended!
-  if (loadsRunning > 0) return reloadEvents()
+  if (retry || loadsRunning > 0) return reloadEvents()
 
   const load = latestLoad
   const fetchAdded = async () => {

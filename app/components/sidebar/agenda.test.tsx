@@ -1,4 +1,5 @@
 import { expect, open, test } from "nsh/test"
+import { Backend } from "rencal/native"
 
 const desktop = { width: 1400, height: 860, platform: "linux" } as const
 
@@ -13,6 +14,25 @@ const shownMonth = (texts: string[]) => texts.find((text) => /^[a-z]+ \d{4}$/i.t
 test("opens on today", async () => {
   const app = await opened()
   await app.waitFor("TODAY")
+})
+
+test("runtime: a failed first load offers a retry that restores the agenda", async () => {
+  let fail = true
+  const app = await open("../../App.tsx", {
+    ...desktop,
+    modules: {
+      "rencal/native": {
+        "Backend.call": (path: string, args: unknown[]) => {
+          if (fail && path === "caldir.list_events") throw new Error("Temporary read failure")
+          return Backend.call(path, args)
+        },
+      },
+    },
+  })
+  await app.waitFor("text:RETRY LOADING EVENTS")
+  fail = false
+  await app.press("text:RETRY LOADING EVENTS")
+  await app.waitFor("id:agenda")
 })
 
 type App = Awaited<ReturnType<typeof opened>>

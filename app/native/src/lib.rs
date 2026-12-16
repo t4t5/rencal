@@ -104,14 +104,14 @@ fn load() -> Result<Arc<Router>, String> {
 
     let _guard = RUNTIME.enter();
 
-    // What this launch was started with; later launches come through `openLaunchArgs`.
-    let cwd = std::env::current_dir().unwrap_or_default();
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    deep_links::enqueue_urls(&AppHandle, &state.deep_links, &launch_urls(&args, &cwd));
-
-    // Registered at launch so a click that cold-launches renCal is delivered.
     #[cfg(target_os = "macos")]
-    macos_notifications::init(state.clone());
+    {
+        // AppKit delivers Finder opens through NSH. A direct invocation of
+        // the macOS executable can also pass files and links on the command line.
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        deep_links::enqueue_urls(&AppHandle, &state.deep_links, &launch_urls(&args));
+        macos_notifications::init(state.clone());
+    }
 
     // Development runs leave the user's installed notifier and skills alone.
     if !cfg!(debug_assertions) {
@@ -152,13 +152,14 @@ fn load() -> Result<Arc<Router>, String> {
 }
 
 /// The `rencal:` links and `.ics` files among a launch's arguments, as URLs.
-fn launch_urls(args: &[String], cwd: &std::path::Path) -> Vec<String> {
+fn launch_urls(args: &[String]) -> Vec<String> {
+    let cwd = std::env::current_dir().unwrap_or_default();
     let mut urls: Vec<String> = args
         .iter()
         .filter(|arg| arg.starts_with("rencal:"))
         .cloned()
         .collect();
-    urls.extend(deep_links::ics_file_urls(args, cwd));
+    urls.extend(deep_links::ics_file_urls(args, &cwd));
     urls
 }
 
@@ -273,11 +274,10 @@ impl Backend {
         ) || !std::path::Path::new("/proc/net/route").exists()
     }
 
-    /// Opens what a later launch of the app was started with (NSH's single
-    /// instance hands it over): its `rencal:` links and `.ics` files.
-    pub async fn open_launch_args(args: Vec<String>, cwd: String) -> Result<(), JsonValue> {
+    /// Opens the `rencal:` links or absolute file paths handed to us by NSH.
+    pub async fn open_launch_args(args: Vec<String>) -> Result<(), JsonValue> {
         let router = router()?;
-        let urls = launch_urls(&args, std::path::Path::new(&cwd));
+        let urls = launch_urls(&args);
         deep_links::enqueue_urls(&AppHandle, &router.state.deep_links, &urls);
         Ok(())
     }

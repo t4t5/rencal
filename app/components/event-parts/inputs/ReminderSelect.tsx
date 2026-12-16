@@ -13,7 +13,7 @@ import { RemoveItemButton } from "./RemoveItemButton"
 
 function HumanDuration(props: { mins: number }) {
   return (
-    <View class="flex-row items-baseline gap-1.5">
+    <View class="flex-row items-center gap-1.5">
       <Text class={cn(typography.body(), "text-foreground")}>{humanDuration(props.mins)}</Text>
       <If when={props.mins > 0}>
         <Text class={cn(typography.body(), "text-muted-foreground")}>before</Text>
