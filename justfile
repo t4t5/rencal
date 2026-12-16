@@ -42,25 +42,44 @@ deploy-web:
 gen-types:
     cargo run --example gen_types
 
+# Assemble the standalone NSH view SDK from the app's TypeScript sources
+nsh-sdk:
+    node scripts/build-nsh-sdk.mjs
+
+# Check a standalone plugin against the packed NSH SDK
+test-nsh-sdk:
+    bash scripts/test-nsh-sdk.sh
+
 # Generate the @rencomputer/rencal-sdk package (types and Tailwind tokens for view plugins)
 sdk:
     node scripts/build-sdk.mjs
 
-# Publish @rencomputer/rencal-sdk to npm at the version in packages/sdk/package.json
-publish-sdk: sdk
+# Publish the React SDK (0.x) for Tauri
+publish-sdk: sdk (_publish-sdk "sdk")
+
+# Publish the NSH SDK (1.x) after testing the packed runtime
+publish-nsh-sdk: test-nsh-sdk (_publish-sdk "sdk-nsh")
+
+_publish-sdk package:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [[ -n "$(git status --porcelain -- packages/sdk)" ]]; then
-      echo "packages/sdk has uncommitted or regenerated changes; commit them first." >&2
+    dir="packages/{{package}}"
+    paths=("$dir")
+    if [[ "$dir" == packages/sdk-nsh ]]; then
+      paths+=(app scripts/build-nsh-sdk.mjs)
+    fi
+    if [[ -n "$(git status --porcelain -- "${paths[@]}")" ]]; then
+      echo "Commit changes to the SDK or its source before publishing." >&2
       exit 1
     fi
     # Views built with this SDK need the renCal release in engines.rencal; publish only once it's out.
-    min=$(node -p 'require("./packages/sdk/package.json").engines.rencal.replace(/^>=/, "")')
+    cd "$dir"
+    min=$(node -p 'require("./package.json").engines.rencal.replace(/^>=/, "")')
     if ! git rev-parse -q --verify "refs/tags/v$min" >/dev/null; then
       echo "This SDK needs renCal $min, which isn't released yet (no tag v$min); release it first." >&2
       exit 1
     fi
-    cd packages/sdk && npm publish
+    npm publish
 
 # Test production version of app (needs build first)
 start:

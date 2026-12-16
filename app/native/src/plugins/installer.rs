@@ -833,7 +833,10 @@ impl PluginManager {
                         .plugins
                         .iter()
                         .find(|entry| entry.repo.eq_ignore_ascii_case(repo))
-                        .is_none_or(|entry| !self.inner.packages_dir.join(&entry.id).is_dir())
+                        .is_none_or(|entry| {
+                            let dir = self.inner.packages_dir.join(&entry.id);
+                            !dir.is_dir() || missing_view_bundle(&dir)
+                        })
                 })
                 .collect::<Vec<_>>();
             (repositories, local_errors)
@@ -1323,6 +1326,48 @@ impl PluginManager {
             )));
         }
         package.views = entry.views.clone();
+        // Older installers pinned only the React files. Keep every existing
+        // pin, prefer the locked commit for unpinned files, and consult the
+        // original release only for a bundle absent from both.
+        if let Some(tag) = entry.tag.as_deref() {
+            let mut missing = HashSet::new();
+            for view in &package.manifest.contributes.views {
+                if let Some(file) = &view.bundle
+                    && view.script.is_some()
+                    && !entry.views.iter().any(|asset| asset.file == *file)
+                    && self
+                        .fetch_optional(
+                            self.raw_url(repository, &entry.commit, file),
+                            SCRIPT_FILE_LIMIT,
+                        )
+                        .await?
+                        .is_none()
+                {
+                    missing.insert(file.as_str());
+                }
+            }
+            if !missing.is_empty() {
+                let url = self.api_url(repository, &["releases", "tags", tag]);
+                let bytes = self
+                    .fetch_bounded(url, RELEASE_RESPONSE_LIMIT, MissingResponse::Release)
+                    .await?;
+                let release: GithubRelease = serde_json::from_slice(&bytes)
+                    .map_err(|error| PluginInstallError::invalid_package(error.to_string()))?;
+                if release.tag_name != tag
+                    || self.resolve_commit(repository, Some(tag)).await? != entry.commit
+                {
+                    return Err(PluginInstallError::invalid_package(
+                        "release no longer matches the locked commit",
+                    ));
+                }
+                let assets = release_view_assets(&release, &package.manifest)?;
+                package.views.extend(
+                    assets
+                        .into_iter()
+                        .filter(|asset| missing.contains(asset.file.as_str())),
+                );
+            }
+        }
         Ok(package)
     }
 
@@ -2068,6 +2113,20 @@ impl Repository {
             ),
         )
     }
+}
+
+// Tauri installed dual releases before it knew about their NSH bundle.
+// A local checkout is always its author's responsibility.
+fn missing_view_bundle(dir: &Path) -> bool {
+    !dir.is_symlink()
+        && read_local_manifest(dir).is_ok_and(|manifest| {
+            manifest
+                .contributes
+                .views
+                .iter()
+                .filter_map(|view| view.bundle.as_ref())
+                .any(|file| !dir.join(file).is_file())
+        })
 }
 
 fn read_local_manifest(dir: &Path) -> Result<PluginManifest, PluginInstallError> {
@@ -3054,11 +3113,18 @@ css = "dist/board.css"
                 })
             })
             .collect();
+        let release =
+            serde_json::to_vec(&serde_json::json!({ "tag_name": tag, "assets": release_assets }))
+                .unwrap();
         downloader.set(
             &format!("/repos/{BOARD_REPO}/releases/latest"),
             200,
-            serde_json::to_vec(&serde_json::json!({ "tag_name": tag, "assets": release_assets }))
-                .unwrap(),
+            release.clone(),
+        );
+        downloader.set(
+            &format!("/repos/{BOARD_REPO}/releases/tags/{tag}"),
+            200,
+            release,
         );
         downloader.set(
             &format!("/repos/{BOARD_REPO}/commits?sha={tag}&per_page=1"),
@@ -3084,6 +3150,53 @@ css = "dist/board.css"
 
     fn board_package(temp: &tempfile::TempDir) -> PathBuf {
         temp.path().join("data/plugins/alice.board")
+    }
+
+    #[tokio::test]
+    async fn upgrades_a_tauri_install_of_a_dual_release_without_changing_versions() {
+        let downloader = Arc::new(FixtureDownloader::new());
+        let temp = tempfile::tempdir().unwrap();
+        let manager = manager(&temp, downloader.clone());
+        let react: &[(&str, &[u8])] = &[("board.js", b"react"), ("board.css", b"css")];
+        serve_board_release(&downloader, COMMIT_V1, "v1", BOARD_MANIFEST, &[], react);
+        manager.install(BOARD_REPO).await.unwrap();
+
+        // Tauri kept the original TOML, but ignored the bundle and its digest.
+        let dual = format!("{BOARD_MANIFEST}bundle = \"dist/board.nsh.js\"\n");
+        let dir = board_package(&temp);
+        std::fs::write(dir.join(MANIFEST_FILE), &dual).unwrap();
+        let mut assets = react.to_vec();
+        assets.push(("board.nsh.js", b"nsh"));
+        serve_board_release(&downloader, COMMIT_V1, "v1", &dual, &[], &assets);
+        serve_board_release(&downloader, COMMIT_V2, "v2", &dual, &[], &assets);
+        let bundle = dir.join("dist/board.nsh.js");
+        let url = format!("/{BOARD_REPO}/releases/download/v1/board.nsh.js");
+        let commits = format!("/repos/{BOARD_REPO}/commits?sha=v1&per_page=1");
+        downloader.set(&commits, 200, format!(r#"[{{"sha":"{COMMIT_V2}"}}]"#));
+        let errors = manager.reconcile().await;
+        assert!(errors[0].message.contains("locked commit"));
+        assert_eq!(downloader.request_count(&url), 0);
+        downloader.set(&commits, 200, format!(r#"[{{"sha":"{COMMIT_V1}"}}]"#));
+
+        downloader.set(&url, 200, "tampered");
+        assert_eq!(manager.reconcile().await.len(), 1);
+        assert!(!bundle.exists());
+        assert_eq!(locked_plugins(&temp)[0].views.len(), 2);
+        assert_eq!(std::fs::read(dir.join("dist/board.js")).unwrap(), b"react");
+
+        downloader.set(&url, 200, "nsh");
+        assert!(manager.reconcile().await.is_empty());
+        let lock = &locked_plugins(&temp)[0];
+        assert_eq!(lock.commit, COMMIT_V1);
+        assert_eq!(lock.views.len(), 3);
+        assert_eq!(lock.views[2].sha256, sha256_hex(b"nsh"));
+        assert_eq!(std::fs::read(&bundle).unwrap(), b"nsh");
+        assert!(manager.reconcile().await.is_empty());
+        assert_eq!(downloader.request_count(&url), 2);
+
+        manager.install(BOARD_REPO).await.unwrap();
+        assert_eq!(locked_plugins(&temp)[0].commit, COMMIT_V2);
+        assert_eq!(std::fs::read(&bundle).unwrap(), b"nsh");
     }
 
     #[tokio::test]

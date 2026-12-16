@@ -1,6 +1,6 @@
 {
   "ignoreExportsUsedInFile": true,
-  "entry": ["src/sdk/index.ts"],
+  "entry": ["src/sdk/index.ts", "app/App.tsx", "app/sdk/index.tsx"],
   "ignore": ["src/components/ui/**", "website/**", "scripts/**", "src/themes/*.css"],
   "ignoreDependencies": ["prettier-plugin-astro"],
   "ignoreIssues": {

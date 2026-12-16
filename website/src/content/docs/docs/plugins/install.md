@@ -1,9 +1,11 @@
 ---
 title: Install plugins
-description: Add community themes and calendar providers to renCal.
+description: Add community views, themes and calendar providers to renCal.
 ---
 
-Plugins add **themes** and **calendar providers** to renCal. Find them in the [plugin directory](/plugins/).
+Plugins add [views](/docs/plugins/views/), **themes** and **calendar providers** to renCal. Find them in the [plugin directory](/plugins/).
+
+The NSH app supports plugin views on Linux. If an installed view disappears after moving from Tauri, check **Settings → Plugins** for an update. A React-only release needs an NSH bundle before it can appear in the view switcher.
 
 ## In your config
 

@@ -7,7 +7,7 @@ To list your plugin in the [plugin directory](/plugins/):
 
 1. Push it to a public GitHub repository.
 2. Add the `rencal-plugin` topic to the repository.
-3. For providers, publish a release with the [release assets](/docs/plugins/providers/#release-assets). For views, publish a release with the built files attached; the [SDK's release workflow](https://www.npmjs.com/package/@rencomputer/rencal-sdk#publish) does it when you push a version tag.
+3. For providers, publish a release with the [release assets](/docs/plugins/providers/#release-assets). For views, attach the [built view files](/docs/plugins/views/#publish) to the release.
 
 It shows up within an hour.
 

@@ -18,6 +18,7 @@ import { currentDay, viewerTzid } from "@/stores/clock"
 import { draftText, isDrafting } from "@/stores/draft"
 import { displayedEvents } from "@/stores/drag"
 import { holdRange } from "@/stores/events"
+import { pluginSession, savePluginSession } from "@/stores/plugin-views"
 import { pressEventAt } from "@/stores/popover"
 import { extraTimeZones, firstDayOfWeek, showWeekNumbers, timeFormat } from "@/stores/settings"
 import { appliedTheme } from "@/themes"
@@ -48,10 +49,12 @@ export function PluginView(props: { view: ExternalView & { bundle: string } }) {
   let version = 0
   cleanup(onNavigate((date) => navigation.set({ date: date.toString(), version: ++version })))
 
+  const initialSession = pluginSession(props.view.id)
   const context = computed((): WireContext => {
     const visible = new Set(visibleSlugs())
     return {
       api: PLUGIN_API,
+      initialSession,
       activeDate: activeDate().toString(),
       today: currentDay().toString(),
       viewerTzid: viewerTzid(),
@@ -78,6 +81,9 @@ export function PluginView(props: { view: ExternalView & { bundle: string } }) {
 
   async function request(message: PluginRequest) {
     switch (message.name) {
+      case "saveSession":
+        savePluginSession(props.view.id, message.data.value)
+        return
       case "goToDate":
         navigateToDate(Temporal.PlainDate.from(message.data.date))
         return

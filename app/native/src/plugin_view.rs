@@ -22,7 +22,7 @@ use serde_json::json;
 const COMPONENT: &str = "rencal.plugin-view";
 
 /// What the SDK asks of renCal; anything else is refused by the sandbox.
-const REQUESTS: &[&str] = &["goToDate", "openEvent", "holdRange"];
+const REQUESTS: &[&str] = &["goToDate", "openEvent", "holdRange", "saveSession"];
 
 /// A view plugin's sandbox, whatever its bundle declares: renCal's host calls
 /// and the clipboard; no network, files, processes or windows.

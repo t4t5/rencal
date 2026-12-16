@@ -6,6 +6,7 @@ import {
   pluginCount,
   pluginOwner,
   resolveSelection,
+  viewNotice,
   visiblePlugins,
 } from "./plugin-list"
 
@@ -38,6 +39,22 @@ const entry = (id: string, name: string, stars: number, released_at: string | nu
   description: `${name} description`,
   stars,
   released_at,
+})
+
+describe("viewNotice", () => {
+  const [plugin] = mergePlugins(installed(installedPlugin({ contributions: ["view"] })), null)
+  const view = { id: "test/board", plugin_id: plugin.id, name: "Board", bundle: "board.nsh.js" }
+
+  it("warns only about this plugin's React-only views on Linux", () => {
+    expect(
+      viewNotice(plugin, [view, { ...view, plugin_id: "other", bundle: null }], true),
+    ).toBeNull()
+    expect(viewNotice(plugin, [{ ...view, bundle: null }], true)).toContain("Board")
+  })
+
+  it("explains platform support even with a bundle", () => {
+    expect(viewNotice(plugin, [view], false)).toContain("Linux")
+  })
 })
 
 describe("mergePlugins", () => {

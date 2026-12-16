@@ -29,8 +29,8 @@ const FILES: [(&str, &str); 4] = [
         include_str!("../../../skills/rencal/references/providers.md"),
     ),
 ];
-// The views guide links the built-in views on `main`; a release links its own tag.
-const BUILTIN_VIEWS_URL: &str = "https://github.com/t4t5/rencal/tree/main/src/views/builtin";
+// The views guide links the SDK source on `main`; a release links its own tag.
+const SDK_URL: &str = "https://github.com/t4t5/rencal/tree/main/app/sdk";
 const CALDIR_SKILL_URL: &str = "https://caldir.org/skill.md";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(15);
 const MARKER: &str = ".rencal-managed";
@@ -174,17 +174,17 @@ pub fn show() -> String {
 }
 
 pub fn rencal_files() -> SkillFiles {
-    let builtin_views = builtin_views_url(crate::plugins::running_app_version());
+    let sdk_source = sdk_source_url(crate::plugins::running_app_version());
     FILES
         .iter()
-        .map(|(name, contents)| (*name, contents.replace(BUILTIN_VIEWS_URL, &builtin_views)))
+        .map(|(name, contents)| (*name, contents.replace(SDK_URL, &sdk_source)))
         .collect()
 }
 
-fn builtin_views_url(version: Option<semver::Version>) -> String {
+fn sdk_source_url(version: Option<semver::Version>) -> String {
     match version {
-        Some(version) => BUILTIN_VIEWS_URL.replace("/tree/main/", &format!("/tree/v{version}/")),
-        None => BUILTIN_VIEWS_URL.to_owned(),
+        Some(version) => SDK_URL.replace("/tree/main/", &format!("/tree/v{version}/")),
+        None => SDK_URL.to_owned(),
     }
 }
 
@@ -595,29 +595,29 @@ mod tests {
     }
 
     #[test]
-    fn views_guide_links_the_built_in_views_of_its_release() {
+    fn views_guide_links_the_sdk_source_of_its_release() {
         let views = FILES
             .iter()
             .find_map(|(name, contents)| (*name == "references/views.md").then_some(*contents))
             .unwrap();
-        assert!(views.contains(BUILTIN_VIEWS_URL));
+        assert!(views.contains(SDK_URL));
 
         assert_eq!(
-            builtin_views_url(Some(semver::Version::new(0, 9, 1))),
-            "https://github.com/t4t5/rencal/tree/v0.9.1/src/views/builtin"
+            sdk_source_url(Some(semver::Version::new(0, 9, 1))),
+            "https://github.com/t4t5/rencal/tree/v0.9.1/app/sdk"
         );
-        assert_eq!(builtin_views_url(None), BUILTIN_VIEWS_URL);
+        assert_eq!(sdk_source_url(None), SDK_URL);
     }
 
     #[test]
     fn views_guide_pins_the_bundled_sdk() {
         let package: serde_json::Value =
-            serde_json::from_str(include_str!("../../../packages/sdk/package.json")).unwrap();
+            serde_json::from_str(include_str!("../../../packages/sdk-nsh/package.json")).unwrap();
         let sdk = package["version"].as_str().unwrap();
         let minimum = package["engines"]["rencal"]
             .as_str()
             .and_then(|range| range.strip_prefix(">="))
-            .expect("packages/sdk/package.json sets engines.rencal to \">=<version>\"");
+            .expect("packages/sdk-nsh/package.json sets engines.rencal to \">=<version>\"");
 
         let views = FILES
             .iter()
@@ -625,7 +625,7 @@ mod tests {
             .unwrap();
         assert!(views.contains(&format!("@rencomputer/rencal-sdk@{sdk}")));
 
-        let readme = include_str!("../../../packages/sdk/README.md");
+        let readme = include_str!("../../../packages/sdk-nsh/README.md");
         for (name, guide) in [("views.md", views), ("SDK README", readme)] {
             let versions: Vec<_> = guide
                 .split("min_rencal_version")

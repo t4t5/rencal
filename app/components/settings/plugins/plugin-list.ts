@@ -1,4 +1,10 @@
-import type { ContributionKind, InstalledPlugin, InstalledPlugins, PluginCatalog } from "@/lib/api"
+import type {
+  ContributionKind,
+  ExternalView,
+  InstalledPlugin,
+  InstalledPlugins,
+  PluginCatalog,
+} from "@/lib/api"
 
 export type PluginListItem = {
   id: string
@@ -26,6 +32,15 @@ export const CONTRIBUTION_LABELS = {
 
 export function pluginOwner(plugin: PluginListItem): string {
   return plugin.repo?.split("/")[0] ?? plugin.id.split(".")[0]
+}
+
+export function viewNotice(plugin: PluginListItem, views: ExternalView[], supported: boolean) {
+  if (!plugin.contributions.includes("view")) return null
+  if (!supported) return "Plugin views are currently available on Linux only."
+  if (!plugin.installed) return "Views need an NSH build to appear in this version of renCal."
+  const legacy = views.filter((view) => view.plugin_id === plugin.id && !view.bundle)
+  if (!legacy.length) return null
+  return `Only a React build is installed for ${legacy.map((view) => view.name).join(", ")}. Update the plugin when an NSH build is available.`
 }
 
 export function isProvider(plugin: PluginListItem): boolean {

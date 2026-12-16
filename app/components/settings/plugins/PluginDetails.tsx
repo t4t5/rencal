@@ -7,10 +7,11 @@ import { api, getErrorMessage } from "@/lib/api"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
+import { pluginViews, supportsPluginViews } from "@/stores/plugin-views"
 import { typography } from "@/themes"
 
 import { PluginPreview } from "./PluginPreview"
-import { pluginOwner, type PluginListItem } from "./plugin-list"
+import { pluginOwner, type PluginListItem, viewNotice } from "./plugin-list"
 
 type Action = "install" | "update" | "uninstall"
 
@@ -63,7 +64,7 @@ export function PluginDetails(props: { plugin: PluginListItem; state: PluginActi
   const version = () => installed()?.version ?? props.plugin.version
   const repairable = () => !installed()?.update_version && installed()?.error
   const canUpdate = () => repository() && (installed()?.update_version || repairable())
-  const hasView = () => props.plugin.contributions.includes("view")
+  const notice = () => viewNotice(props.plugin, pluginViews(), supportsPluginViews)
 
   return (
     <>
@@ -120,10 +121,8 @@ export function PluginDetails(props: { plugin: PluginListItem; state: PluginActi
             This plugin isn't listed in the renCal catalog.
           </Text>
         </If>
-        <If when={hasView()}>
-          <Text class={cn(typography.caption(), "text-muted-foreground")}>
-            Its view is a React module, so it needs a build for this version of renCal to show up.
-          </Text>
+        <If when={notice()}>
+          <Text class={cn(typography.caption(), "text-muted-foreground")}>{notice()}</Text>
         </If>
         <ErrorText message={installed()?.error} />
         <ErrorText message={props.state.error()} />

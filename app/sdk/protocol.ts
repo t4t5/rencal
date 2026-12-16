@@ -61,6 +61,8 @@ export type WireCalendar = { id: string; name: string; color: string; visible: b
 /** Everything but the events: the `context` host event. */
 export type WireContext = {
   api: number
+  /** What this view saved before its engine was last closed. */
+  initialSession: string | null
   activeDate: string
   today: string
   viewerTzid: string
@@ -86,6 +88,7 @@ export type WireTheme = { overrides: Record<string, string>; mode: "light" | "da
 export type WireBounds = { x: number; y: number; width: number; height: number }
 
 export type PluginRequest =
+  | { name: "saveSession"; data: { value: string | null } }
   | { name: "goToDate"; data: { date: string } }
   | { name: "openEvent"; data: { key: string; bounds: WireBounds } }
   | { name: "holdRange"; data: { start: string; end: string } }

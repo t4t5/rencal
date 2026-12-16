@@ -162,6 +162,12 @@ export function mountView(View: () => JSX.Element) {
   mount(() => <If when={context() !== null}>{View()}</If>)
 }
 
+/** The string this view last saved in this run of renCal. Read it once when mounting. */
+export const initialSession = () => ctx().initialSession ?? null
+
+/** Keep up to 65536 characters across view switches, in memory only. Pass null to clear. */
+export const saveSession = (value: string | null) => call({ name: "saveSession", data: { value } })
+
 // ---- Events
 
 const parseTime = ({ kind, value }: WireEventTime): EventTime => {
@@ -241,10 +247,16 @@ export async function openEvent(event: CalendarEvent, ref: ViewRef | undefined) 
   const measured = await ref?.measure()
   const position = measured?.pagePosition ?? { x: 0, y: 0 }
   const size = measured?.bounds.size ?? { width: 0, height: 0 }
-  call({
-    name: "openEvent",
-    data: { key: event.key, bounds: { ...position, width: size.width, height: size.height } },
-  })
+  openEventAt(event, { ...position, ...size })
+}
+
+/** For a drawn event, pass the press's pagePosition in the plugin's coordinates. */
+export function openEventAt(
+  event: CalendarEvent,
+  { x, y, width = 0, height = 0 }: { x: number; y: number; width?: number; height?: number },
+) {
+  if (event.transient) return
+  call({ name: "openEvent", data: { key: event.key, bounds: { x, y, width, height } } })
 }
 
 // ---- Navigation and settings

@@ -111,7 +111,7 @@ pub struct LockedProviderAsset {
     pub sha256: String,
 }
 
-/// Pins a view's `script` or `css` file to the release asset of the same name.
+/// Pins a view's `script`, `bundle` or `css` file to the release asset of the same name.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct LockedViewAsset {
     /// The manifest path the asset is installed at.

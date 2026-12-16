@@ -53,3 +53,6 @@ packages/sdk/shared-modules.d.ts
 
 # Annotate mode screenshots (RENCAL_ANNOTATE=1)
 .agents/feedback/
+
+# NSH view SDK sources assembled by just nsh-sdk
+packages/sdk-nsh/runtime/

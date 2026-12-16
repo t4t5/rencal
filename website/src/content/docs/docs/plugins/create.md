@@ -1,9 +1,9 @@
 ---
 title: Create a plugin
-description: Build a renCal plugin that adds themes or calendar providers.
+description: Build a renCal plugin that adds views, themes or calendar providers.
 ---
 
-A plugin is a GitHub repository with a `rencal-plugin.toml` manifest at its root. It can contribute [themes](/docs/plugins/themes/), [calendar providers](/docs/plugins/providers/), or both.
+A plugin is a GitHub repository with a `rencal-plugin.toml` manifest at its root. It can contribute [views](/docs/plugins/views/), [themes](/docs/plugins/themes/) and [calendar providers](/docs/plugins/providers/).
 
 ```toml
 id = "alice.dusk"
