@@ -397,7 +397,7 @@ impl PluginManager {
         // Installing ring is idempotent; another caller may have done it.
         let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
-            .user_agent(format!("renCal/{}", env!("CARGO_PKG_VERSION")))
+            .user_agent(format!("renCal/{}", crate::APP_VERSION))
             .timeout(REQUEST_TIMEOUT)
             .build()
             .map_err(|error| {

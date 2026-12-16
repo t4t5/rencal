@@ -6,7 +6,7 @@ pkgdesc="A calendar for Omarchy"
 arch=('x86_64' 'aarch64')
 url="https://github.com/t4t5/rencal"
 license=('MIT')
-depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'libnotify')
+depends=('gtk4>=4.14' 'libnotify' 'xdg-utils')
 provides=('rencal')
 conflicts=('rencal')
 options=('!debug' '!strip')
@@ -17,6 +17,6 @@ sha256sums_aarch64=('SKIP')
 
 package() {
     cd "$srcdir"
-    bsdtar -xf "rencal-$pkgver.deb"
-    bsdtar -xf data.tar.gz -C "$pkgdir/"
+    bsdtar --no-same-owner -xf "rencal-$pkgver.deb"
+    bsdtar --no-same-owner -xf data.tar.gz -C "$pkgdir/"
 }

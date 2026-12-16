@@ -244,6 +244,14 @@ deeplink-prod:
 nsh-providers:
     scripts/install-caldir-providers.sh app/native
 
+# Build and verify the Linux deb, RPM, AppImage and NSH update archive
+nsh-package-linux:
+    app/linux/package.sh
+
+# Upgrade a cached Tauri rencal-bin package to the local NSH deb in a temporary pacman root
+nsh-test-upgrade previous:
+    app/linux/test-upgrade.sh {{quote(previous)}}
+
 # Run the NSH port against your real calendars (TSX hot, Rust restarts)
 [working-directory('app')]
 nsh-dev: nsh-providers

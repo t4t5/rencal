@@ -58,6 +58,12 @@ use routes::views::ViewsApiImpl;
 use state::{AppState, ProviderDirs};
 use tasks::spawn_task;
 
+// The packager passes the same version to NSH, the CLI and the plugin manager.
+const APP_VERSION: &str = match option_env!("RENCAL_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 /// The backend's own runtime: watchers and provider calls outlive any one
 /// engine task.
 static RUNTIME: LazyLock<Runtime> =

@@ -41,6 +41,10 @@ jobs:
           gh release download "v${VERSION}" --repo t4t5/rencal --dir "$tmp" \
             --pattern "renCal_${VERSION}_amd64.deb" \
             --pattern "renCal_${VERSION}_arm64.deb"
+          # The release workflow still builds Tauri until the NSH cutover.
+          if dpkg-deb -f "$tmp/renCal_${VERSION}_amd64.deb" Depends | grep -q libwebkit2gtk; then
+            sed -i "s/^depends=.*/depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'libnotify')/" PKGBUILD
+          fi
           amd64_sum="$(sha256sum "$tmp/renCal_${VERSION}_amd64.deb" | cut -d ' ' -f 1)"
           arm64_sum="$(sha256sum "$tmp/renCal_${VERSION}_arm64.deb" | cut -d ' ' -f 1)"
           sed -i \

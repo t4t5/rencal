@@ -2,7 +2,7 @@
   "name": "renCal",
   "nsh": "~0.9",
   "id": "org.ren.rencal",
-  "version": "0.9.2",
+  "version": "0.10.1",
   "build": 1,
   "rust": "native",
   "appearance": "dark",

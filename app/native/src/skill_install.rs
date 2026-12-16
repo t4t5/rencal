@@ -207,7 +207,7 @@ async fn fetch_caldir_skill() -> Result<String, String> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let fail = |error: reqwest::Error| format!("Could not download {CALDIR_SKILL_URL}: {error}");
     let text = reqwest::Client::builder()
-        .user_agent(format!("renCal/{}", env!("CARGO_PKG_VERSION")))
+        .user_agent(format!("renCal/{}", crate::APP_VERSION))
         .timeout(FETCH_TIMEOUT)
         .build()
         .map_err(fail)?

@@ -708,11 +708,9 @@ pub fn provider_icon_data_url(path: &Path) -> Option<String> {
     })
 }
 
-/// Release builds replace the repository's placeholder Cargo version. During
-/// local development, skip the compatibility gate so current package fixtures
-/// can be exercised before the next release number is written by CI.
+/// Local development keeps the placeholder version and skips the compatibility gate.
 pub fn running_app_version() -> Option<Version> {
-    let version = Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo package version");
+    let version = Version::parse(crate::APP_VERSION).expect("renCal version");
     (version != Version::new(0, 0, 1)).then_some(version)
 }
 

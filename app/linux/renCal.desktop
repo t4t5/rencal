@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=renCal
+Comment=A modern open-source calendar
+Exec=rencal %U
+Icon=rencal
+Type=Application
+Terminal=false
+StartupWMClass=org.ren.rencal
+Categories=Office;Calendar;
+MimeType=text/calendar;x-scheme-handler/rencal;

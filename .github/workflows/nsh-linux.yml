@@ -1,0 +1,50 @@
+name: NSH Linux packages
+
+# Exercise both production architectures without publishing a release.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/nsh-linux.yml
+      - app/linux/**
+      - app/nsh.json
+      - scripts/check-bundled-providers.sh
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+            sha256: d6fd87bed647299bafbe81da9b1f5d65a035e4c8af420a237c285cbd632cd200
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+            sha256: 5b9b3d87e7d710413bea63b3a50f16906da379d2f5180a9031a9e422ae5445a0
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libarchive-tools desktop-file-utils jq
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "https://github.com/longbridge/nsh/releases/download/v0.9.0/nsh-linux-${{ matrix.arch }}.tar.gz" -o nsh.tar.gz
+          echo "${{ matrix.sha256 }}  nsh.tar.gz" | sha256sum -c -
+          tar -xzf nsh.tar.gz
+          echo "$RUNNER_TEMP/nsh/bin" >> "$GITHUB_PATH"
+
+      - name: Package and verify Linux builds
+        run: app/linux/package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renCal-linux-${{ matrix.arch }}
+          path: app/target/linux/bundle/
+          if-no-files-found: error
