@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 
 import { UserIcon } from "@/icons"
 import { typography } from "@/themes"
+import { createOverlayPop } from "@/themes/motion"
 
 import { RemoveItemButton } from "./RemoveItemButton"
 
@@ -53,6 +54,7 @@ function Suggestions(props: {
   onPick: (index: number) => void
   onDismiss: () => void
 }) {
+  const pop = createOverlayPop()
   const step = (by: number) => {
     const count = untracked(() => props.contacts.length)
     props.onHighlight((untracked(() => props.highlighted) + by + count) % count)
@@ -68,7 +70,9 @@ function Suggestions(props: {
       offset={4}
       margin={8}
       onCancel={props.onDismiss}
-      class={cn(POPUP_SURFACE, "w-[316px] p-1")}
+      onPosition={pop.onPosition}
+      class={cn(POPUP_SURFACE, pop.origin(), "w-[316px] p-1")}
+      style={pop.style}
     >
       <Each of={props.contacts} key={(contact) => contact.email}>
         {(contact, index) => (

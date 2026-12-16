@@ -1,4 +1,14 @@
-import { cleanup, computed, keymap, Overlay, signal, Text, View, windowSize } from "nsh"
+import {
+  cleanup,
+  computed,
+  createMotion,
+  keymap,
+  Overlay,
+  signal,
+  Text,
+  View,
+  windowSize,
+} from "nsh"
 
 import { ShortcutKeys } from "@/components/shortcuts/ShortcutKeys"
 import { Button } from "@/components/ui/button"
@@ -26,6 +36,7 @@ import {
   stopAnnotate,
 } from "@/stores/annotate"
 import { typography } from "@/themes"
+import { popIn } from "@/themes/motion"
 
 const KEY = "mod+shift+a"
 const EDITOR_WIDTH = 288
@@ -87,6 +98,7 @@ function PinMarker(props: { pin: () => Pin; index: () => number }) {
 }
 
 function NoteEditor(props: { pin: () => Pin; index: () => number }) {
+  const pop = createMotion({ enter: popIn("right") })
   const text = signal(props.pin().note)
   const left = () =>
     Math.max(8, Math.min(props.pin().x + PIN_SIZE, windowSize().width - EDITOR_WIDTH - 8))
@@ -94,8 +106,8 @@ function NoteEditor(props: { pin: () => Pin; index: () => number }) {
   const finish = () => finishPin(props.pin().id, text())
   return (
     <View
-      class={cn(POPUP_SURFACE, "absolute gap-2 p-3")}
-      style={{ left: left(), top: top(), width: EDITOR_WIDTH }}
+      class={cn(POPUP_SURFACE, "absolute origin-left gap-2 p-3")}
+      style={{ left: left(), top: top(), width: EDITOR_WIDTH, ...pop.style }}
     >
       <Text class={cn(typography.caption(), "font-semibold text-foreground")}>
         Note {props.index() + 1}
@@ -128,13 +140,17 @@ function NoteEditor(props: { pin: () => Pin; index: () => number }) {
 }
 
 function Bar() {
+  const pop = createMotion({ enter: popIn("top") })
   const count = () => pins().filter((pin) => pin.note).length
   return (
     <View
       class="absolute bottom-4 left-0 right-0 items-center"
       style={{ pointerEvents: "box-none" }}
     >
-      <View class={cn(POPUP_SURFACE, "flex-row items-center gap-3 px-3 py-2")}>
+      <View
+        class={cn(POPUP_SURFACE, "origin-bottom flex-row items-center gap-3 px-3 py-2")}
+        style={pop.style}
+      >
         <Text class={cn(typography.caption(), "text-foreground")}>
           {count() === 0
             ? "Click anything to pin a note"

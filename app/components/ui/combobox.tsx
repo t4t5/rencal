@@ -7,6 +7,7 @@ import { BlurOnPressOutside } from "@/components/ui/blur-on-press-outside"
 import { cn } from "@/lib/utils"
 
 import { typography } from "@/themes"
+import { POP_END, popStart, popTransition } from "@/themes/motion"
 
 import { LIST_ROW, SELECT_POPUP, selectGroupClass } from "./select"
 
@@ -73,7 +74,9 @@ export function Combobox(props: ComboboxProps & { variant?: "ghost" | "default" 
           "min-w-0 flex-1 text-foreground placeholder:text-placeholder-foreground",
           own.inputClass,
         )}
-        popupClass={cn(SELECT_POPUP, own.popupClass)}
+        popupClass={cn(SELECT_POPUP, popTransition(props.placement), own.popupClass)}
+        popupStartingClass={popStart(props.placement)}
+        popupEndingClass={POP_END}
         itemClass={cn(LIST_ROW, own.itemClass)}
         groupClass={selectGroupClass()}
       />

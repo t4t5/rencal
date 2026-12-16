@@ -3,6 +3,8 @@ import { Popover as BasePopover, type PopoverProps } from "nsh/base"
 
 import { cn } from "@/lib/utils"
 
+import { POP_END, popStart, popTransition } from "@/themes/motion"
+
 export const POPUP_SURFACE =
   "rounded-(--radius-md) border border-border bg-popover text-popover-foreground shadow-md"
 
@@ -14,13 +16,9 @@ export function Popover(props: PopoverProps) {
       offset={4}
       margin={8}
       {...rest}
-      popupClass={cn(
-        POPUP_SURFACE,
-        "transition-all duration-100 ease-out",
-        own.popupClass ?? "w-72 p-4",
-      )}
-      popupStartingClass="opacity-0 scale-95"
-      popupEndingClass="opacity-0 scale-95"
+      popupClass={cn(POPUP_SURFACE, popTransition(props.placement), own.popupClass ?? "w-72 p-4")}
+      popupStartingClass={popStart(props.placement)}
+      popupEndingClass={POP_END}
     />
   )
 }

@@ -1,7 +1,7 @@
 import { Text } from "nsh"
-import { Tooltip } from "nsh/base"
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
+import { Tooltip } from "@/components/ui/tooltip"
 
 import { cn } from "@/lib/utils"
 
@@ -19,11 +19,7 @@ const DELAY_MS = 1000
 export function CommandTooltip(props: { text: string; action: string; open?: boolean }) {
   const keys = () => actionKeys(props.action)?.split("+").map(formatHotkeyKey) ?? []
   return (
-    <Tooltip
-      delay={DELAY_MS}
-      open={props.open}
-      class="flex-row items-center gap-2 rounded-(--radius-md) bg-tooltip px-2 py-1"
-    >
+    <Tooltip delay={DELAY_MS} open={props.open} class="flex-row items-center gap-2 px-2 py-1">
       <Text class={cn(typography.caption(), "text-tooltip-foreground")}>{props.text}</Text>
       <If when={keys().length > 0}>
         <KbdGroup>

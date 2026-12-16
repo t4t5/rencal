@@ -1,4 +1,14 @@
-import { cleanup, context, effect, type JSX, Text, View, type ViewRef } from "nsh"
+import {
+  cleanup,
+  context,
+  createMotion,
+  effect,
+  type JSX,
+  reduceMotion,
+  Text,
+  View,
+  type ViewRef,
+} from "nsh"
 import { Button as BaseButton, Dialog as BaseDialog } from "nsh/base"
 import { currentWindow } from "nsh/desktop"
 
@@ -7,6 +17,7 @@ import { cn } from "@/lib/utils"
 import { CloseIcon } from "@/icons"
 import { noteMainDialogOpen } from "@/stores/dialogs"
 import { typography } from "@/themes"
+import { DIALOG_POP } from "@/themes/motion"
 
 type FocusClaim = () => ViewRef | undefined
 
@@ -22,8 +33,12 @@ export function Dialog(props: {
   children?: JSX.Element
 }) {
   const win = currentWindow()
+  const motion = createMotion()
   effect(() => {
-    if (win.main && props.open) cleanup(noteMainDialogOpen())
+    if (!props.open) return
+    if (win.main) cleanup(noteMainDialogOpen())
+    // The native layer fades the backdrop and content together. Scale only the panel.
+    void motion.play(DIALOG_POP)
   })
 
   // NSH's dialogs take the focus from what's under them but give it to nothing;
@@ -39,7 +54,8 @@ export function Dialog(props: {
       open={props.open}
       onOpenChange={(event) => props.onOpenChange(event.open)}
       onOpen={() => claims[0]?.()?.focus()}
-      animation="fade"
+      animation={reduceMotion() ? "none" : "fade"}
+      style={{ transform: motion.transform }}
       backdropClass="bg-overlay"
       class={cn(
         "m-auto w-[512px] max-w-full gap-4 rounded-(--radius-lg) border border-border bg-background p-6 text-foreground shadow-lg",

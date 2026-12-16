@@ -11,11 +11,11 @@ import {
 import { cn } from "@/lib/utils"
 
 import { typography } from "@/themes"
+import { POP_END, popStart, popTransition } from "@/themes/motion"
 
 import { POPUP_SURFACE } from "./popover"
 
-const POPUP = cn(POPUP_SURFACE, "min-w-32 p-1 transition-all duration-100 ease-out")
-const STARTING = "opacity-0 scale-95"
+const POPUP = cn(POPUP_SURFACE, "min-w-32 p-1")
 
 /** A dropdown of `MenuItem`s opened by `trigger`. */
 export function Menu(props: MenuProps) {
@@ -25,9 +25,9 @@ export function Menu(props: MenuProps) {
       offset={4}
       margin={8}
       {...rest}
-      popupClass={cn(POPUP, own.popupClass)}
-      popupStartingClass={STARTING}
-      popupEndingClass={STARTING}
+      popupClass={cn(POPUP, popTransition(props.placement), own.popupClass)}
+      popupStartingClass={popStart(props.placement)}
+      popupEndingClass={POP_END}
     />
   )
 }
@@ -39,9 +39,9 @@ export function ContextMenu(props: ContextMenuProps) {
     <BaseContextMenu
       margin={8}
       {...rest}
-      popupClass={cn(POPUP, own.popupClass)}
-      popupStartingClass={STARTING}
-      popupEndingClass={STARTING}
+      popupClass={cn(POPUP, popTransition(), own.popupClass)}
+      popupStartingClass={popStart()}
+      popupEndingClass={POP_END}
     />
   )
 }

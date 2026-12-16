@@ -1,7 +1,7 @@
-import { type JSX, Text, token, View } from "nsh"
-import { Tooltip as BaseTooltip } from "nsh/base"
+import { Text, token, View } from "nsh"
 
 import { Button } from "@/components/ui/button"
+import { Tooltip } from "@/components/ui/tooltip"
 
 import type { SyncFailure, SyncPreview } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -74,18 +74,6 @@ function SyncFailures() {
   )
 }
 
-function Hint(props: { children?: JSX.Element }) {
-  return (
-    <BaseTooltip
-      placement="bottom"
-      delay={0}
-      class="max-w-64 rounded-(--radius-md) bg-tooltip px-3 py-1.5"
-    >
-      {props.children}
-    </BaseTooltip>
-  )
-}
-
 const hintText = (text: string | null) => (
   <Text class={cn(typography.caption(), "text-tooltip-foreground")}>{text}</Text>
 )
@@ -98,7 +86,7 @@ export function SyncStatus() {
   return (
     <View
       tooltip={
-        <Hint>
+        <Tooltip placement="bottom" class="max-w-64">
           <If when={state() === "pending" && !autoSyncEnabled()}>
             <ChangesPreview />
           </If>
@@ -122,7 +110,7 @@ export function SyncStatus() {
               }[state()],
             )}
           </If>
-        </Hint>
+        </Tooltip>
       }
     >
       <Button variant="ghost" size="icon" accessibilityLabel="Sync" onPress={() => void syncNow()}>

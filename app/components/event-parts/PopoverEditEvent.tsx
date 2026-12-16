@@ -1,6 +1,5 @@
 import {
   cleanup,
-  createMotion,
   effect,
   type JSX,
   keymap,
@@ -23,6 +22,7 @@ import { calendarCovered } from "@/stores/commands"
 import { activeEvent, setActiveEventKey } from "@/stores/events"
 import { noteDismissed, overlaysFocused, popoverAnchor } from "@/stores/popover"
 import { requestSave } from "@/stores/recurrence"
+import { createOverlayPop } from "@/themes/motion"
 
 import { EditEvent } from "./EditEvent"
 import { PopupStops, STOP_PLACE, type Stop } from "./popup-stops"
@@ -38,7 +38,7 @@ export function EventPopup(props: {
   onDismiss: (reason: "pressOutside" | "cancel") => void
   children?: JSX.Element
 }) {
-  const motion = createMotion({ enter: "zoomIn", duration: 100 })
+  const pop = createOverlayPop()
   const stops = signal<{ place: number; stop: Stop }[]>([])
   const focused = signal<number | null>(null)
   const registry: PopupStops = {
@@ -88,8 +88,9 @@ export function EventPopup(props: {
       align="center"
       offset={EVENT_POPOVER_GAP}
       margin={EVENT_POPOVER_PADDING}
-      class={cn(POPUP_SURFACE, "overflow-hidden shadow-2xl")}
-      style={{ width: EVENT_POPOVER_WIDTH, maxHeight: windowSize().height * 0.8, ...motion.style }}
+      onPosition={pop.onPosition}
+      class={cn(POPUP_SURFACE, pop.origin(), "overflow-hidden shadow-2xl")}
+      style={{ width: EVENT_POPOVER_WIDTH, maxHeight: windowSize().height * 0.8, ...pop.style }}
       // Annotate mode's layer is above it: its presses and Escape aren't leaving.
       onPressOutside={() => !annotating() && props.onDismiss("pressOutside")}
       onCancel={() => !annotating() && props.onDismiss("cancel")}

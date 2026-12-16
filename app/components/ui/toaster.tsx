@@ -6,6 +6,7 @@ import { dismissToast, type Toast as ToastData, toasts } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
 import { typography } from "@/themes"
+import { popStart, popTransition } from "@/themes/motion"
 
 const TINT: Record<ToastData["kind"], string> = {
   message: "bg-foreground",
@@ -16,10 +17,14 @@ const TINT: Record<ToastData["kind"], string> = {
 function Item(props: { toast: ToastData }) {
   return (
     <Toast
-      transitionStatus="present"
+      startingClass={popStart("top")}
+      swipingClass="transition-none"
       accessibilityLabel={props.toast.title}
       onDismissRequest={() => dismissToast(props.toast.id)}
-      class="w-[356px] flex-row items-center gap-3 rounded-(--radius-lg) border border-border bg-toast px-4 py-3 shadow-lg"
+      class={cn(
+        popTransition("top"),
+        "w-[356px] flex-row items-center gap-3 rounded-(--radius-lg) border border-border bg-toast px-4 py-3 shadow-lg",
+      )}
     >
       <If when={props.toast.kind !== "message"}>
         <View class={`size-2 shrink-0 rounded-(--radius-circle) ${TINT[props.toast.kind]}`} />

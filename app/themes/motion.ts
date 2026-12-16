@@ -1,0 +1,45 @@
+import { createMotion, type MotionSpec, type OverlayPosition, type Placement, signal } from "nsh"
+
+// Tauri's zoom-in-95 and slide-in-from-*-2, growing from the edge by the trigger.
+const from = {
+  bottom: { origin: "origin-top", slide: "-translate-y-2", x: 0, y: -8 },
+  top: { origin: "origin-bottom", slide: "translate-y-2", x: 0, y: 8 },
+  right: { origin: "origin-left", slide: "-translate-x-2", x: -8, y: 0 },
+  left: { origin: "origin-right", slide: "translate-x-2", x: 8, y: 0 },
+}
+
+export const popTransition = (side: Placement = "bottom") =>
+  `transition duration-150 ease-initial ${from[side].origin}`
+export const POP_END = "opacity-0 scale-95"
+export const popStart = (side: Placement = "bottom") => `${POP_END} ${from[side].slide}`
+
+export const DIALOG_POP: MotionSpec = {
+  duration: 200,
+  easing: "ease",
+  keyframes: { scale: [0.95, 1] },
+}
+
+export function popIn(side: Placement): MotionSpec {
+  const { x, y } = from[side]
+  return {
+    duration: 150,
+    easing: "ease",
+    keyframes: { opacity: [0, 1], scale: [0.95, 1], translateX: [x, 0], translateY: [y, 0] },
+  }
+}
+
+// Raw overlays have no starting class. Wait for their actual side, then play
+// once: editing a field can resize or reposition an already open popup.
+export function createOverlayPop() {
+  const motion = createMotion({ initial: { opacity: 0 } })
+  const origin = signal<string | null>(null)
+  return {
+    origin,
+    style: motion.style,
+    onPosition({ placement }: OverlayPosition) {
+      if (origin()) return
+      origin.set(from[placement].origin)
+      void motion.play(popIn(placement))
+    },
+  }
+}

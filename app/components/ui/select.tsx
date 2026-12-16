@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 
 import { CheckIcon, ChevronDownIcon } from "@/icons"
 import { controlSurface, typography } from "@/themes"
+import { POP_END, popStart, popTransition } from "@/themes/motion"
 
 import { POPUP_SURFACE } from "./popover"
 
@@ -91,7 +92,9 @@ export function Select(props: Props) {
       margin={8}
       {...rest}
       onChange={({ value }) => own.onChange?.(value)}
-      popupClass={cn(SELECT_POPUP, own.popupClass)}
+      popupClass={cn(SELECT_POPUP, popTransition(props.placement), own.popupClass)}
+      popupStartingClass={popStart(props.placement)}
+      popupEndingClass={POP_END}
       itemClass={cn(LIST_ROW, own.itemClass)}
       groupClass={cn(selectGroupClass(), own.groupClass)}
       searchClass={cn(

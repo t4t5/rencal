@@ -13,6 +13,7 @@ import { cn, FOCUS_RING } from "@/lib/utils"
 import { dragRole, eventDragHandlers, selectionColor } from "@/stores/drag"
 import { timeFormat } from "@/stores/settings"
 import { typography } from "@/themes"
+import { POP_END, popStart, popTransition } from "@/themes/motion"
 import {
   blockStyle,
   isDeclined,
@@ -208,7 +209,9 @@ export function HiddenEvents(props: { events: () => CalendarEvent[] }) {
       align="start"
       offset={4}
       margin={8}
-      popupClass={cn(POPUP_SURFACE, "w-64 gap-1 p-1.5")}
+      popupClass={cn(POPUP_SURFACE, popTransition("right"), "w-64 gap-1 p-1.5")}
+      popupStartingClass={popStart("right")}
+      popupEndingClass={POP_END}
       trigger={
         <Text
           class={cn(
