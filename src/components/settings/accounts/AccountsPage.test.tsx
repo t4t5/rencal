@@ -39,6 +39,7 @@ function account(provider: string): Calendar {
     account: `me@${provider}.example`,
     email: `me@${provider}.example`,
     read_only: null,
+    can_rsvp: true,
   }
 }
 

@@ -32,6 +32,7 @@ const calendar = (slug: string, name: string, provider: string | null = null): C
   account: null,
   email: null,
   read_only: null,
+  can_rsvp: false,
 })
 
 const calendars = [

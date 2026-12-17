@@ -16,7 +16,7 @@ export type Calendar = { slug: string; name: string | null; color: string | null
 /**
  * The user's invitee address, which may differ from `account` (e.g. CalDAV logins).
  */
-email: string | null; read_only: boolean | null }
+email: string | null; read_only: boolean | null; can_rsvp: boolean }
 
 export type CalendarEvent = { id: string; recurring_event_id: string | null; summary: string; description: string | null; location: string | null; url: string | null; start: RpcEventTime; end: RpcEventTime; status: EventStatus; availability: EventAvailability; recurrence: RpcRecurrence | null; master_recurrence: RpcRecurrence | null; reminders: number[]; organizer: EventAttendee | null; attendees: EventAttendee[]; conference: EventConference | null; calendar_slug: string; color: string | null; 
 /**

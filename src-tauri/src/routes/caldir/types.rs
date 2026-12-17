@@ -12,7 +12,7 @@ use specta::Type;
 
 use super::conference::conference_from_event;
 use super::event_color::event_color;
-use super::helpers::tildify;
+use super::helpers::{rsvp_email, tildify};
 
 #[derive(Serialize, Deserialize, Type)]
 pub struct Calendar {
@@ -24,6 +24,7 @@ pub struct Calendar {
     /// The user's invitee address, which may differ from `account` (e.g. CalDAV logins).
     pub email: Option<String>,
     pub read_only: Option<bool>,
+    pub can_rsvp: bool,
 }
 
 /// JSCalendar/RFC 8984-shaped event time. Mirrors caldir-core's `EventTime` 1:1
@@ -448,6 +449,7 @@ impl From<&caldir_core::Calendar> for Calendar {
                 .and_then(|r| r.account_identifier().map(String::from)),
             email: c.remote_email().map(String::from),
             read_only: c.read_only_setting(),
+            can_rsvp: rsvp_email(c).is_some(),
         }
     }
 }

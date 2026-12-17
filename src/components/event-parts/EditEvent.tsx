@@ -153,7 +153,7 @@ export const EditEvent = ({
   const calendar = calendars.find((c) => c.slug === calendar_slug)
 
   const userResponseStatus = getUserResponseStatus(dirtyEvent, calendars)
-  const isAttendee = userResponseStatus !== null
+  const canRsvp = calendar?.can_rsvp && userResponseStatus !== null
   const isPendingInvite = userResponseStatus === "needs-action"
   const isReadonly = isEventReadonly(dirtyEvent, calendars)
 
@@ -254,7 +254,7 @@ export const EditEvent = ({
         reminders={dirtyEvent.reminders}
         onReminderAdd={handleReminderAdd}
         onReminderRemove={handleReminderRemove}
-        onRsvp={isAttendee ? handleRsvp : undefined}
+        onRsvp={canRsvp ? handleRsvp : undefined}
         userResponseStatus={userResponseStatus}
         isPendingInvite={isPendingInvite}
         onClose={() => setActiveEventKey(null)}

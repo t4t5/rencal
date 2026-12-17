@@ -68,6 +68,25 @@ where
         .await
 }
 
+/// The address whose RSVP can be sent from this calendar. A shared Google
+/// calendar has the same account email as the primary one, even when writable.
+/// Only the primary copy can carry that account's response.
+pub fn rsvp_email(calendar: &caldir_core::Calendar) -> Option<&str> {
+    if calendar.is_read_only() {
+        return None;
+    }
+
+    let remote = calendar.remote_config()?;
+    let email = remote.account_email()?;
+    if remote.provider_slug().as_str() == "google" {
+        let id = remote.get("google_calendar_id")?.as_str()?;
+        if id != "primary" && !id.eq_ignore_ascii_case(email) {
+            return None;
+        }
+    }
+    Some(email)
+}
+
 pub fn is_visible(event: &Event) -> bool {
     event.status != Status::Cancelled
 }
@@ -301,6 +320,20 @@ mod tests {
     use super::*;
     use caldir_core::EventTime;
     use chrono::NaiveDate;
+
+    #[test]
+    fn caldav_uses_the_invitee_address_even_when_the_login_differs() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = toml::from_str(
+            "[remote]\nprovider = 'caldav'\ncaldav_account = 'login@example.com'\n\
+             caldav_email = 'me@example.com'",
+        )
+        .unwrap();
+        let calendar =
+            caldir_core::Calendar::create(&dir.path().join("work"), Some(config)).unwrap();
+        assert_eq!(rsvp_email(&calendar), Some("me@example.com"));
+        assert!(Calendar::from(&calendar).can_rsvp);
+    }
 
     #[test]
     fn confirmed_events_are_visible_cancelled_are_not() {

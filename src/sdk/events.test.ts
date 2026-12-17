@@ -16,6 +16,7 @@ const work: Calendar = {
   account: null,
   email: "me@example.com",
   read_only: false,
+  can_rsvp: true,
 }
 
 function event(id: string, start: string, end: string, attendees: EventAttendee[] = []) {

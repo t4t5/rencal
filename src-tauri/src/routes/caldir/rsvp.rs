@@ -1,3 +1,4 @@
+use super::helpers::rsvp_email;
 use super::types::ResponseStatus;
 use crate::routes::TauResult;
 use crate::routes::error::{RpcError, RpcErrorKind};
@@ -12,10 +13,12 @@ pub(super) fn handler(
 ) -> TauResult<()> {
     let calendar = state.caldir().calendar(&calendar_slug)?;
 
-    let user_email = calendar
-        .remote_email()
-        .ok_or_else(|| RpcError::new(RpcErrorKind::Configuration, "Calendar has no account email"))?
-        .to_string();
+    let user_email = rsvp_email(&calendar).ok_or_else(|| {
+        RpcError::new(
+            RpcErrorKind::InvalidInput,
+            "Cannot respond to invitations from this calendar",
+        )
+    })?;
 
     let instance_id = EventInstanceId::from(event_id.as_str());
     let status = response.into();
@@ -25,7 +28,7 @@ pub(super) fn handler(
         let mut result = Ok(());
 
         calendar.update_recurring_instance(&instance_id, |event| {
-            result = event.set_attendee_status(&user_email, status);
+            result = event.set_attendee_status(user_email, status);
         })?;
 
         result?;
@@ -39,7 +42,7 @@ pub(super) fn handler(
                 )
             })?;
 
-        cal_event.update_attendee_status(&user_email, status)?;
+        cal_event.update_attendee_status(user_email, status)?;
     }
 
     state.invalidate_events(&calendar_slug);

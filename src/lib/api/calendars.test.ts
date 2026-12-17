@@ -15,6 +15,7 @@ it("returns the calendar stored by local creation", async () => {
     account: null,
     email: null,
     read_only: false,
+    can_rsvp: false,
   }
   mockIPC((cmd, args) => {
     if (cmd !== "TauRPC__caldir.create_local_calendar") {
