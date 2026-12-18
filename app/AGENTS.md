@@ -65,7 +65,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - Only `Input` reports keys, without modifiers. To capture a keystroke, bind them all (`components/settings/shortcuts/key-capture.ts`).
 - `style={{ display: "flex" }}` makes a view a row, like the `flex` class: write `flex-col` too.
 - `Command`'s `renderItem` content sits in a host a `flex-row` item would shrink to fit: keep `itemClass` a column (`components/ui/command.tsx` does).
-- `keymap` consumes every key it fires for, whatever the handler does, and `passThrough` lets every press go on as well, so neither makes a key conditional. A key whose command won't run must not be bound: `GlobalShortcuts` rebinds as the app's state changes.
+- `keymap` consumes every key it fires for, whatever the handler does, and `passThrough` lets every press go on as well, so neither makes a key conditional. A key whose command won't run must not be bound: `GlobalShortcuts` rebinds as the app's state changes. A focused control that isn't a text field (a date, a select) counts as not editing, so a `notEditing` binding still takes its keys: the event keys on Tab are off while the sidebar's draft card is open (`offWhileDrafting`).
 - `List` matches rows by identity, so rows must keep their objects across reloads (`keepUnchangedRows` in `lib/agenda.ts`). `scrollToIndex` goes by the sizes it has: scroll again once the rows are measured.
 - `rencal` (`native/src/bin/rencal`) is a binary of its own: `cargo build --release --bin rencal` in `native/`, shipped next to the packaged `renCal`, which it starts for anything that isn't its own subcommand.
 - `tsconfig.json` must keep its `include` and restate NSH's `paths`; without them `nsh check` silently checks nothing.

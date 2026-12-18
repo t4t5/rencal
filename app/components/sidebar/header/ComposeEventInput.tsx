@@ -11,6 +11,7 @@ import {
   type ViewRef,
 } from "nsh"
 
+import { popupStop, STOP_PLACE } from "@/components/event-parts/popup-stops"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -112,6 +113,8 @@ export function ComposeEventInput(props: { onExit: () => void }) {
 
   const shownText = () => (isFlying() ? flyingText() : draftText())
   const showClear = () => isDrafting() && !!draftText()
+  // The sidebar header steps Tab between this and the draft card under it.
+  const stop = popupStop(STOP_PLACE.compose)
   const caretIndex = signal(0)
   const caretX = signal(TEXT_INSET)
 
@@ -134,7 +137,10 @@ export function ComposeEventInput(props: { onExit: () => void }) {
         <ExitListeners field={field} onExit={props.onExit} />
       </If>
       <Input
-        ref={input}
+        ref={(ref) => {
+          input = ref
+          stop.ref(ref)
+        }}
         testID="compose-input"
         readonly={!isDrafting()}
         // Desktop Tab treats every enabled input as a stop, whatever `focusable` says.
@@ -142,8 +148,10 @@ export function ComposeEventInput(props: { onExit: () => void }) {
         // `disabled` doesn't stop GTK handing focus here (the window's first field).
         caret={isDrafting()}
         onFocus={() => {
-          if (!isDrafting()) input?.blur()
+          if (isDrafting()) stop.onFocus()
+          else input?.blur()
         }}
+        onBlur={stop.onBlur}
         // Collapsed, the "+" button above paints the surface; the field's own fill would double it.
         variant={isDrafting() || isFlying() ? "default" : "ghost"}
         placeholder={isDrafting() ? "Meeting at 3pm" : ""}

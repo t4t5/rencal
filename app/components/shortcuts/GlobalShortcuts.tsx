@@ -6,6 +6,7 @@ import { type Binding, toKeystroke } from "@/lib/key-bindings"
 import {
   bindings,
   calendarCovered,
+  draftCardOpen,
   eventOpen,
   listenForCommands,
   loadKeyBindings,
@@ -25,10 +26,11 @@ const REPEATS = new Set(["date.next", "date.prev", "event.next", "event.prev"])
  * bound at all: Tab keeps moving through an open event, and typing reaches what
  * covers the calendar.
  */
-function isLive(binding: Binding, open: boolean, covered: boolean) {
+function isLive(binding: Binding, open: boolean, covered: boolean, drafting: boolean) {
   const command = findCommand(parseAction(binding.action).command)
   if (!command) return false
   if (covered) return !!command.enableOnFormTags
+  if (drafting && command.offWhileDrafting) return false
   return !open || !!command.allowWhileEventOpen
 }
 
@@ -67,7 +69,8 @@ export function GlobalShortcuts() {
     () => {
       const open = eventOpen()
       const covered = calendarCovered()
-      return bindings().filter((binding) => isLive(binding, open, covered))
+      const drafting = draftCardOpen()
+      return bindings().filter((binding) => isLive(binding, open, covered, drafting))
     },
     { equals: sameBindings },
   )

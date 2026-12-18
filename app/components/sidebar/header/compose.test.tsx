@@ -1,14 +1,71 @@
 import { expect, open, test } from "nsh/test"
 
-// The first letter shows the field's outline and clear button: the keys after it
-// must still reach the field.
-test("compose: typing after C goes on past the first letter", async () => {
-  const app = await open("../../../App.tsx", { width: 1400, height: 900, platform: "macos" })
+const openApp = () => open("../../../App.tsx", { width: 1400, height: 900, platform: "macos" })
+
+type App = Awaited<ReturnType<typeof openApp>>
+
+async function compose(app: App, text: string) {
   await app.waitFor("id:compose-event")
   await app.keyboard.press("c")
   await app.waitFor("text:Meeting at 3pm")
-  for (const key of "lunch") await app.keyboard.press(key)
+  for (const key of text) await app.keyboard.press(key)
+}
+
+async function leave(app: App) {
+  await app.keyboard.press("escape")
+  await app.keyboard.press("escape")
+}
+
+// The first letter shows the field's outline and clear button: the keys after it
+// must still reach the field.
+test("compose: typing after C goes on past the first letter", async () => {
+  const app = await openApp()
+  await compose(app, "lunch")
   expect(app.value("id:compose-input")).toBe("lunch")
+  await leave(app)
+})
+
+test("compose: Tab moves between the field and the draft card's title", async () => {
+  const app = await openApp()
+  await compose(app, "lunch")
+  await app.waitFor("id:event-summary")
+  // The typed text is parsed into the title a moment after the last key.
+  await app.wait(500)
+  await app.keyboard.press("tab")
+  await app.keyboard.press("x")
+  await app.waitUntil(() => app.value("id:event-summary") === "lunchx")
+  expect(app.value("id:compose-input")).toBe("lunch")
+  await app.keyboard.press("shift+tab")
+  await app.keyboard.press("y")
+  expect(app.value("id:compose-input")).toBe("lunchy")
   await app.keyboard.press("escape")
-  await app.keyboard.press("escape")
+  await leave(app)
+})
+
+// Past the fields there are controls (the date, the selects): Tab is the app's
+// "next event" key once one has the focus, unless the open card keeps it off.
+test("compose: Tab goes down the whole card and round to the field", async () => {
+  const app = await openApp()
+  await compose(app, "lunch")
+  await app.waitFor("id:event-summary")
+  await app.wait(500)
+  await app.keyboard.press("tab")
+  // Location, the times, the date, the time zone, All-day, Repeat, Meet, a
+  // participant, a link, reminders, the calendar, its color, Busy, the notes.
+  for (let i = 0; i < 16; i++) await app.keyboard.press("tab")
+  await app.keyboard.press("y")
+  expect(app.value("id:compose-input")).toBe("lunchy")
+  await leave(app)
+})
+
+test("compose: Shift+Tab goes up from the field through the card and round", async () => {
+  const app = await openApp()
+  await compose(app, "lunch")
+  await app.waitFor("id:event-summary")
+  await app.wait(500)
+  // The notes first, then up the card the way Tab came down, to the title and back.
+  for (let i = 0; i < 17; i++) await app.keyboard.press("shift+tab")
+  await app.keyboard.press("y")
+  expect(app.value("id:compose-input")).toBe("lunchy")
+  await leave(app)
 })

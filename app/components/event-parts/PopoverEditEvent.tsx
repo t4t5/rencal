@@ -1,14 +1,4 @@
-import {
-  cleanup,
-  effect,
-  type JSX,
-  keymap,
-  Overlay,
-  Scroll,
-  signal,
-  untracked,
-  windowSize,
-} from "nsh"
+import { cleanup, effect, type JSX, keymap, Overlay, Scroll, signal, windowSize } from "nsh"
 
 import { POPUP_SURFACE } from "@/components/ui/popover"
 
@@ -25,7 +15,7 @@ import { requestSave } from "@/stores/recurrence"
 import { createOverlayPop } from "@/themes/motion"
 
 import { EditEvent } from "./EditEvent"
-import { PopupStops, STOP_PLACE, type Stop } from "./popup-stops"
+import { createPopupStops, PopupStops, STOP_PLACE } from "./popup-stops"
 
 /**
  * The box of both event popovers. They open at a place, not at a trigger, which
@@ -39,23 +29,7 @@ export function EventPopup(props: {
   children?: JSX.Element
 }) {
   const pop = createOverlayPop()
-  const stops = signal<{ place: number; stop: Stop }[]>([])
-  const focused = signal<number | null>(null)
-  const registry: PopupStops = {
-    add: (place, stop) => {
-      untracked(() => stops.update((list) => [...list, { place, stop }]))
-      return () =>
-        untracked(() => {
-          stops.update((list) => list.filter((entry) => entry.stop !== stop))
-          if (focused() === place) focused.set(null)
-        })
-    },
-    setFocused: (place, on) =>
-      untracked(() => {
-        if (on) focused.set(place)
-        else if (focused() === place) focused.set(null)
-      }),
-  }
+  const { registry, stops, focused } = createPopupStops()
   // NSH on macOS moves the popover to a panel of its own as it shows, and a field
   // that had the focus already reports losing it but not getting it back: there
   // the title takes it once the panel is up, elsewhere with `autoFocus`.
@@ -84,7 +58,7 @@ export function EventPopup(props: {
   // at either end: Tab from outside goes to the title, Shift+Tab to the end, and
   // both wrap round.
   effect(() => {
-    const list = [...stops()].sort((a, b) => a.place - b.place)
+    const list = stops()
     const first = list[0]
     const last = list[list.length - 1]
     if (!first || !last || calendarCovered()) return
