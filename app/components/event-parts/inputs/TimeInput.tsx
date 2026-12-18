@@ -4,7 +4,7 @@ import { Combobox } from "@/components/ui/combobox"
 
 import { type EventTime, formatWallclockTime, isAllDay, wallclockTime } from "@/lib/event-time"
 import { timeKey, timeOptions } from "@/lib/time-options"
-import { cn } from "@/lib/utils"
+import { cn, isMacOS } from "@/lib/utils"
 
 import { ChevronDownIcon } from "@/icons"
 import { timeFormat } from "@/stores/settings"
@@ -24,6 +24,8 @@ export function TimeInput(props: {
 }) {
   const query = signal("")
   const open = signal(false)
+  // Whether the press under way opened the list.
+  let pressOpened = false
   const current = () => (isAllDay(props.value) ? null : wallclockTime(props.value))
   const currentKey = () => (current() ? timeKey(current()!) : null)
   const label = (key: string) => {
@@ -45,8 +47,16 @@ export function TimeInput(props: {
   }
 
   return (
-    // Linux inputs report no presses, so the list opens as the field takes focus.
-    <View onFocusIn={() => !props.disabled && open.set(true)}>
+    // Inputs report no presses, so on Linux the list opens as the field takes
+    // focus. On macOS a click opens it instead: an open list takes a Tab to close,
+    // so opening on focus would stop Tab at every time field.
+    <View
+      onFocusIn={() => !isMacOS && !props.disabled && open.set(true)}
+      onTouchStart={() => {
+        pressOpened = isMacOS && !props.disabled && !open()
+        if (pressOpened) open.set(true)
+      }}
+    >
       <Combobox
         // No gaps or end padding: the input and the chevron fill the row, so
         // every point of it takes a press.
@@ -71,6 +81,11 @@ export function TimeInput(props: {
         onQueryChange={(event) => query.set(event.query)}
         open={open()}
         onOpenChange={(event) => {
+          // The same press toggles the list as it ends, on the chevron.
+          if (pressOpened && !event.open && event.reason === "triggerPress") {
+            pressOpened = false
+            return
+          }
           open.set(event.open)
           if (!event.open) query.set("")
         }}

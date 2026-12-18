@@ -1,5 +1,6 @@
 import {
   cleanup,
+  computed,
   effect,
   type JSX,
   keymap,
@@ -12,10 +13,11 @@ import {
 
 import { POPUP_SURFACE } from "@/components/ui/popover"
 
+import { stepPopupFocus } from "@/lib/api/internal"
 import { type CalendarEvent, eventKey } from "@/lib/cal-events"
 import { EVENT_POPOVER_GAP, EVENT_POPOVER_PADDING, EVENT_POPOVER_WIDTH } from "@/lib/event-anchor"
 import { inspectable } from "@/lib/inspect"
-import { cn } from "@/lib/utils"
+import { cn, isMacOS } from "@/lib/utils"
 
 import { annotating } from "@/stores/annotate"
 import { calendarCovered } from "@/stores/commands"
@@ -56,6 +58,43 @@ export function EventPopup(props: {
         else if (focused() === place) focused.set(null)
       }),
   }
+  // NSH on macOS moves the popover to a panel of its own as it shows, and a field
+  // that had the focus already reports losing it but not getting it back: there
+  // the title takes it once the panel is up, elsewhere with `autoFocus`.
+  const placed = signal(false)
+  let entered = false
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
+  effect(() => {
+    const title = stops().find((entry) => entry.place === STOP_PLACE.title)
+    if (!isMacOS || entered || !placed() || !title) return
+    entered = true
+    requestAnimationFrame(() => {
+      if (!gone) title.stop.focus()
+    })
+  })
+  // The title has the focus from the start, and a field keeps the first Escape to
+  // let go of it: closing must still take one press.
+  effect(() => {
+    if (focused() !== STOP_PLACE.title || calendarCovered() || annotating()) return
+    cleanup(keymap.bind("escape", () => props.onDismiss("cancel"), { when: "always" }))
+  })
+  // On macOS AppKit steps through the stops of the popover's panel and wraps. Bound
+  // for as long as it's open: rebinding as the focus moves would drop quick presses.
+  // NSH's Tab still runs, for a dialog opened from the popover; with no title to
+  // take the focus, it would move the calendar's instead.
+  const hasTitle = computed(() => stops().some((entry) => entry.place === STOP_PLACE.title))
+  effect(() => {
+    if (!isMacOS || calendarCovered()) return
+    cleanup(
+      keymap.bind(
+        { tab: () => stepPopupFocus(false), "shift+tab": () => stepPopupFocus(true) },
+        { when: "always", repeat: true, passThrough: hasTitle() },
+      ),
+    )
+  })
   // GTK's Tab order doesn't put the popover after the calendar's focus, reaches
   // "More options" before the title, and leaves the popover at either end: Tab
   // from outside goes to the title, Shift+Tab to the end, and both wrap round.
@@ -74,6 +113,7 @@ export function EventPopup(props: {
       )
       return
     }
+    if (isMacOS) return
     const at = focused()
     const keys: Record<string, () => void> = {}
     if (at === first.place) keys["shift+tab"] = () => last.stop.focus()
@@ -88,7 +128,10 @@ export function EventPopup(props: {
       align="center"
       offset={EVENT_POPOVER_GAP}
       margin={EVENT_POPOVER_PADDING}
-      onPosition={pop.onPosition}
+      onPosition={(position) => {
+        pop.onPosition(position)
+        placed.set(true)
+      }}
       class={cn(POPUP_SURFACE, pop.origin(), "overflow-hidden shadow-2xl")}
       style={{ width: EVENT_POPOVER_WIDTH, maxHeight: windowSize().height * 0.8, ...pop.style }}
       // Annotate mode's layer is above it: its presses and Escape aren't leaving.
@@ -124,7 +167,7 @@ function EditPopup(props: { event: () => CalendarEvent }) {
         setActiveEventKey(null)
       }}
     >
-      <EditEvent event={props.event()} onRequestSave={requestSave} />
+      <EditEvent autoFocusSummary={!isMacOS} event={props.event()} onRequestSave={requestSave} />
     </EventPopup>
   )
 }

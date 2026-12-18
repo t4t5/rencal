@@ -1,4 +1,11 @@
-import { createMotion, type MotionSpec, type OverlayPosition, type Placement, signal } from "nsh"
+import {
+  cleanup,
+  createMotion,
+  type MotionSpec,
+  type OverlayPosition,
+  type Placement,
+  signal,
+} from "nsh"
 
 // Tauri's zoom-in-95 and slide-in-from-*-2, growing from the edge by the trigger.
 const from = {
@@ -33,13 +40,25 @@ export function popIn(side: Placement): MotionSpec {
 export function createOverlayPop() {
   const motion = createMotion({ initial: { opacity: 0 } })
   const origin = signal<string | null>(null)
+  // The animation leaves an identity transform behind, and on macOS NSH hosts a
+  // field's editor outside its view under any transform: the app's keys (Tab,
+  // Escape) don't reach a field there. So its style goes once it has played.
+  const played = signal(false)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
   return {
     origin,
-    style: motion.style,
+    get style() {
+      return played() ? {} : motion.style
+    },
     onPosition({ placement }: OverlayPosition) {
       if (origin()) return
       origin.set(from[placement].origin)
-      void motion.play(popIn(placement))
+      void motion.play(popIn(placement)).then(() => {
+        if (!gone) played.set(true)
+      })
     },
   }
 }

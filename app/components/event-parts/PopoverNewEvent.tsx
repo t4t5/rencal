@@ -1,3 +1,5 @@
+import { isMacOS } from "@/lib/utils"
+
 import { closeDraftPopover, draftPopoverOpen } from "@/stores/draft"
 
 import { ComposeEventInner } from "./ComposeEvent"
@@ -18,7 +20,7 @@ function NewEventPopup() {
       source="components/event-parts/PopoverNewEvent.tsx"
       onDismiss={closeDraftPopover}
     >
-      <ComposeEventInner autoFocusSummary onCreated={closeDraftPopover} />
+      <ComposeEventInner autoFocusSummary={!isMacOS} onCreated={closeDraftPopover} />
     </EventPopup>
   )
 }

@@ -60,6 +60,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - On desktops Tab stops at every enabled `Input`, ignoring `focusable={false}`: keep a hidden or inert field out with `disabled`. A ref's `focus()` still works on it there.
 - On Linux a ref's `focus()` does nothing until the input is on screen, so one in a just-opened `Overlay` misses even after a `setTimeout`. Use `autoFocus`, which waits for the input to show.
 - On Linux Tab follows GTK's focus chain across the window, so an `Overlay` isn't next after what opened it. `onFocus` / `onBlur` are only a view's own: for focus coming into or leaving a subtree, use `onFocusIn` / `onFocusOut` on a view around it.
+- On macOS an anchored `Overlay` is a panel of its own. NSH 0.9's Tab doesn't move inside it (`native/src/popup_focus.rs` does, until 0.10), `autoFocus` there loses track of the focus as the panel shows, and a field under any transform, an identity one included, gets no `keymap` keys: drop an animation's style once it has played.
 - Only `Input` reports keys, without modifiers. To capture a keystroke, bind them all (`components/settings/shortcuts/key-capture.ts`).
 - `style={{ display: "flex" }}` makes a view a row, like the `flex` class: write `flex-col` too.
 - `Command`'s `renderItem` content sits in a host a `flex-row` item would shrink to fit: keep `itemClass` a column (`components/ui/command.tsx` does).

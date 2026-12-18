@@ -8,6 +8,11 @@ export function needsNativeDecorations(): boolean {
   return Backend.needsNativeDecorations()
 }
 
+/** Moves the focus within the popover that has it, which NSH 0.9's own Tab can't do on macOS. */
+export function stepPopupFocus(backward: boolean) {
+  Backend.stepPopupFocus(backward)
+}
+
 /** Drain `rencal://` event links queued since the last call. */
 export function takePendingEventLinks(): Promise<EventDeepLink[]> {
   return rpc.platform.take_pending_event_links()
