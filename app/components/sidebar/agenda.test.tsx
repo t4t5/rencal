@@ -77,6 +77,17 @@ test("tab steps through events and enter opens the selected one", async () => {
   await app.waitFor("Add timezone")
 })
 
+// Only `--target linux` gives the trigger the focus back; headless this checks the keys.
+test("tab goes to an event after a menu gives its trigger the focus back", async () => {
+  const app = await opened()
+  await app.press("text:MONTH")
+  await app.press("text:Week")
+  await app.waitUntil(() => app.count("text:Week") === 0)
+  await app.keyboard.press("tab")
+  await app.keyboard.press("enter")
+  await app.waitFor("Add timezone")
+})
+
 test("backspace asks to delete the selected event, and enter confirms", async () => {
   const app = await opened()
   // Step to an event of our own: others can't be deleted.

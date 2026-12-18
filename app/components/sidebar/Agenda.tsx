@@ -316,6 +316,7 @@ function GetStartedState() {
 
 function AgendaList() {
   let list: ListRef | undefined
+  let keys: ViewRef | undefined
   // The rows on screen, whole; a row under the sticky header counts.
   let visible: readonly ViewToken<AgendaRow>[] = []
   // The date a jump is taking the list to, until `navigating` ends.
@@ -397,6 +398,9 @@ function AgendaList() {
   cleanup(
     onRevealRow((index, direction) => {
       target = null
+      // A step by key takes the focus off a button, as the Tauri app's rows do:
+      // a menu gives it back to its trigger, which would keep Return and the ring.
+      if (direction !== 0) keys?.focus()
       const shown = visible.map((token) => token.index)
       const first = Math.min(...shown)
       const inView = shown.includes(index) && !(direction <= 0 && index === first)
@@ -459,23 +463,25 @@ function AgendaList() {
     }))
 
   return (
-    <List
-      ref={list}
-      testID="agenda"
-      each={agendaRows()}
-      keyExtractor={(row) => row.key}
-      stickyHeaderIndices={stickyRows()}
-      estimatedItemSize={ESTIMATED_ROW_HEIGHT}
-      initialScrollIndex={initialIndex}
-      viewabilityConfig={{ itemVisibleThreshold: 1 }}
-      onViewableItemsChange={({ viewableItems }) => onViewable(viewableItems)}
-      onLoadMore={extendForward}
-      onLoadMoreAtStart={extendBack}
-      scrollbar={false}
-      class="flex-1 min-h-0 bg-sidebar"
-    >
-      {(row) => <AgendaCell row={row} />}
-    </List>
+    <View ref={keys} focusable class="flex-1 min-h-0 flex-col">
+      <List
+        ref={list}
+        testID="agenda"
+        each={agendaRows()}
+        keyExtractor={(row) => row.key}
+        stickyHeaderIndices={stickyRows()}
+        estimatedItemSize={ESTIMATED_ROW_HEIGHT}
+        initialScrollIndex={initialIndex}
+        viewabilityConfig={{ itemVisibleThreshold: 1 }}
+        onViewableItemsChange={({ viewableItems }) => onViewable(viewableItems)}
+        onLoadMore={extendForward}
+        onLoadMoreAtStart={extendBack}
+        scrollbar={false}
+        class="flex-1 min-h-0 bg-sidebar"
+      >
+        {(row) => <AgendaCell row={row} />}
+      </List>
+    </View>
   )
 }
 
