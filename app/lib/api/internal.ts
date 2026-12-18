@@ -17,7 +17,6 @@ export {
 export { emitAppEvent } from "@/lib/api/notifications"
 export {
   needsNativeDecorations,
-  stepPopupFocus,
   takePendingEventLinks,
   takePendingIcsFile,
 } from "@/lib/api/platform"

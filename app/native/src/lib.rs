@@ -24,8 +24,6 @@ mod plugin_fonts;
 #[cfg(target_os = "linux")]
 mod plugin_view;
 pub mod plugins;
-#[cfg(target_os = "macos")]
-mod popup_focus;
 mod routes;
 mod signal;
 pub mod skill_install;
@@ -294,15 +292,6 @@ impl Backend {
     /// would otherwise show GTK's header bar on a dialog.
     pub fn needs_native_decorations() -> bool {
         routes::platform::needs_native_decorations()
-    }
-
-    /// Moves the focus to the next stop of the popover that has it, or the
-    /// previous one; only does something on macOS (`popup_focus.rs`).
-    pub fn step_popup_focus(backward: bool) {
-        #[cfg(target_os = "macos")]
-        popup_focus::step(backward);
-        #[cfg(not(target_os = "macos"))]
-        let _ = backward;
     }
 
     /// Whether annotate mode is on, from `RENCAL_ANNOTATE`, which TSX's

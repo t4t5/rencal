@@ -1,6 +1,5 @@
 import {
   cleanup,
-  computed,
   effect,
   type JSX,
   keymap,
@@ -13,7 +12,6 @@ import {
 
 import { POPUP_SURFACE } from "@/components/ui/popover"
 
-import { stepPopupFocus } from "@/lib/api/internal"
 import { type CalendarEvent, eventKey } from "@/lib/cal-events"
 import { EVENT_POPOVER_GAP, EVENT_POPOVER_PADDING, EVENT_POPOVER_WIDTH } from "@/lib/event-anchor"
 import { inspectable } from "@/lib/inspect"
@@ -81,23 +79,10 @@ export function EventPopup(props: {
     if (focused() !== STOP_PLACE.title || calendarCovered() || annotating()) return
     cleanup(keymap.bind("escape", () => props.onDismiss("cancel"), { when: "always" }))
   })
-  // On macOS AppKit steps through the stops of the popover's panel and wraps. Bound
-  // for as long as it's open: rebinding as the focus moves would drop quick presses.
-  // NSH's Tab still runs, for a dialog opened from the popover; with no title to
-  // take the focus, it would move the calendar's instead.
-  const hasTitle = computed(() => stops().some((entry) => entry.place === STOP_PLACE.title))
-  effect(() => {
-    if (!isMacOS || calendarCovered()) return
-    cleanup(
-      keymap.bind(
-        { tab: () => stepPopupFocus(false), "shift+tab": () => stepPopupFocus(true) },
-        { when: "always", repeat: true, passThrough: hasTitle() },
-      ),
-    )
-  })
-  // GTK's Tab order doesn't put the popover after the calendar's focus, reaches
-  // "More options" before the title, and leaves the popover at either end: Tab
-  // from outside goes to the title, Shift+Tab to the end, and both wrap round.
+  // The desktop's Tab order doesn't put the popover after the calendar's focus
+  // (GTK's also reaches "More options" before the title), and leaves the popover
+  // at either end: Tab from outside goes to the title, Shift+Tab to the end, and
+  // both wrap round.
   effect(() => {
     const list = [...stops()].sort((a, b) => a.place - b.place)
     const first = list[0]
@@ -113,7 +98,6 @@ export function EventPopup(props: {
       )
       return
     }
-    if (isMacOS) return
     const at = focused()
     const keys: Record<string, () => void> = {}
     if (at === first.place) keys["shift+tab"] = () => last.stop.focus()
