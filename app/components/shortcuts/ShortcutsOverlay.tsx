@@ -21,7 +21,7 @@ import {
   setShortcutsOpen,
   shortcutsOpen,
 } from "@/stores/commands"
-import { typography } from "@/themes"
+import { emphasis, typography } from "@/themes"
 
 import { ShortcutKeys } from "./ShortcutKeys"
 
@@ -110,7 +110,13 @@ export function ShortcutsOverlay() {
       <View class="flex-1 min-h-0">
         <View class="shrink-0 gap-4 border-b border-border p-5">
           <View class="flex-row items-center justify-between gap-4">
-            <Text class={cn(typography.title(), "font-semibold text-foreground")}>
+            <Text
+              class={cn(
+                typography.title(),
+                emphasis("heading", "font-semibold"),
+                "text-foreground",
+              )}
+            >
               Keyboard shortcuts
             </Text>
             <Button variant="ghost" size="icon-xs" onPress={() => setShortcutsOpen(false)}>

@@ -36,7 +36,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 
 - Imports are absolute (`@/`); relative only for same-directory siblings. No `any`.
 - Colors are theme tokens (`bg-selected`, `text-muted-foreground`). The one exception is event colors, from `lib/event-paint.ts`, which come from data.
-- Text takes a role, never a scale size: `typography.caption()` from `@/themes` (the roles are in `themes/typography.ts`) is the role's size with its face's font, case and weight, all from the theme. Weight or color classes go after it; `font-mono` is only for code. Radii go through tokens (`rounded-(--radius-md)`), because Ren's are 0.
+- Text takes a role, never a scale size: `typography.caption()` from `@/themes` (the roles are in `themes/typography.ts`) is the role's size with its face's font, case and weight, all from the theme. Weight or color classes go after it; `font-mono` is only for code. Bold and semibold go through `emphasis(face)`: Geist Mono has no bold, and GTK would fake one where the web drew regular. Radii go through tokens (`rounded-(--radius-md)`), because Ren's are 0.
 - Control sizes go through tokens: `h-(--control-height)`, `p-(--layout-padding)`.
 - Backend access goes through `@/lib/api`, never `rpc` directly.
 

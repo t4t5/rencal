@@ -72,7 +72,7 @@ import {
 } from "@/stores/events"
 import { pressEvent } from "@/stores/popover"
 import { timeFormat } from "@/stores/settings"
-import { typography } from "@/themes"
+import { emphasis, typography } from "@/themes"
 
 // A day header's height: what the sticky header covers when a row scrolls in from above.
 const HEADER_HEIGHT = 32
@@ -123,8 +123,19 @@ function DateBar(props: { day: number }) {
   const label = () => (currentDay(), getRelativeDayLabel(date()))
   return (
     <View class="h-8 flex-row items-center gap-2 bg-sidebar px-(--layout-padding) py-1.5">
-      <Text class={cn(typography.section(), isToday() && "text-today")}>{label()}</Text>
-      <Text class={cn(typography.section(), isToday() ? "text-today" : "text-muted-foreground")}>
+      <Text
+        class={cn(
+          typography.numericalLg(),
+          "uppercase",
+          emphasis("numerical"),
+          isToday() && "text-today",
+        )}
+      >
+        {label()}
+      </Text>
+      <Text
+        class={cn(typography.numericalLg(), isToday() ? "text-today" : "text-muted-foreground")}
+      >
         {formatDayMonth(date())}
       </Text>
     </View>

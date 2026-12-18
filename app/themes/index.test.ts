@@ -6,7 +6,7 @@ import builtin from "./builtin.json"
 import { parseThemeCss } from "./external"
 import { resolveVars, surfacesOf, themeColors, themeFile, type Vars } from "./index"
 import { BUILTIN_DESCRIPTORS } from "./manifest"
-import { facesOf, typographyDefaults } from "./typography"
+import { boldableFaces, facesOf, typographyDefaults } from "./typography"
 
 const themes = builtin as Record<string, Vars>
 const tokens = baseline.cssVars.theme as Vars
@@ -122,6 +122,19 @@ describe("typography", () => {
     })
     expect(faces.heading).toBe("font-(family-name:--font-heading) normal-case font-bold")
     expect(faces.button).toBe("font-(family-name:--font-button) uppercase font-bold")
+  })
+
+  it("draws no bold in Geist Mono, which has none", () => {
+    expect(boldableFaces(themeFile({}, "dark").cssVars.theme as Vars)).toEqual({
+      heading: false,
+      button: false,
+      numerical: false,
+    })
+    expect(boldableFaces(themeFile(themes.classic!, "dark").cssVars.theme as Vars)).toEqual({
+      heading: true,
+      button: true,
+      numerical: true,
+    })
   })
 })
 

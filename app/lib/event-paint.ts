@@ -30,7 +30,9 @@ function parseHex(hex: string): Rgb | null {
 }
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-const fromLinear = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)
+// Odd around 0, as CSS extends it: an out-of-gamut channel stays out until drawn.
+const fromLinear = (c: number) =>
+  Math.abs(c) <= 0.0031308 ? 12.92 * c : Math.sign(c) * (1.055 * Math.abs(c) ** (1 / 2.4) - 0.055)
 
 function toOklch([r, g, b]: Rgb): [number, number, number] {
   const [lr, lg, lb] = [toLinear(r), toLinear(g), toLinear(b)]
@@ -43,17 +45,20 @@ function toOklch([r, g, b]: Rgb): [number, number, number] {
   return [L, Math.hypot(a, bb), Math.atan2(bb, a)]
 }
 
+/**
+ * Unclamped: CSS's `color-mix()` mixes a boosted color past sRGB's gamut and
+ * clips only what it draws (`toCss`), so a fill keeps the hue clipping first would dull.
+ */
 function fromOklch([L, C, h]: [number, number, number]): Rgb {
   const a = C * Math.cos(h)
   const b = C * Math.sin(h)
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
-  const clamp = (c: number) => Math.min(1, Math.max(0, fromLinear(Math.max(0, c))))
   return [
-    clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+    fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
   ]
 }
 
@@ -63,7 +68,7 @@ const mix = (a: Rgb, b: Rgb, amount: number): Rgb =>
 const toCss = (rgb: Rgb) =>
   `#${rgb
     .map((c) =>
-      Math.round(c * 255)
+      Math.round(Math.min(1, Math.max(0, c)) * 255)
         .toString(16)
         .padStart(2, "0"),
     )

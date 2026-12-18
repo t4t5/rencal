@@ -320,7 +320,7 @@ function DayHeader(props: {
         )}
         style={{ height: DAY_HEADER_HEIGHT }}
       >
-        <Text class={cn(typography.numericalSm(), "text-muted-foreground")}>
+        <Text class={cn(typography.numericalSm(), "text-muted-foreground uppercase")}>
           {formatWeekday(date(), "short")}
         </Text>
         <View

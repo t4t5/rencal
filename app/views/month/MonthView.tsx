@@ -53,7 +53,9 @@ function WeekDayLabels() {
               (label() === "Sat" || label() === "Sun") && "bg-weekend",
             )}
           >
-            <Text class={cn(typography.numericalSm(), "text-muted-foreground font-medium")}>
+            <Text
+              class={cn(typography.numericalSm(), "text-muted-foreground font-medium uppercase")}
+            >
               {label()}
             </Text>
           </View>
