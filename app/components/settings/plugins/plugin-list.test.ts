@@ -45,7 +45,7 @@ describe("viewNotice", () => {
   const [plugin] = mergePlugins(installed(installedPlugin({ contributions: ["view"] })), null)
   const view = { id: "test/board", plugin_id: plugin.id, name: "Board", bundle: "board.nsh.js" }
 
-  it("warns only about this plugin's React-only views on Linux", () => {
+  it("warns only about this plugin's React-only views where views run", () => {
     expect(
       viewNotice(plugin, [view, { ...view, plugin_id: "other", bundle: null }], true),
     ).toBeNull()

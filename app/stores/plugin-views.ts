@@ -4,8 +4,8 @@ import { platform, signal } from "nsh"
 import { api, type ExternalView } from "@/lib/api"
 import { logger } from "@/lib/logger"
 
-// Only the Linux host currently registers rencal.plugin-view.
-export const supportsPluginViews = platform.os === "linux"
+// Only the Linux and macOS hosts register rencal.plugin-view.
+export const supportsPluginViews = platform.os === "linux" || platform.os === "macos"
 
 const list = signal<ExternalView[]>([])
 

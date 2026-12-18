@@ -13,8 +13,11 @@ use std::rc::Rc;
 use nsh_core::JsonValue;
 use nsh_core::access::Capabilities;
 use nsh_engine::Policy;
-use nsh_platform_linux::gtk4 as gtk;
-use nsh_platform_linux::{
+#[cfg(target_os = "linux")]
+use nsh_platform_linux as platform;
+#[cfg(target_os = "macos")]
+use nsh_platform_macos as platform;
+use platform::{
     AppOptions, AppView, AssetBase, Bundle, ComponentContext, Components, NativeComponent,
 };
 use serde_json::json;
@@ -31,7 +34,7 @@ fn plugin_capabilities() -> Capabilities {
         .expect("the plugin capabilities are valid")
 }
 
-/// Registers the component; `lib.rs`'s `#[native_components(linux)]` calls it.
+/// Registers the component; `lib.rs`'s `#[native_components(..)]` calls it.
 pub fn register(components: &Components) {
     components.register(
         COMPONENT,
@@ -50,7 +53,14 @@ struct PluginView {
 
 impl PluginView {
     fn new(context: ComponentContext) -> Self {
+        #[cfg(target_os = "linux")]
         let view = AppView::new(AppOptions::default());
+        #[cfg(target_os = "macos")]
+        let view = AppView::new(
+            platform::objc2::MainThreadMarker::new()
+                .expect("components are made on the main thread"),
+            AppOptions::default(),
+        );
         let host = view.host();
         for request in REQUESTS {
             let context = context.clone();
@@ -124,8 +134,14 @@ impl PluginView {
 }
 
 impl NativeComponent for PluginView {
-    fn widget(&self) -> gtk::Widget {
+    #[cfg(target_os = "linux")]
+    fn widget(&self) -> platform::gtk4::Widget {
         self.view.widget()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn view(&self) -> platform::objc2::rc::Retained<platform::objc2_app_kit::NSView> {
+        self.view.view()
     }
 
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {

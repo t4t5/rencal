@@ -21,7 +21,7 @@ mod notifications;
 mod oauth;
 mod omarchy;
 mod plugin_fonts;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod plugin_view;
 pub mod plugins;
 mod routes;
@@ -78,10 +78,16 @@ fn native(registry: &mut Registry) {
     registry.module::<Backend>();
 }
 
-/// The crate's GTK components: `rencal.plugin-view` (`plugin_view.rs`).
+/// The crate's native components: `rencal.plugin-view` (`plugin_view.rs`).
 #[cfg(target_os = "linux")]
 #[native_components(linux)]
 fn components(components: &nsh_platform_linux::Components) {
+    plugin_view::register(components);
+}
+
+#[cfg(target_os = "macos")]
+#[native_components(macos)]
+fn components(components: &nsh_platform_macos::Components) {
     plugin_view::register(components);
 }
 

@@ -36,7 +36,7 @@ export function pluginOwner(plugin: PluginListItem): string {
 
 export function viewNotice(plugin: PluginListItem, views: ExternalView[], supported: boolean) {
   if (!plugin.contributions.includes("view")) return null
-  if (!supported) return "Plugin views are currently available on Linux only."
+  if (!supported) return "Plugin views are currently available on Linux and macOS only."
   if (!plugin.installed) return "Views need an NSH build to appear in this version of renCal."
   const legacy = views.filter((view) => view.plugin_id === plugin.id && !view.bundle)
   if (!legacy.length) return null
