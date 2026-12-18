@@ -16,7 +16,9 @@ import { typography } from "@/themes"
 
 export function DeleteConfirmDialog() {
   // Keep showing the last event while the dialog leaves.
-  const shown = computed<ReturnType<typeof deleteTarget>>((last) => deleteTarget() ?? last ?? null)
+  const shown = computed<ReturnType<typeof deleteTarget>>(
+    (last: ReturnType<typeof deleteTarget> | undefined) => deleteTarget() ?? last ?? null,
+  )
   const isRecurring = () => !!(shown()?.recurring_event_id || shown()?.recurrence)
   const name = () => shown()?.summary
 

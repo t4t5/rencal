@@ -48,7 +48,7 @@ const listedEvents = computed(() => {
 
 export const agendaHasEvents = () => listedEvents().length > 0
 
-export const agendaRows = computed<AgendaRow[]>((previous) =>
+export const agendaRows = computed<AgendaRow[]>((previous: AgendaRow[] | undefined) =>
   keepUnchangedRows(previous ?? [], buildAgendaRows(listedEvents(), ghost())),
 )
 

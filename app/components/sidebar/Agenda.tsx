@@ -175,7 +175,9 @@ function AllDayChip(props: { event: () => CalendarEvent; day: number }) {
 
 function AllDayRow(props: { row: () => AgendaAllDayRow }) {
   // The row goes null before its chips do, when its last all-day event leaves.
-  const day = computed<AgendaAllDayRow["day"]>((last) => props.row()?.day ?? last!)
+  const day = computed<AgendaAllDayRow["day"]>(
+    (last: AgendaAllDayRow["day"] | undefined) => props.row()?.day ?? last!,
+  )
   return (
     <View class="flex-row flex-wrap gap-1 px-(--layout-padding) pb-1">
       <Each of={props.row()?.events ?? []} key={eventKey}>

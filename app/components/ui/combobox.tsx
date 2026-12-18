@@ -52,7 +52,7 @@ export function Combobox(props: ComboboxProps & { variant?: "ghost" | "default" 
   return (
     <View onFocusIn={() => focused.set(true)} onFocusOut={() => focused.set(false)}>
       <BaseCombobox
-        ref={(ref) => field.set(ref)}
+        ref={(ref) => field.set(ref.node)}
         offset={4}
         margin={8}
         empty={
