@@ -267,6 +267,10 @@ nsh-providers:
 nsh-package-linux:
     app/linux/package.sh
 
+# Build, sign and notarize the macOS app, DMG and update archive (SKIP_NOTARIZE=1 to only sign)
+nsh-package-macos:
+    app/macos/package.sh
+
 # Upgrade a cached Tauri rencal-bin package to the local NSH deb in a temporary pacman root
 nsh-test-upgrade previous:
     app/linux/test-upgrade.sh {{quote(previous)}}

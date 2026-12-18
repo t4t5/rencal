@@ -2,15 +2,17 @@
 # Write a release's two update manifests from the archives `nsh package` made.
 #
 #   nsh-latest.json + latest.json.sig   what the NSH app reads (app/nsh.json "updater")
-#   latest.json                         what renCal up to v0.9, built on Tauri, reads
+#   latest.json                         what renCal up to v0.10, built on Tauri, reads
 #
 # The second moves those installs to this release: their updater only needs a
-# signed archive holding the .app. Drop it once nobody is left on v0.9.
+# signed archive holding the .app. Drop it once nobody is left on Tauri.
 #
 # Usage: scripts/write-update-manifests.sh <out_dir> <archive>...
 # Needs NSH_UPDATE_KEY (the contents of `nsh keygen`'s .secret, whose .pub is
 # updater.publicKey) and, with a macOS archive, TAURI_SIGNING_PRIVATE_KEY and
 # TAURI_SIGNING_PRIVATE_KEY_PASSWORD. NOTES_FILE names a file with what changed.
+# BASE_URL overrides where the archives are downloaded from (default: this
+# version's GitHub release, so a newer release can't move them).
 set -euo pipefail
 
 if [[ $# -lt 2 ]]; then
@@ -39,7 +41,9 @@ if [[ -n "${NOTES_FILE:-}" ]]; then
   notes_args=(--notes "$NOTES_FILE")
 fi
 
-nsh update-manifest "${archives[@]}" --key "$work/update.secret" "${notes_args[@]}" --out "$work"
+base_url="${BASE_URL:-https://github.com/$repo/releases/download/v$version}"
+nsh update-manifest "${archives[@]}" --key "$work/update.secret" "${notes_args[@]}" \
+  --base-url "$base_url" --out "$work"
 # The NSH app looks for the signature under this name next to its manifest.
 mv "$work/latest.json" "$out/nsh-latest.json"
 mv "$work/latest.json.sig" "$out/latest.json.sig"
@@ -61,19 +65,19 @@ for archive in "${archives[@]}"; do
     exit 1
   fi
 
-  : "${TAURI_SIGNING_PRIVATE_KEY:?Set TAURI_SIGNING_PRIVATE_KEY to sign $name for v0.9 installs.}"
+  : "${TAURI_SIGNING_PRIVATE_KEY:?Set TAURI_SIGNING_PRIVATE_KEY to sign $name for Tauri installs.}"
   cp "$archive" "$work/$name"
   npx --yes @tauri-apps/cli@2 signer sign "$work/$name" >/dev/null
   platforms="$(
     jq --arg platform "$platform" \
-      --arg url "https://github.com/$repo/releases/download/v$version/$name" \
+      --arg url "$base_url/$name" \
       --rawfile signature "$work/$name.sig" \
       '.[$platform] = { signature: $signature, url: $url }' <<< "$platforms"
   )"
 done
 
 if [[ "$platforms" == "{}" ]]; then
-  echo "No macOS archive given: latest.json for v0.9 installs was not written." >&2
+  echo "No macOS archive given: latest.json for Tauri installs was not written." >&2
   exit 0
 fi
 

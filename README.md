@@ -45,6 +45,8 @@ Download from the [Download page](https://rencal.org/download/).
 
 ### macOS
 
+Needs macOS 14 Sonoma or later on Apple silicon.
+
 ```bash
 brew install --cask rencal
 ```

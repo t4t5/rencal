@@ -19,7 +19,7 @@ Download the latest `.deb`, `.rpm` or AppImage from the [download page](/downloa
 
 ## macOS
 
-Install with [Homebrew](https://brew.sh/):
+renCal needs macOS 14 Sonoma or later on Apple silicon. Install with [Homebrew](https://brew.sh/):
 
 ```sh
 brew install --cask rencal

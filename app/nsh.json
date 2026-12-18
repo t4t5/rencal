@@ -32,6 +32,12 @@
       "@": "./"
     }
   },
+  "macos": {
+    "infoPlist": {
+      "LSApplicationCategoryType": "public.app-category.productivity",
+      "NSUserNotificationAlertStyle": "alert"
+    }
+  },
   "theme": "theme.json",
   "tailwind": {
     "breakpoints": {
