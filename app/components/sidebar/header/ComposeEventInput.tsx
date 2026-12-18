@@ -111,6 +111,7 @@ export function ComposeEventInput(props: { onExit: () => void }) {
   let field: ViewRef | undefined
 
   const shownText = () => (isFlying() ? flyingText() : draftText())
+  const showClear = () => isDrafting() && !!draftText()
   const caretIndex = signal(0)
   const caretX = signal(TEXT_INSET)
 
@@ -154,24 +155,26 @@ export function ComposeEventInput(props: { onExit: () => void }) {
         onSelectionChange={({ start }) => caretIndex.set(start)}
         onCaretMove={({ bounds }) => caretX.set(bounds.origin.x)}
       />
-      <If when={shownText()}>
-        <MagicSegments text={shownText()} caretIndex={caretIndex()} caretX={caretX()} />
-      </If>
-      <If when={isDrafting() && draftText()}>
-        <View class="absolute bottom-0 right-1 top-0 justify-center">
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            round
-            onPress={() => {
-              setDraftText("")
-              input?.focus()
-            }}
-          >
-            <CloseIcon class="size-3.5" color={token("muted-foreground")} />
-          </Button>
-        </View>
-      </If>
+      {/* Both stay mounted: a view added next to the field as the first letter
+          lands takes the keys after it, so they're shown and hidden instead. */}
+      <MagicSegments text={shownText()} caretIndex={caretIndex()} caretX={caretX()} />
+      <View
+        class={cn("absolute bottom-0 right-1 top-0 justify-center", !showClear() && "opacity-0")}
+        style={{ pointerEvents: showClear() ? "auto" : "none" }}
+      >
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          round
+          disabled={!showClear()}
+          onPress={() => {
+            setDraftText("")
+            input?.focus()
+          }}
+        >
+          <CloseIcon class="size-3.5" color={token("muted-foreground")} />
+        </Button>
+      </View>
     </View>
   )
 }
