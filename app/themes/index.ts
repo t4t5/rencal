@@ -208,14 +208,14 @@ export const themeVersion = () => paintVersion()
 /** The theme drawn now, for engines of their own (view plugins) to apply too. */
 export const appliedTheme = () => applied()
 
-export { typography } from "./typography"
+export { emphasis, typography } from "./typography"
 
 export async function applyTheme(overrides: Vars, mode: Appearance): Promise<void> {
   const file = themeFile(overrides, mode)
   setTheme(file)
   applied.set({ overrides, mode })
   appearance.set(mode)
-  setFaces(overrides)
+  setFaces(overrides, allVars(overrides, mode))
   surfaces.set(surfacesOf(overrides, mode))
   paintVersion.update((version) => version + 1)
 }

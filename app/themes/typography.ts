@@ -100,9 +100,32 @@ export function facesOf(overrides: Vars): FaceClasses {
   return classes
 }
 
-const faces = signal<FaceClasses>(facesOf({}))
+// Geist Mono ships only its regular, and Tauri never synthesized a bold
+// (`font-synthesis: none`) where GTK would.
+const REGULAR_ONLY = /^\W?Geist Mono\b/i
 
-export const setFaces = (overrides: Vars) => faces.set(facesOf(overrides))
+/** Whether each face's font, from the theme's resolved `vars`, can be drawn bold. */
+export function boldableFaces(vars: Vars): Record<DrawnFace, boolean> {
+  const boldable = {} as Record<DrawnFace, boolean>
+  for (const face of DRAWN_FACES) boldable[face] = !REGULAR_ONLY.test(vars[`font-${face}`] ?? "")
+  return boldable
+}
+
+const faces = signal<FaceClasses>(facesOf({}))
+const boldable = signal<Record<DrawnFace, boolean>>({
+  heading: false,
+  button: false,
+  numerical: false,
+})
+
+/** `vars` is the theme with its fonts resolved. */
+export const setFaces = (overrides: Vars, vars: Vars) => {
+  faces.set(facesOf(overrides))
+  boldable.set(boldableFaces(vars))
+}
+
+/** `weight` on `face`'s text, unless its font has no such weight: it keeps the face's own then. */
+export const emphasis = (face: DrawnFace, weight = "font-bold") => (boldable()[face] ? weight : "")
 
 // Static strings, one per role, so every size class is written out once.
 const SIZES: Record<Role, string> = {

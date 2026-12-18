@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
 
 import { CloseIcon } from "@/icons"
 import { noteMainDialogOpen } from "@/stores/dialogs"
-import { typography } from "@/themes"
+import { emphasis, typography } from "@/themes"
 import { DIALOG_POP } from "@/themes/motion"
 
 type FocusClaim = () => ViewRef | undefined
@@ -86,7 +86,14 @@ export function DialogFooter(props: { class?: string; children?: JSX.Element }) 
 
 export function DialogTitle(props: { class?: string; children?: JSX.Element }) {
   return (
-    <Text class={cn(typography.title(), "text-center font-semibold", props.class)}>
+    <Text
+      class={cn(
+        typography.title(),
+        "text-center",
+        emphasis("heading", "font-semibold"),
+        props.class,
+      )}
+    >
       {props.children}
     </Text>
   )

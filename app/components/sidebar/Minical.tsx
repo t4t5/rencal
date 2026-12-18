@@ -21,7 +21,7 @@ import { activeDate, calendars, navigateToDate } from "@/stores/calendar"
 import { currentDay } from "@/stores/clock"
 import { calendarEvents } from "@/stores/events"
 import { firstDayOfWeek, showWeekNumbers } from "@/stores/settings"
-import { typography } from "@/themes"
+import { emphasis, typography } from "@/themes"
 
 const WEEKS = 6
 const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
@@ -159,7 +159,7 @@ export function Minical() {
   return (
     <View ref={inspectable("Minical", "components/sidebar/Minical.tsx")} class="pt-4">
       <View class="h-12 flex-row items-center justify-between px-(--layout-padding) pb-4">
-        <Text class={cn(typography.display(), "line-clamp-1")}>
+        <Text class={cn(typography.display(), emphasis("heading"), "line-clamp-1")}>
           {formatMonth(activeDate(), "long")}{" "}
           <Text class="text-brand font-normal">{activeDate().year}</Text>
         </Text>
