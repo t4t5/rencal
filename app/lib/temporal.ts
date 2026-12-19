@@ -3,7 +3,7 @@
  *
  * QuickJS has no Temporal, and its Intl knows only the device's zone and UTC,
  * so the polyfill can't run. Calendar math is plain ISO arithmetic here; named
- * zones come from chrono-tz through `Backend` (`./native-zones`). `nsh.json`
+ * zones come from jiff through `Backend` (`./native-zones`). `nsh.json`
  * aliases the polyfill to this file, so `src/lib` imports it unchanged.
  */
 import { nativeZones } from "./native-zones"

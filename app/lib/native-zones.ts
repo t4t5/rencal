@@ -1,6 +1,6 @@
 import { nativeModule } from "nsh"
 
-/** The zone data `Backend` in `rencal/native` has (chrono-tz). */
+/** The zone data `Backend` in `rencal/native` has (jiff). */
 interface NativeZones {
   zoneOffsetMs(tz: string, epochMs: number): number | null
   zoneInstantsMs(tz: string, localMs: number): number[]
