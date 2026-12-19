@@ -1,7 +1,6 @@
-/* Where events sit in the grids, from `src/sdk/layout.ts`. */
-import { Temporal } from "@js-temporal/polyfill"
-
+/* Grid layout shared by the built-in views and the view SDK. */
 import { DAY_MINUTES, epochDay } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 import { assignAllDayLanes, clipSpanToRange } from "./all-day-lanes"
 import { layoutTimedOverlaps } from "./timed-overlaps"

@@ -1,6 +1,6 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { describe, expect, test as it } from "nsh/test"
 
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { Temporal } from "@/lib/temporal"
 
 import {
   addDays,
@@ -348,7 +348,7 @@ describe("epochDay", () => {
     for (const iso of samples) {
       const date = Temporal.PlainDate.from(iso)
       const reference = date.toZonedDateTime("UTC").epochMilliseconds / 86_400_000
-      expect(epochDay(date), iso).toBe(reference)
+      expect(epochDay(date)).toBe(reference)
     }
   })
 

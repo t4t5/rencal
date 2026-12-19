@@ -1,6 +1,5 @@
-import { Temporal } from "@js-temporal/polyfill"
-
 import { nativeZones } from "@/lib/native-zones"
+import { Temporal } from "@/lib/temporal"
 
 /**
  * The viewer's IANA timezone, for example "Europe/Stockholm". Seeded from Intl

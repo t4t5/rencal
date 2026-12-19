@@ -1,4 +1,4 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { describe, expect, test as it } from "nsh/test"
 
 import {
   agendaItems,
@@ -17,7 +17,7 @@ import {
   epochDay,
   type EventTime,
 } from "@/lib/event-time"
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { Temporal } from "@/lib/temporal"
 
 const at = (date: string, hour: number) => atTime(Temporal.PlainDate.from(date), hour)
 

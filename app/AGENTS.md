@@ -25,7 +25,9 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 ## Layout
 
 - `native/`: the backend, a workspace of its own: `crates/` holds the config, reminder and plugin contract crates, the plugin indexer and the reminder daemon. `providers/` is where `just providers` puts caldir's provider binaries. Each domain in `routes/` is a typed `#[module]` exported under `rencal/native` (DTOs derive `JsObject` / `PropEnum`, errors map `RpcError` to `JsError` carrying `.kind`, and `nsh check` generates `.nsh/types/rencal/native.d.ts` automatically). `host.rs` is how it reaches the UI: typed `AppEvent`s out via `Backend.onEvent`, URLs opened.
-- `lib/`: shared calendar logic. Keep its tests passing.
+- `lib/`: shared calendar logic. Read `../docs/event-time-system.md` before changing event times. Use `EventTime` helpers from `@/lib/event-time`.
+- `stores/drag.ts` owns drag-to-create, rescheduling and resizing. Views register day areas in `lib/day-hits.ts` and recycle visible rows or columns with `views/track-window.ts`.
+- Command IDs in `lib/commands.ts` are shared by shortcuts, the palette and the CLI. Preserve them for user bindings and scripts.
 - `stores/`: module-level signals. One owner per piece of state; read through functions.
 - `components/`, `views/`: UI. `components/ui/` is the styled kit over `nsh/base`.
 - Updates: `nsh.json`'s `updater` reads `nsh-latest.json` from the latest GitHub release, `stores/update.ts` drives the check and install, and `../scripts/write-update-manifests.sh` writes that manifest for a release, with the `latest.json` that moves Tauri installs over. `macos/package.sh` builds, signs and notarizes the macOS app, DMG and update archive.
@@ -39,7 +41,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - Control sizes go through tokens: `h-(--control-height)`, `p-(--layout-padding)`.
 - Backend access goes through `@/lib/api` (or `@/lib/api/internal`), never `rencal/native` directly; ESLint enforces this.
 
-## What differs from React and the web
+## NSH conventions
 
 - A component runs once. Read props and signals in JSX or closures, never destructure props or read them in the body. In `Each` and `List`, items are accessors: `row().title`.
 - `List` cells are recycled: no per-row signals, no `const x = row().y` at the top of the row.
@@ -49,7 +51,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - `numberOfLines` is a style: use `line-clamp-1` or `truncate`.
 - `Image` takes `src`; `onLayout` gives `{ bounds: { origin, size } }`.
 - `signal(..)`, `spawn` and other runtime calls panic in a synchronous `#[module]` member (`no reactive runtime`). Make the member `async` or take `cx`.
-- `Intl` needs `new`, and only knows the device's zone and UTC. Named zones are `lib/temporal.ts`, which `nsh.json` aliases `@js-temporal/polyfill` to. There's no `Temporal`, `window`, `document` or `localStorage` (`@/lib/local-storage` has its surface).
+- `Intl` needs `new`, and only knows the device's zone and UTC. Use `Temporal` from `@/lib/temporal` for dates and named zones. There's no `Temporal`, `window`, `document` or `localStorage` (`@/lib/local-storage` has its surface).
 - `List` keeps every size it measured, so after a resize its offsets are no longer multiples of a uniform item size. The month and week tracks are a `Scroll` with `views/track-window.ts` instead, which also keeps item math exact for snapping and hit tests.
 - A view's position comes from `measure()`; day hit testing is `lib/day-hits.ts`, fed by each view from its scroll offsets. Mouse drags go to responders, finger drags to the scroll views around them, so `app.drag` headless only reaches a responder across a scroll view's axis.
 - A view with `onWheel` and no pan axis in its `panActivation` takes every wheel over it from the scroll views around it, touchpad gestures too, with raw deltas and no momentum, so following them by hand feels jagged. Scrolling that only has to stop on a row wants the scroll view's own `snapToInterval`, as the month has. An `Overlay` hears Escape along with the dialog above it.
@@ -68,4 +70,4 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - `List` matches rows by identity, so rows must keep their objects across reloads (`keepUnchangedRows` in `lib/agenda.ts`). `scrollToIndex` goes by the sizes it has: scroll again once the rows are measured.
 - `rencal` (`native/src/bin/rencal`) is a binary of its own: `cargo build --release --bin rencal` in `native/`, shipped next to the packaged `renCal`, which it starts for anything that isn't its own subcommand.
 - `tsconfig.json` must keep its `include` and restate NSH's `paths`; without them `nsh check` silently checks nothing.
-- Tests import from `@/lib/testing/vitest`.
+- Tests import from `nsh/test`.

@@ -7,11 +7,11 @@
  * State is accessors (`activeDate()`, `events()`), read in JSX or closures as
  * any NSH signal. Start the plugin with `mountView(View)`.
  */
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, effect, host, mount, signal, type JSX, type ViewRef } from "nsh"
 
 import { provideCalendarPrefs } from "@/lib/calendar-prefs"
 import { type EventTime, epochDay, getViewerTzid, setViewerTzid } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 import { applyTheme } from "@/themes"
 

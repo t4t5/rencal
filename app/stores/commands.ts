@@ -3,7 +3,6 @@
  * come through `runCommand`. `lib/commands.ts` lists them, `lib/key-bindings.ts`
  * their default keys; keys.toml comes in here.
  */
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, signal, untracked } from "nsh"
 
 import { getLastEventEndTime } from "@/lib/active-day-draft"
@@ -32,6 +31,7 @@ import {
 import { type Binding, DEFAULT_BINDINGS, resolveBindings } from "@/lib/key-bindings"
 import { logger } from "@/lib/logger"
 import { parseEventText } from "@/lib/magic-parser"
+import { Temporal } from "@/lib/temporal"
 
 import { clearAgendaSelection, selectedEvent, stepAgendaSelection } from "@/stores/agenda"
 import { activeDate, activeGroup, navigateToDate, setActiveGroup } from "@/stores/calendar"

@@ -1,7 +1,6 @@
-import { Temporal } from "@js-temporal/polyfill"
-
 import { eventKey, type CalendarEvent } from "@/lib/cal-events"
 import { epochDay } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 import { DateRange } from "@/lib/types"
 
 export const MONTHS_TO_LOAD = 2

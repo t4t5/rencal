@@ -1,5 +1,6 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import { detectEventUrl, findUrls, toOpenableUrl } from "@/lib/event-url"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 describe("toOpenableUrl", () => {
   it("prefixes scheme-less links with https", () => {

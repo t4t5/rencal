@@ -1,5 +1,6 @@
-import { Temporal } from "@js-temporal/polyfill"
 import type { JSX } from "nsh"
+
+import { Temporal } from "@/lib/temporal"
 
 export interface DateRange {
   start: Temporal.PlainDate

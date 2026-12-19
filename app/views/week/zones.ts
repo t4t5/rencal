@@ -1,6 +1,5 @@
-import { Temporal } from "@js-temporal/polyfill"
-
 import { type TimeFormat, timeZoneAbbreviation } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 import { GUTTER_ZONE_WIDTH, GUTTER_ZONE_WIDTH_WIDE } from "./grid"
 

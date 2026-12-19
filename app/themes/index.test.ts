@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { describe, expect, test as it } from "nsh/test"
 
 import baseline from "@/theme.json"
 
@@ -72,7 +72,7 @@ describe("typography", () => {
     }
   })
 
-  it("sizes roles from a theme's scale, its own role tokens, then Tauri's heading", () => {
+  it("sizes roles from a theme's scale, its own role tokens, then the legacy heading token", () => {
     const vars = fileVars({
       "text-sm": "11px",
       "text-sm--line-height": "14px",

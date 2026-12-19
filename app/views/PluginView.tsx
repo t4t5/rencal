@@ -1,8 +1,8 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { cleanup, computed, nativeComponent, signal, View, type ViewRef } from "nsh"
 
 import type { ExternalView } from "@/lib/api"
 import { logger } from "@/lib/logger"
+import { Temporal } from "@/lib/temporal"
 import type { DateRange } from "@/lib/types"
 
 import {

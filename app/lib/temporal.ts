@@ -1,10 +1,7 @@
 /*
- * The part of Temporal renCal uses, in place of @js-temporal/polyfill.
- *
- * QuickJS has no Temporal, and its Intl knows only the device's zone and UTC,
- * so the polyfill can't run. Calendar math is plain ISO arithmetic here; named
- * zones come from jiff through `Backend` (`./native-zones`). `nsh.json`
- * aliases the polyfill to this file, so `src/lib` imports it unchanged.
+ * The subset of Temporal used by renCal and its view SDK. QuickJS has no
+ * Temporal and its Intl knows only the device's zone and UTC. Calendar math
+ * uses ISO arithmetic here, and jiff supplies named zones via ./native-zones.
  */
 import { nativeZones } from "./native-zones"
 

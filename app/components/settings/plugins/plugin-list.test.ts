@@ -1,5 +1,6 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import type { InstalledPlugin, InstalledPlugins, PluginCatalog } from "@/lib/api"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 import {
   mergePlugins,

@@ -1,3 +1,5 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import {
   COMMANDS,
   CommandError,
@@ -6,7 +8,6 @@ import {
   parseAction,
   resolveInvocation,
 } from "@/lib/commands"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 const values: CommandValues = {
   "view.switch": [

@@ -1,4 +1,4 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { Temporal } from "@/lib/temporal"
 
 import { getViewerTzid } from "./local-zone"
 import type { EventTime } from "./types"

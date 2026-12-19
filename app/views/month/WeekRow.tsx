@@ -1,9 +1,9 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, Text, View } from "nsh"
 
 import { eventKey, type CalendarEvent } from "@/lib/cal-events"
 import { epochDay, formatMonth, isoWeekNumber } from "@/lib/event-time"
 import { type AllDayBar, type DayRange, layoutAllDay } from "@/lib/layout"
+import { Temporal } from "@/lib/temporal"
 import { cn, FOCUS_RING } from "@/lib/utils"
 
 import { activeDate, navigateToDate } from "@/stores/calendar"

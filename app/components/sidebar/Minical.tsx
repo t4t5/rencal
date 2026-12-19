@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { cleanup, computed, Text, View, type ViewRef } from "nsh"
 
 import { registerFlyTarget } from "@/components/sidebar/header/FlyAnimation"
@@ -14,6 +13,7 @@ import {
   startOfWeek,
 } from "@/lib/event-time"
 import { inspectable } from "@/lib/inspect"
+import { Temporal } from "@/lib/temporal"
 import { cn } from "@/lib/utils"
 
 import { ChevronDownIcon, ChevronUpIcon } from "@/icons"

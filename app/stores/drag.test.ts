@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { afterEach, describe, expect, test } from "nsh/test"
 
 import type { CalendarEvent } from "@/lib/cal-events"
@@ -11,6 +10,7 @@ import {
   formatDateKey,
   wallclockTime,
 } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 import { draftEvent, draftPopoverOpen, closeDraftPopover } from "@/stores/draft"
 import {

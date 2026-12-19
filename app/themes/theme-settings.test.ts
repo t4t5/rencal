@@ -1,5 +1,6 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import type { ThemeSettings } from "@/lib/api"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 import { BUILTIN_DESCRIPTORS, omarchyDescriptor } from "@/themes/manifest"
 import { cycleTheme, forcedTheme, pickTheme, themesFor } from "@/themes/theme-settings"

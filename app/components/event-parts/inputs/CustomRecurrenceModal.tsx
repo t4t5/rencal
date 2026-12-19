@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 import { RRule, type RRuleSet } from "rrule"
@@ -27,6 +26,7 @@ import {
   toggleWeekday,
 } from "@/lib/custom-recurrence"
 import { dateInEventZone, type EventTime } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 import { cn } from "@/lib/utils"
 
 import { firstDayOfWeek } from "@/stores/settings"

@@ -86,15 +86,14 @@ impl ProviderContribution {
 pub struct ViewContribution {
     pub id: String,
     pub name: String,
-    /// A single-file ES module whose default export is the view component:
-    /// the React view of renCal up to v0.9.
+    /// Legacy ES module for React views in renCal through v0.10.
     #[serde(default)]
     pub script: Option<String>,
     /// The NSH view: the `bundle.js` that `nsh build` writes, run in an engine
     /// of its own.
     #[serde(default)]
     pub bundle: Option<String>,
-    /// Styles the view needs, injected while the plugin is installed.
+    /// Optional stylesheet for the legacy script.
     #[serde(default)]
     pub css: Option<String>,
 }

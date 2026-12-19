@@ -1,5 +1,6 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import type { Calendar } from "@/lib/api"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 import { accountRows } from "./accounts/AccountsPage"
 import { joinNames } from "./agents/AgentsPage"

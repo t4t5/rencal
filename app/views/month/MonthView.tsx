@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
 import {
   cleanup,
   effect,
@@ -14,6 +13,7 @@ import {
 
 import { type DayArea, setDayAreas } from "@/lib/day-hits"
 import { epochDay, plainDateFromEpochDay } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 import { cn } from "@/lib/utils"
 
 import { activeDate, onNavigate } from "@/stores/calendar"

@@ -1,5 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
-
 import { api, type Calendar } from "@/lib/api"
 import type { CalendarEvent } from "@/lib/cal-events"
 import { getStartRangeForDate } from "@/lib/cal-events-range"
@@ -7,6 +5,7 @@ import { getStoredActiveGroup, getVisibleCalendarSlugs } from "@/lib/calendar-gr
 import { today } from "@/lib/event-time"
 import { localStorage } from "@/lib/local-storage"
 import { logger } from "@/lib/logger"
+import { Temporal } from "@/lib/temporal"
 import type { DateRange } from "@/lib/types"
 
 export type Preload = {

@@ -7,7 +7,7 @@ import {
   signal,
 } from "nsh"
 
-// Tauri's zoom-in-95 and slide-in-from-*-2, growing from the edge by the trigger.
+// Popups grow from the edge closest to the trigger.
 const from = {
   bottom: { origin: "origin-top", slide: "-translate-y-2", x: 0, y: -8 },
   top: { origin: "origin-bottom", slide: "translate-y-2", x: 0, y: 8 },

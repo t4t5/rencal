@@ -1,4 +1,4 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { Temporal } from "@/lib/temporal"
 
 /**
  * A timezone-independent integer key for a calendar day. Pure integer arithmetic

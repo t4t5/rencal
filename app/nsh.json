@@ -28,7 +28,6 @@
   },
   "resolve": {
     "alias": {
-      "@js-temporal/polyfill": "./lib/temporal.ts",
       "@": "./"
     }
   },

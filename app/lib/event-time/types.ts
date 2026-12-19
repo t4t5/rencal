@@ -1,4 +1,4 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { Temporal } from "@/lib/temporal"
 
 export type EventTime =
   | { kind: "date"; value: Temporal.PlainDate }

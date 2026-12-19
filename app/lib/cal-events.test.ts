@@ -1,6 +1,5 @@
+import { describe, expect, test as it } from "nsh/test"
 import type { CalendarEvent as RpcCalendarEvent, RpcRecurrence } from "rencal/native"
-
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 import {
   reconcileOptimisticCreate,

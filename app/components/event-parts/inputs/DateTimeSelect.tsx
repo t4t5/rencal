@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, type JSX, signal, Text, token, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
@@ -24,6 +23,7 @@ import {
   withRangeViewerZone,
 } from "@/lib/event-time"
 import { lastTimedRange } from "@/lib/last-timed-range"
+import { Temporal } from "@/lib/temporal"
 import { cn } from "@/lib/utils"
 
 import { ArrowRightIcon, ClockIcon, UndoIcon } from "@/icons"

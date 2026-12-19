@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { type JSX, signal, Text, View } from "nsh"
 
 import { Button } from "@/components/ui/button"
@@ -14,6 +13,7 @@ import {
   plainDateFromEpochDay,
   startOfWeek,
 } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 import { cn } from "@/lib/utils"
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/icons"

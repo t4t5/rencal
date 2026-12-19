@@ -1,5 +1,6 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import { keysError, toKeystroke } from "@/lib/key-bindings"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 import { allKeystrokes, keysFromKeystroke } from "./key-capture"
 

@@ -1,5 +1,5 @@
 // Parsing for renCal theme files: a bare block of custom-property declarations
-// with optional `@name` / `@appearance` comments (see src/themes/README.md).
+// with optional `@name` / `@appearance` comments (see app/themes/external.ts).
 export type ThemeVars = Record<string, string>
 export type Appearance = "light" | "dark"
 

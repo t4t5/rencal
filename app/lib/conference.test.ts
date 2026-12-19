@@ -1,3 +1,5 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import type { Calendar } from "@/lib/api"
 import {
   calendarConferenceProvider,
@@ -11,7 +13,6 @@ import {
   rpcToConference,
   type EventConference,
 } from "@/lib/conference"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 const calendar = (provider: string | null): Calendar => ({
   slug: provider ?? "local",
@@ -52,7 +53,7 @@ describe("conferenceForCalendar", () => {
 })
 
 describe("detectConference", () => {
-  it.each([
+  for (const [url, label] of [
     ["https://us02web.zoom.us/j/123456789?pwd=abc123", "Zoom"],
     ["https://company.zoom.us/my/room", "Zoom"],
     ["https://meet.google.com/abc-defg-hij", "Google Meet"],
@@ -62,9 +63,11 @@ describe("detectConference", () => {
     ["https://meet.jit.si/SomeRoom", "Jitsi"],
     ["https://whereby.com/some-room", "Whereby"],
     ["https://meet.proton.me/example", "Proton Meet"],
-  ])("detects %s as %s", (url, label) => {
-    expect(detectConference(url)).toEqual({ url, label })
-  })
+  ]) {
+    it(`detects ${url} as ${label}`, () => {
+      expect(detectConference(url)).toEqual({ url, label })
+    })
+  }
 
   it("extracts the link from surrounding text", () => {
     expect(detectConference("Join here: https://zoom.us/j/99887766 (passcode 1234)")).toEqual({
@@ -91,12 +94,15 @@ describe("detectConference", () => {
 })
 
 describe("conference RPC conversion", () => {
-  it.each<EventConference>([
+  const conferences: EventConference[] = [
     { status: "requested", provider: "google" },
     { status: "live", provider: "proton", url: "https://meet.proton.me/example" },
-  ])("round-trips $status conferences", (conference) => {
-    expect(rpcToConference(conferenceToRpc(conference))).toEqual(conference)
-  })
+  ]
+  for (const conference of conferences) {
+    it(`round-trips ${conference.status} conferences`, () => {
+      expect(rpcToConference(conferenceToRpc(conference))).toEqual(conference)
+    })
+  }
 })
 
 describe("hasVideoMeeting", () => {

@@ -398,8 +398,8 @@ function AgendaList() {
   cleanup(
     onRevealRow((index, direction) => {
       target = null
-      // A step by key takes the focus off a button, as the Tauri app's rows do:
-      // a menu gives it back to its trigger, which would keep Return and the ring.
+      // A menu returns focus to its trigger. Reclaim it on keyboard navigation
+      // so Return opens the selected event and the focus ring follows it.
       if (direction !== 0) keys?.focus()
       const shown = visible.map((token) => token.index)
       const first = Math.min(...shown)

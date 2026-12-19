@@ -1,8 +1,8 @@
-import type { Temporal } from "@js-temporal/polyfill"
 import { Frequency, RRule, RRuleSet, type Options, type Weekday } from "rrule"
 
 import { allDayDate, dateInEventZone, type EventTime } from "@/lib/event-time"
 import { lastDateToUntil, untilToLastDate } from "@/lib/rrule-utils"
+import type { Temporal } from "@/lib/temporal"
 
 /** Repeat units offered by the custom recurrence editor. */
 export const RECURRENCE_UNITS = [

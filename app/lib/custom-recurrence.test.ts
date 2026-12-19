@@ -1,7 +1,7 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { describe, expect, test as it } from "nsh/test"
 import { RRule, RRuleSet, rrulestr } from "rrule"
 
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { Temporal } from "@/lib/temporal"
 
 import {
   type CustomRecurrence,
@@ -182,7 +182,7 @@ describe("isEditableRecurrence", () => {
       "FREQ=DAILY;BYDAY=MO,TU",
       "FREQ=HOURLY",
     ]) {
-      expect(isEditableRecurrence(parse(rrule)), rrule).toBe(false)
+      expect(isEditableRecurrence(parse(rrule))).toBe(false)
     }
   })
 })

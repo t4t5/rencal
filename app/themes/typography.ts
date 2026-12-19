@@ -100,8 +100,7 @@ export function facesOf(overrides: Vars): FaceClasses {
   return classes
 }
 
-// Geist Mono ships only its regular, and Tauri never synthesized a bold
-// (`font-synthesis: none`) where GTK would.
+// Only Geist Mono Regular ships with the app. Avoid synthesizing bold in GTK.
 const REGULAR_ONLY = /^\W?Geist Mono\b/i
 
 /** Whether each face's font, from the theme's resolved `vars`, can be drawn bold. */

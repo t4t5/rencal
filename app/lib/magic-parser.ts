@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
 import * as chrono from "chrono-node"
 
 import type { Recurrence } from "@/lib/cal-events"
@@ -11,6 +10,7 @@ import {
   type EventTime,
 } from "@/lib/event-time"
 import { jsDateToPlainDate } from "@/lib/event-time/js-date"
+import { Temporal } from "@/lib/temporal"
 
 function currentViewerWallclockDate(): Date {
   const now = Temporal.Now.zonedDateTimeISO(getViewerTzid())

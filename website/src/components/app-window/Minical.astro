@@ -1,5 +1,5 @@
 ---
-// The sidebar's month header and minical (src/components/sidebar/minical in the app).
+// The sidebar's month header and minical (app/components/sidebar/Minical.tsx in the app).
 import Icon from "./Icon.astro"
 import {
   CALENDARS,
@@ -25,8 +25,8 @@ interface Props {
 const { activeDate = TODAY, header = true, weekCount = 6 } = Astro.props
 
 // Weeks from the first Monday of the month.
-const weeks = Array.from({ length: weekCount }, (_, i) => addDays(MONTH_START, i * 7)).map((start) =>
-  dayRange(start, addDays(start, 6)),
+const weeks = Array.from({ length: weekCount }, (_, i) => addDays(MONTH_START, i * 7)).map(
+  (start) => dayRange(start, addDays(start, 6)),
 )
 const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const todayWeekday = weekdayLabels[(new Date(`${TODAY}T00:00:00Z`).getUTCDay() + 6) % 7]

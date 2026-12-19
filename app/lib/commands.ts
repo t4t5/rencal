@@ -34,8 +34,8 @@ export interface CommandDef {
   allowWhileEventOpen?: boolean
   // Keys are ignored inside inputs by default; opt in per command.
   enableOnFormTags?: boolean
-  // Not bound while the sidebar's draft card is open. Tauri leaves Tab to a
-  // focused control such as the date; NSH's keymap takes every key bound.
+  // Leave Tab to the focused control while the sidebar draft is open.
+  // NSH consumes every bound key, even if the handler returns early.
   offWhileDrafting?: boolean
   // For `rencal do` only; Settings offers no keys for it.
   cliOnly?: boolean

@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill"
 import {
   cleanup,
   computed,
@@ -28,6 +27,7 @@ import {
   type TimeFormat,
 } from "@/lib/event-time"
 import { type AllDayBar, layoutAllDay, type TimedBlock } from "@/lib/layout"
+import { Temporal } from "@/lib/temporal"
 import { cn, FOCUS_RING } from "@/lib/utils"
 
 import { activeDate, navigateToDate, onNavigate } from "@/stores/calendar"

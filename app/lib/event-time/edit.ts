@@ -1,4 +1,4 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { Temporal } from "@/lib/temporal"
 
 import { DAY_MINUTES } from "./constants"
 import { allDayDate } from "./constructors"

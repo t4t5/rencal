@@ -3,10 +3,9 @@
  * the day's all-day chips and timed events. `items` are what keyboard
  * navigation steps through.
  */
-import { Temporal } from "@js-temporal/polyfill"
-
 import { eventKey, type CalendarEvent } from "@/lib/cal-events"
 import { coversFullDay, epochDay, occupiedDays } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 type RowBase = {
   /** Stable across rebuilds; also a section's id. */

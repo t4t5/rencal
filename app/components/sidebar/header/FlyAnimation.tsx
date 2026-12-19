@@ -3,10 +3,8 @@
  * flies into the minical cell of the day the event starts on, shrinking and
  * fading as it goes.
  *
- * The web version cloned the card's DOM and flew the clone in a portal. A motion
- * moves the card itself, natively, so there's nothing to clone: the section stays
- * open while `isFlying`, the card keeps showing the draft it's carrying
- * (`holdDraft`), and stays at the motion's end, invisible, until it unmounts.
+ * The motion moves the card itself. Keep the section open while `isFlying`
+ * and retain the draft with `holdDraft` until the card fades out.
  */
 import { type Motion, signal, untracked, type ViewRef } from "nsh"
 

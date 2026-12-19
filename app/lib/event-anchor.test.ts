@@ -1,5 +1,6 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import { fitPopoverAnchor } from "@/lib/event-anchor"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 const rect = (x: number, y: number, width: number, height: number) => ({
   origin: { x, y },

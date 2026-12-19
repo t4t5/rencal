@@ -1,4 +1,4 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { Temporal } from "@/lib/temporal"
 
 import type { CalendarEvent } from "./cal-events"
 import { getViewerTzid } from "./event-time"

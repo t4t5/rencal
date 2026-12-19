@@ -1,7 +1,8 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import { type CalendarEvent, withDates } from "@/lib/cal-events"
 import { computeEventDateInfo, type EventTimeRange } from "@/lib/event-time"
 import { fromRpcEventTime, toRpcEventTime } from "@/lib/event-time/rpc"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 import { anchorRangeToRecurringMaster, withPendingEdits } from "./recurrence-edit"
 

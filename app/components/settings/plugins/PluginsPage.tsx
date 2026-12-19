@@ -127,10 +127,6 @@ export function PluginsPage() {
         </View>
       </View>
       <SettingsContent contentClass="min-w-0 gap-3">
-        <Text class={cn(typography.caption(), "text-muted-foreground")}>
-          Themes and providers work as usual. Plugin views are React modules, so they can't load
-          here until they have a native build.
-        </Text>
         <If when={listError()}>
           <View class="flex-row items-center gap-2">
             <ErrorText message={listError()} />

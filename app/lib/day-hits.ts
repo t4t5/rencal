@@ -4,7 +4,7 @@
  * day lies under a point. Views hand over a function, since what they know
  * (scroll offsets, sizes) changes every frame but is only asked about in a drag.
  */
-import { Temporal } from "@js-temporal/polyfill"
+import { Temporal } from "@/lib/temporal"
 
 /**
  * What a day area covers, which decides what lands or is created there:

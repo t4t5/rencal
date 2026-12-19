@@ -1,5 +1,4 @@
 /* The week and day views' track of days, and where events sit in it. */
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, signal } from "nsh"
 
 import type { CalendarEvent } from "@/lib/cal-events"
@@ -13,6 +12,7 @@ import {
 } from "@/lib/event-time"
 import { isSpanning } from "@/lib/event-utils"
 import { layoutTimed, type TimedBlock, type TimedRange } from "@/lib/layout"
+import { Temporal } from "@/lib/temporal"
 
 import { displayedEvents } from "@/stores/drag"
 import { firstDayOfWeek } from "@/stores/settings"

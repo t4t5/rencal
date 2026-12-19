@@ -65,7 +65,7 @@ const terminal: Scene = {
 }
 
 // Events typed into the compose box one after another. Each step is what the
-// app's parser (src/lib/magic-parser.ts) makes of the text at that pause.
+// app's parser (app/lib/magic-parser.ts) makes of the text at that pause.
 const COMPOSE_EXAMPLES: { text: string; parsed: Partial<Draft> }[][] = [
   [
     { text: "Lunch with Sarah ", parsed: { summary: "Lunch with Sarah" } },

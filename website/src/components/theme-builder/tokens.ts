@@ -1,6 +1,5 @@
-// The theme tokens the builder edits, grouped after the app's theme contract
-// (src/themes/README.md). `fallback` is the value the app uses when a theme
-// leaves the token unset; keep it in sync with the app's src/global.css.
+// Theme editor controls. Keep fallbacks in sync with app/theme.json
+// and the derived values in app/themes/index.ts.
 export type TokenControl =
   | { kind: "color" }
   | { kind: "range"; min: number; max: number; unit: "px" | "%" }

@@ -1,4 +1,4 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { afterEach, beforeEach, describe, expect, test as it } from "nsh/test"
 
 import type { CalendarEvent } from "@/lib/cal-events"
 import {
@@ -10,7 +10,7 @@ import {
   toViewerZonedDateTime,
   type EventTime,
 } from "@/lib/event-time"
-import { afterEach, beforeEach, describe, expect, it } from "@/lib/testing/vitest"
+import { Temporal } from "@/lib/temporal"
 
 import {
   computeDropRange,

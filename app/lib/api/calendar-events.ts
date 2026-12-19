@@ -4,7 +4,6 @@
  * shapes and back, so callers never see RpcEventTime or the generated
  * CalendarEvent. Failures are left as `unknown` for `@/lib/api/errors`.
  */
-import { Temporal } from "@js-temporal/polyfill"
 import { Caldir, type CreateEventInput as RpcCreateEventInput } from "rencal/native"
 
 import {
@@ -20,6 +19,7 @@ import {
 import { conferenceToRpc, type EventConference } from "@/lib/conference"
 import { getViewerTzid, type EventTime } from "@/lib/event-time"
 import { toRpcEventTime } from "@/lib/event-time/rpc"
+import { Temporal } from "@/lib/temporal"
 
 /** A calendar-scoped event identity. Event ids are opaque. */
 export type EventRef = Pick<CalendarEvent, "calendarSlug" | "id">

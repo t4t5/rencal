@@ -44,10 +44,8 @@ pub trait Notifier: Send + Sync + 'static {
     fn notify(&self, notification: &ReminderNotification, icon: Option<&Path>);
 }
 
-/// Linux notify-send fallback. Used by both the daemon and (when the daemon
-/// isn't active) the GUI. Sits on the same D-Bus notification spec as
-/// `tauri-plugin-notification` but avoids the zbus/tokio runtime collision —
-/// see `docs/notifications.md` for why.
+/// Linux notification sink shared by the daemon and the in-app reminder loop.
+/// Running notify-send separately keeps D-Bus work off the tick thread.
 #[cfg(target_os = "linux")]
 pub struct NotifySendNotifier;
 

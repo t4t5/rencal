@@ -1,11 +1,11 @@
 /* The month grid's track of weeks, and where events sit in it. */
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, signal } from "nsh"
 
 import type { CalendarEvent } from "@/lib/cal-events"
 import { epochDay, plainDateFromEpochDay, startOfWeek, today } from "@/lib/event-time"
 import { isSpanning } from "@/lib/event-utils"
 import { type AllDayBar, layoutAllDay } from "@/lib/layout"
+import { Temporal } from "@/lib/temporal"
 
 import { displayedEvents } from "@/stores/drag"
 import { firstDayOfWeek } from "@/stores/settings"

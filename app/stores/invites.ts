@@ -1,11 +1,11 @@
 // Invitations waiting for an answer, and whether their popover is open.
-import { Temporal } from "@js-temporal/polyfill"
 import { signal, untracked } from "nsh"
 
 import { api } from "@/lib/api"
 import { eventKey, type CalendarEvent, type ResponseStatus } from "@/lib/cal-events"
 import { CommandError } from "@/lib/commands"
 import { dateInViewerZone } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 import { currentDay } from "@/stores/clock"
 import { requestSync } from "@/stores/sync"

@@ -1,5 +1,6 @@
-import { Temporal } from "@js-temporal/polyfill"
 import type { RpcEventTime } from "rencal/native"
+
+import { Temporal } from "@/lib/temporal"
 
 import type { EventTime } from "./types"
 

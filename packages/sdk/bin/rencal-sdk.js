@@ -24,7 +24,6 @@ function init() {
       resolve: {
         alias: {
           "@rencomputer/rencal-sdk": "./.nsh/sdk/sdk/index.tsx",
-          "@js-temporal/polyfill": "./.nsh/sdk/lib/temporal.ts",
           "@": "./.nsh/sdk/",
         },
       },
@@ -36,7 +35,6 @@ function init() {
           nsh: ["./.nsh/types/nsh/index.d.ts"],
           "nsh/*": ["./.nsh/types/nsh/*.d.ts"],
           "@rencomputer/rencal-sdk": ["./.nsh/sdk/sdk/index.tsx"],
-          "@js-temporal/polyfill": ["./.nsh/sdk/lib/temporal.ts"],
           "@/*": ["./.nsh/sdk/*"],
           "*": ["./.nsh/types/*.d.ts"],
         },

@@ -32,9 +32,8 @@ function DraftCard() {
 }
 
 /**
- * Tab goes from the compose field down to the card's title, and from the card's
- * last field back up, as the web's order took it in Tauri; Shift+Tab goes round
- * the other way. The desktop's own order doesn't lead from one to the other.
+ * Tab moves from the compose field to the card's title and returns from
+ * its last field. Shift+Tab follows the same loop in reverse.
  */
 function useComposeTab() {
   const { registry, stops, focused } = createPopupStops()

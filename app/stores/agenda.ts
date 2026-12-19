@@ -3,7 +3,6 @@
  * section for a day with no events. `Agenda.tsx` owns the list; everything else
  * that moves it comes through here.
  */
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, signal, untracked, type ViewRef } from "nsh"
 
 import {
@@ -18,6 +17,7 @@ import {
 import { eventKey, type CalendarEvent } from "@/lib/cal-events"
 import { draftToCalendarEvent } from "@/lib/draft-to-event"
 import { dateInViewerZone, epochDay, plainDateFromEpochDay } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 import { activeDate, navigateToDate, setActiveDate } from "@/stores/calendar"
 import { draftEvent, draftPopoverOpen, draftText, isDrafting } from "@/stores/draft"

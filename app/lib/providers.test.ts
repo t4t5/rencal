@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { describe, expect, test as it } from "nsh/test"
 
 import { orderAccountProviders } from "./providers"
 

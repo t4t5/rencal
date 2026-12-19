@@ -1,5 +1,6 @@
+import { afterEach, beforeEach, describe, expect, test as it } from "nsh/test"
+
 import { api, type Calendar, type SyncFailure, type SyncPreview } from "@/lib/api"
-import { afterEach, beforeEach, describe, expect, it } from "@/lib/testing/vitest"
 
 import { reloadCalendars } from "@/stores/calendar"
 import {

@@ -1,7 +1,7 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { describe, expect, test as it } from "nsh/test"
 
 import { rpcToCalendarEvent } from "@/lib/cal-events"
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { Temporal } from "@/lib/temporal"
 
 import { mergeEvents, subtractRanges, unionRanges } from "./cal-events-range"
 

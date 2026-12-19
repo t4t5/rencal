@@ -1,5 +1,6 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import { parseEventText } from "@/lib/magic-parser"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 describe("parseEventText", () => {
   it("parses a multi-day range: 'Holiday from june 15 to june 18'", () => {

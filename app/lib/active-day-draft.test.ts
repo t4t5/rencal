@@ -1,4 +1,4 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { describe, expect, test as it } from "nsh/test"
 
 import type { CalendarEvent } from "@/lib/cal-events"
 import {
@@ -9,7 +9,7 @@ import {
   toViewerZonedDateTime,
 } from "@/lib/event-time"
 import { isSpanning } from "@/lib/event-utils"
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { Temporal } from "@/lib/temporal"
 
 import { getLastEventEndTime } from "./active-day-draft"
 

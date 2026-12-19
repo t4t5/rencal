@@ -1,7 +1,6 @@
-import { Temporal } from "@js-temporal/polyfill"
-
 import { DRAG_SNAP_MINUTES } from "@/lib/event-drag"
 import { allDayDate, atTime, DAY_MINUTES, type EventTimeRange } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 type MinuteRange = { startMinutes: number; endMinutes: number }
 type DayRange = { firstDay: Temporal.PlainDate; lastDay: Temporal.PlainDate }

@@ -18,15 +18,14 @@ function copy(file) {
   if (!/\.tsx?$/.test(file)) return
 
   const source = readFileSync(file, "utf8")
-  for (const { fileName: name } of ts.preProcessFile(source, true, true).importedFiles) {
-    if (name === "nsh" || name.startsWith("nsh/")) continue
-    const path = name === "@js-temporal/polyfill" ? "@/lib/temporal" : name
+  for (const { fileName: path } of ts.preProcessFile(source, true, true).importedFiles) {
+    if (path === "nsh" || path.startsWith("nsh/")) continue
     const base = path.startsWith("@/") ? resolve(app, path.slice(2)) : resolve(dirname(file), path)
     const dependency = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
       .map((suffix) => base + suffix)
       .find((candidate) => /\.(tsx?|json|svg)$/.test(candidate) && existsSync(candidate))
     if (!dependency || relative(app, dependency).startsWith("..")) {
-      throw new Error(`Unexpected SDK import "${name}" in ${file}`)
+      throw new Error(`Unexpected SDK import "${path}" in ${file}`)
     }
     copy(dependency)
   }

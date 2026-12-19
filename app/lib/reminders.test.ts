@@ -1,5 +1,6 @@
+import { describe, expect, test as it } from "nsh/test"
+
 import { humanDuration, reminderQueryValues } from "@/lib/reminders"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 describe("reminderQueryValues", () => {
   it("reads a unit", () => {

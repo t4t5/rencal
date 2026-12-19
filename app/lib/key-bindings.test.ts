@@ -1,4 +1,5 @@
-// @vitest-environment happy-dom
+import { describe, expect, test as it } from "nsh/test"
+
 import {
   actionError,
   type Binding,
@@ -14,7 +15,6 @@ import {
   toKeystroke,
   unbindKeyEdits,
 } from "@/lib/key-bindings"
-import { describe, expect, it } from "@/lib/testing/vitest"
 
 const defaults: Binding[] = [
   { keys: "l", action: "date.next:day" },

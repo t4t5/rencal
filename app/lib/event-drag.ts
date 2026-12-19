@@ -1,6 +1,6 @@
 /*
- * Drag-to-reschedule math. Pure helpers shared by the drag controller in
- * `EventDragContext`; DOM hit-testing lives there, not here.
+ * Drag and resize math for `stores/drag.ts`. Views register drop targets
+ * through `lib/day-hits.ts`.
  *
  * A drag moves an event by a whole-day delta (month cells, all-day lanes) and,
  * in the week time grid, an additional wallclock-minute delta. Deltas are
@@ -10,14 +10,13 @@
  * A drag that starts on the top or bottom edge of a timed block resizes it
  * instead: only that end moves, to the snapped time under the pointer.
  */
-import { Temporal } from "@js-temporal/polyfill"
-
 import { withDates, type CalendarEvent } from "@/lib/cal-events"
 import type { DayZone } from "@/lib/day-hits"
 import { addDays, addMinutes, DAY_MINUTES, epochDay, type EventTimeRange } from "@/lib/event-time"
 import { isSpanning } from "@/lib/event-utils"
+import { Temporal } from "@/lib/temporal"
 
-/** Where the pointer currently is, resolved from the DOM. */
+/** The calendar slot under the pointer. */
 export type DropHit = {
   zone: DayZone
   day: Temporal.PlainDate
@@ -148,7 +147,7 @@ const DRAG_PREVIEW_SUFFIX = "__drag-preview"
 
 /**
  * A stand-in rendered at the drop position while dragging. It gets its own id
- * so it never collides with the source event in React keys or the active-event
+ * so it never collides with the source event in list keys or the active-event
  * tracker (the source stays rendered, dimmed, while moving).
  */
 export function makeDragPreview(event: CalendarEvent, range: EventTimeRange): CalendarEvent {

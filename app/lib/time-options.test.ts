@@ -1,4 +1,5 @@
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { describe, expect, test as it } from "nsh/test"
+
 import { timeKey, timeOptions } from "@/lib/time-options"
 
 const keys = (...args: Parameters<typeof timeOptions>) => timeOptions(...args).map(timeKey)

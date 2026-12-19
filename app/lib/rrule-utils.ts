@@ -1,5 +1,6 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { RRule, RRuleSet, rrulestr } from "rrule"
+
+import { Temporal } from "@/lib/temporal"
 
 import { type CalendarEvent, type Recurrence, withDates } from "./cal-events"
 import {

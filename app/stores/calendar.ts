@@ -1,5 +1,4 @@
 // Which calendars exist, which group shows, and the day everything centers on.
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, signal } from "nsh"
 
 import { api, type Calendar } from "@/lib/api"
@@ -10,6 +9,7 @@ import {
 } from "@/lib/calendar-groups"
 import { today } from "@/lib/event-time"
 import { localStorage } from "@/lib/local-storage"
+import { Temporal } from "@/lib/temporal"
 
 import { groups } from "@/stores/settings"
 

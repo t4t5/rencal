@@ -39,7 +39,7 @@ The app gets the viewer's IANA zone from the native timezone module. `app/native
 
 ## Rules
 
-Calendar days in app state, props, hooks, and helpers are `Temporal.PlainDate`. Use an ISO `YYYY-MM-DD` date key only for map keys and DOM attributes. Use helpers from `@/lib/event-time` for construction, display, arithmetic, edits, ranges, and ordering.
+Calendar days in app state, props and helpers are `Temporal.PlainDate` from `@/lib/temporal`. Use an ISO `YYYY-MM-DD` date key for lookups. Use helpers from `@/lib/event-time` for construction, display, arithmetic, edits, ranges, and ordering.
 
 Use JS `Date` only at third-party boundaries such as chrono-node and rrule. Convert calendar days from those APIs with `jsDateToPlainDate` in `event-time/js-date.ts`.
 

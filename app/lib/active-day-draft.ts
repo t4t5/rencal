@@ -1,8 +1,7 @@
-import { Temporal } from "@js-temporal/polyfill"
-
 import type { CalendarEvent } from "@/lib/cal-events"
 import { atTime, epochDay, type EventTime } from "@/lib/event-time"
 import { isSpanning } from "@/lib/event-utils"
+import { Temporal } from "@/lib/temporal"
 
 /**
  * The end time of `date`'s last timed event, or null if it has none. A new event

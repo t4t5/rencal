@@ -1,7 +1,7 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { open, test } from "nsh/test"
 
 import { formatMonth, formatShortDate } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 
 const TITLE = "Datepicker lunch"
 

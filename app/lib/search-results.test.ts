@@ -1,6 +1,6 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { describe, expect, test as it } from "nsh/test"
 
-import { describe, expect, it } from "@/lib/testing/vitest"
+import { Temporal } from "@/lib/temporal"
 
 import type { CalendarEvent, Recurrence } from "./cal-events"
 import { computeEventDateInfo, type EventTime } from "./event-time"

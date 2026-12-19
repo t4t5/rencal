@@ -1,10 +1,10 @@
-import { Temporal } from "@js-temporal/polyfill"
 import { computed, effect, Scroll, signal, Text, View } from "nsh"
 
 import { Button } from "@/components/ui/button"
 
 import type { CalendarEvent } from "@/lib/cal-events"
 import { epochDay, formatMonth, startOfWeek } from "@/lib/event-time"
+import { Temporal } from "@/lib/temporal"
 import { cn } from "@/lib/utils"
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/icons"

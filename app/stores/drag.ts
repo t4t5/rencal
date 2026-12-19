@@ -15,7 +15,6 @@
  * the event instead: the preview replaces the block, stretched to the snapped
  * time under the pointer, and no floating copy is shown.
  */
-import type { Temporal } from "@js-temporal/polyfill"
 import {
   batch,
   computed,
@@ -67,6 +66,7 @@ import {
 } from "@/lib/event-time"
 import { isEventReadonly } from "@/lib/event-utils"
 import { withPendingEdits } from "@/lib/recurrence-edit"
+import type { Temporal } from "@/lib/temporal"
 
 import { calendars } from "@/stores/calendar"
 import {

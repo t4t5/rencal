@@ -5,7 +5,6 @@
       "nsh": ["./.nsh/types/nsh/index.d.ts"],
       "nsh/*": ["./.nsh/types/nsh/*.d.ts"],
       "@/*": ["./*"],
-      "@js-temporal/polyfill": ["./lib/temporal.ts"],
       "*": ["./.nsh/types/*.d.ts"]
     }
   },

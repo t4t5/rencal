@@ -1,6 +1,5 @@
-import { Temporal } from "@js-temporal/polyfill"
-
 import { nativeZones } from "@/lib/native-zones"
+import { Temporal } from "@/lib/temporal"
 
 import { instantForOrdering } from "./projections"
 import type { EventTime } from "./types"

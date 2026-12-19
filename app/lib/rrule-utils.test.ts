@@ -1,6 +1,6 @@
-import { Temporal } from "@js-temporal/polyfill"
+import { afterEach, beforeEach, describe, expect, test as it } from "nsh/test"
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "@/lib/testing/vitest"
+import { setNow, Temporal } from "@/lib/temporal"
 
 import type { CalendarEvent } from "./cal-events"
 import { computeEventDateInfo, formatDateKey, type EventTime } from "./event-time"
@@ -54,12 +54,11 @@ function recurringEvent({
 
 describe("withNearestOccurrence", () => {
   beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 6, 31, 12))
+    setNow(new Date(2026, 6, 31, 12).getTime())
   })
 
   afterEach(() => {
-    vi.useRealTimers()
+    setNow(null)
   })
 
   it("shifts a recurring master to its next occurrence", () => {
