@@ -64,6 +64,7 @@ pub(super) async fn run_with_data(
 
     let mut data = initial_data;
     let mut listener = Some(listener);
+    let mut sign_in = state.browser_sign_ins.begin();
 
     loop {
         let connect_response = provider.connect(options.clone(), data).await?;
@@ -93,7 +94,15 @@ pub(super) async fn run_with_data(
                 step,
                 data: step_data,
             } => {
-                data = run_connect_step(step, step_data, &mut listener, &redirect_uri).await?;
+                data = tokio::select! {
+                    data = run_connect_step(step, step_data, &mut listener, &redirect_uri) => data?,
+                    () = oauth::ended(&mut sign_in) => {
+                        return Err(RpcError::new(
+                            RpcErrorKind::Authentication,
+                            "Browser sign-in was cancelled",
+                        ));
+                    }
+                };
             }
         }
     }

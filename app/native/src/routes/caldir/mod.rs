@@ -197,6 +197,12 @@ impl CaldirApiImpl {
         connect_provider::handler(&self.state, app, provider_name).await
     }
 
+    /// Stops waiting on a browser sign-in; its `connect_provider` call fails.
+    pub async fn cancel_provider_connect(self) -> RpcResult<()> {
+        self.state.browser_sign_ins.cancel();
+        Ok(())
+    }
+
     pub async fn connect_provider_with_credentials(
         self,
         app: AppHandle,

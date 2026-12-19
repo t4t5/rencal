@@ -1,7 +1,12 @@
-import { signal, View } from "nsh"
+import { cleanup, signal, View } from "nsh"
 
 import { ErrorText } from "@/components/settings/SettingsContent"
-import { connectWithCredentials, isConnecting } from "@/components/settings/accounts/providers"
+import {
+  abandonConnection,
+  connectWithCredentials,
+  isConnecting,
+  wasAbandoned,
+} from "@/components/settings/accounts/providers"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -21,6 +26,7 @@ export function isSupportedCalendarUrl(value: string) {
 export function AddSubscriptionModal(props: { onClose: () => void }) {
   const url = signal("")
   const error = signal<string | null>(null)
+  cleanup(abandonConnection)
 
   async function submit() {
     error.set(null)
@@ -37,7 +43,7 @@ export function AddSubscriptionModal(props: { onClose: () => void }) {
       await connectWithCredentials(WEBCAL_PROVIDER, [{ id: "url", value: trimmed }])
       props.onClose()
     } catch (e) {
-      error.set(getErrorMessage(e, "Failed to add subscription"))
+      if (!wasAbandoned(e)) error.set(getErrorMessage(e, "Failed to add subscription"))
     }
   }
 

@@ -28,6 +28,11 @@ export function connectProvider(providerName: string): Promise<Calendar[]> {
   return rpc.caldir.connect_provider(providerName)
 }
 
+/** Stops waiting on a browser sign-in; the pending `connectProvider` rejects. */
+export async function cancelProviderConnect(): Promise<void> {
+  await rpc.caldir.cancel_provider_connect()
+}
+
 /**
  * Submits a credentials form. The provider either finishes connecting or asks
  * for another form (e.g. a 2FA code), which is submitted the same way.
@@ -57,6 +62,7 @@ export const providers = {
   getConnectInfo: getProviderConnectInfo,
   connect: connectProvider,
   connectWithCredentials: connectProviderWithCredentials,
+  cancelConnect: cancelProviderConnect,
   checkConnection: checkProviderConnection,
   removeAccount: removeProviderAccount,
 } as const

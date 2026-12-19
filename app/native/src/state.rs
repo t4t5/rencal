@@ -20,6 +20,7 @@ use tokio::sync::watch;
 use crate::control::PendingCommands;
 use crate::deep_links::DeepLinkInbox;
 use crate::event_cache::EventCache;
+use crate::oauth::BrowserSignIns;
 use crate::plugins;
 use crate::signal::Signal;
 
@@ -137,6 +138,7 @@ pub struct AppState {
     providers_changed: Signal,
     pub deep_links: DeepLinkInbox,
     pub commands: PendingCommands,
+    pub browser_sign_ins: BrowserSignIns,
 }
 
 impl AppState {
@@ -167,6 +169,7 @@ impl AppState {
             providers_changed: Signal::new(),
             deep_links: DeepLinkInbox::default(),
             commands: PendingCommands::default(),
+            browser_sign_ins: BrowserSignIns::default(),
         })
     }
 

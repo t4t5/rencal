@@ -188,6 +188,9 @@ impl Router {
                         .await,
                 )
             }
+            "caldir.cancel_provider_connect" => {
+                fallible(self.caldir.clone().cancel_provider_connect().await)
+            }
             "caldir.connect_provider_with_credentials" => {
                 let provider_name: String = arg(&args, 0)?;
                 let credentials: Vec<CredentialFieldInput> = arg(&args, 1)?;

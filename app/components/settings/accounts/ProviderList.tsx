@@ -21,6 +21,7 @@ import {
   type ModalStep,
   providers,
   providersError,
+  wasAbandoned,
 } from "./providers"
 
 export function ProviderList(props: { onClose: () => void; onSetStep: (step: ModalStep) => void }) {
@@ -38,7 +39,7 @@ export function ProviderList(props: { onClose: () => void; onSetStep: (step: Mod
     try {
       await beginProviderConnection(slug, props)
     } catch (e) {
-      error.set(getErrorMessage(e, "Failed to connect account"))
+      if (!wasAbandoned(e)) error.set(getErrorMessage(e, "Failed to connect account"))
     }
   }
 

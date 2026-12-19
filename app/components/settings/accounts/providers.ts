@@ -23,6 +23,11 @@ export const isConnecting = () => connecting()
 
 let latest = 0
 let listening = false
+let attempt = 0
+
+/** A connection whose modal closed, or that a newer one replaced: its result goes nowhere. */
+class Abandoned extends Error {}
+export const wasAbandoned = (error: unknown) => error instanceof Abandoned
 
 /** Rescans, so a binary installed on `PATH` shows up when a provider list opens. */
 export async function loadProviders() {
@@ -43,15 +48,27 @@ export async function loadProviders() {
 }
 
 async function whileConnecting<T>(work: () => Promise<T>): Promise<T> {
+  const mine = ++attempt
   connecting.set(true)
   try {
-    return await work()
+    const result = await work()
+    if (mine !== attempt) throw new Abandoned()
+    return result
   } catch (error) {
+    if (mine !== attempt) throw new Abandoned()
     logger.error("Failed to connect provider:", error)
     throw error
   } finally {
-    connecting.set(false)
+    if (mine === attempt) connecting.set(false)
   }
+}
+
+/** For a closing modal. A browser sign-in that failed never calls back, so stop waiting on it. */
+export function abandonConnection() {
+  attempt++
+  if (!connecting()) return
+  connecting.set(false)
+  api.providers.cancelConnect().catch((error) => logger.error("Failed to cancel sign-in:", error))
 }
 
 export const connectProvider = (name: string) =>
@@ -82,7 +99,7 @@ export async function beginProviderConnection(
   provider: string,
   { onClose, onSetStep }: { onClose: () => void; onSetStep: (step: ModalStep) => void },
 ) {
-  const info = await api.providers.getConnectInfo(provider)
+  const info = await whileConnecting(() => api.providers.getConnectInfo(provider))
 
   if (info.step === "oauth_redirect" || info.step === "hosted_oauth") {
     await connectProvider(provider)

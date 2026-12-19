@@ -591,6 +591,7 @@ export type Router = {
     uninstall_skill: (skill: Skill) => Promise<SkillsStatus>
   }
   caldir: {
+    cancel_provider_connect: () => Promise<null>
     check_provider_connection: (providerName: string, account: string) => Promise<null>
     connect_provider: (providerName: string) => Promise<Calendar[]>
     connect_provider_with_credentials: (

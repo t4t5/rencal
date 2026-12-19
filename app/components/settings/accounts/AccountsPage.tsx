@@ -28,7 +28,13 @@ import { typography } from "@/themes"
 
 import { AddAccountModal } from "./AddAccountModal"
 import { ProviderIcon } from "./ProviderIcon"
-import { beginProviderConnection, loadProviders, type ModalStep, providers } from "./providers"
+import {
+  beginProviderConnection,
+  loadProviders,
+  type ModalStep,
+  providers,
+  wasAbandoned,
+} from "./providers"
 
 type AccountRow = {
   key: string
@@ -71,6 +77,7 @@ export function AccountsPage() {
       onClose: () => reconnectStep.set(null),
       onSetStep: reconnectStep.set,
     }).catch((error: unknown) => {
+      if (wasAbandoned(error)) return
       reconnectError.set(getErrorMessage(error, "Failed to reconnect account"))
       console.error("Failed to start provider reconnection", error)
     })

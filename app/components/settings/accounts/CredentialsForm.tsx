@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 import { typography } from "@/themes"
 
-import { connectWithCredentials, isConnecting, type ModalStep } from "./providers"
+import { connectWithCredentials, isConnecting, type ModalStep, wasAbandoned } from "./providers"
 
 export function CredentialsForm(props: {
   step: Extract<ModalStep, { kind: "credentials" }>
@@ -34,7 +34,7 @@ export function CredentialsForm(props: {
       if (nextFields) props.onNextStep(nextFields)
       else props.onClose()
     } catch (e) {
-      error.set(getErrorMessage(e, "Failed to connect account"))
+      if (!wasAbandoned(e)) error.set(getErrorMessage(e, "Failed to connect account"))
     }
   }
 

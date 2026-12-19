@@ -1,4 +1,4 @@
-import { signal, View } from "nsh"
+import { cleanup, signal, View } from "nsh"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -8,7 +8,7 @@ import { findProvider, getProviderDisplayName } from "@/lib/providers"
 import { CredentialsForm } from "./CredentialsForm"
 import { LocalCalendarForm } from "./LocalCalendarForm"
 import { ProviderList } from "./ProviderList"
-import { loadProviders, type ModalStep, providers } from "./providers"
+import { abandonConnection, loadProviders, type ModalStep, providers } from "./providers"
 
 export function AddAccountModal(props: {
   onClose: () => void
@@ -20,6 +20,7 @@ export function AddAccountModal(props: {
     getProviderDisplayName(slug, findProvider(providers(), slug))
 
   void loadProviders()
+  cleanup(abandonConnection)
 
   const setup = () => {
     const current = step()
