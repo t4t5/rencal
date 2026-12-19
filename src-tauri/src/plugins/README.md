@@ -111,7 +111,7 @@ A local checkout loads its built files from disk, so a personal view needs no re
 ```json
 {
   "scripts": { "build": "rencal-sdk build", "dev": "rencal-sdk dev" },
-  "devDependencies": { "@rencomputer/rencal-sdk": "^0.1.0", "@types/react": "^19.2.0" }
+  "devDependencies": { "@rencomputer/rencal-sdk": "0.4.0", "@types/react": "^19.2.0" }
 }
 ```
 
@@ -122,7 +122,7 @@ A local checkout loads its built files from disk, so a personal view needs no re
 
 `rencal-sdk build` type-checks the plugin and builds each view in `rencal-plugin.toml` from `src/<view-id>.tsx` (or `src/index.tsx` when there is one view) to the `script` and `css` paths it declares, leaving the shared modules out. When a view declares `css`, Tailwind utilities for its classes are generated against renCal's tokens; plain CSS files the view imports are added to the same stylesheet. `rencal-sdk dev` rebuilds on every change. A `vite.config.ts` in the plugin is merged in, for extra Vite plugins.
 
-The package lives in `packages/sdk` in this repository; `just sdk` regenerates its types and tokens from `src/sdk`, and `just publish-sdk` publishes it. See [rencal-view-board](https://github.com/t4t5/rencal-view-board) for a complete plugin.
+Pin the React SDK to 0.4.0 for Tauri. SDK 0.5.0 builds NSH views. See [rencal-view-board](https://github.com/t4t5/rencal-view-board) for a complete plugin.
 
 ## Declaring plugins
 

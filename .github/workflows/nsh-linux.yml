@@ -8,6 +8,10 @@ on:
       - .github/workflows/nsh-linux.yml
       - app/linux/**
       - app/nsh.json
+      - app/sdk/**
+      - packages/sdk/**
+      - scripts/build-sdk.mjs
+      - scripts/test-sdk.sh
       - scripts/check-bundled-providers.sh
 
 permissions:
@@ -29,6 +33,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
 
       - name: Install build dependencies
         run: |
@@ -39,6 +51,10 @@ jobs:
           echo "${{ matrix.sha256 }}  nsh.tar.gz" | sha256sum -c -
           tar -xzf nsh.tar.gz
           echo "$RUNNER_TEMP/nsh/bin" >> "$GITHUB_PATH"
+
+      - name: Test the packed view SDK
+        if: matrix.arch == 'x86_64'
+        run: bash scripts/test-sdk.sh
 
       - name: Package and verify Linux builds
         run: app/linux/package.sh

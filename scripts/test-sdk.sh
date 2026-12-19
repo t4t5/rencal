@@ -2,7 +2,7 @@
 # Use the public example and the actual npm payload outside this workspace.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-sdk="$root/packages/sdk-nsh"
+sdk="$root/packages/sdk"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 (cd "$sdk" && pnpm pack --pack-destination "$work" >/dev/null)
@@ -15,6 +15,7 @@ example() {
 example toml >rencal-plugin.toml
 example tsx >App.tsx
 pnpm exec rencal-sdk init
+node -e 'require("node:assert/strict").equal(require("./nsh.json").nsh, require(process.argv[1]).nsh)' "$root/app/nsh.json"
 pnpm exec rencal-sdk check
 pnpm exec rencal-sdk build
 test -s dist/count.nsh.js

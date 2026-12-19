@@ -1,5 +1,4 @@
-// Modules renCal shares with plugin scripts. `just sdk` publishes this
-// list so plugin builds can mark them external; keep the file import-free.
+// Modules the React SDK 0.4.0 leaves out of plugin bundles for Tauri to provide.
 export const SHARED_MODULE_IDS = [
   "react",
   "react-dom",

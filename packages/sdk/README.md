@@ -1,167 +1,65 @@
-# renCal SDK
+# renCal view SDK
 
-Build view plugins for [renCal](https://rencal.org). A view is a React component that renCal shows alongside its built-in week, month and year views. This package has the plugin API, renCal's design tokens for Tailwind, and a build command that needs no configuration.
+Build a calendar view for renCal on Linux with NSH 0.10, Node 22.12 or later and pnpm. SDK 0.5.0 targets renCal 0.11.0 and later. Use SDK 0.4.0 for React views on Tauri.
 
-## Setup
+## First view
 
-```sh
-pnpm add -D @rencomputer/rencal-sdk @types/react @types/react-dom
-```
-
-Add the scripts to `package.json`:
-
-```json
-{
-  "scripts": {
-    "build": "rencal-sdk build",
-    "dev": "rencal-sdk dev"
-  }
-}
-```
-
-And extend the shared `tsconfig.json`:
-
-```json
-{ "extends": "@rencomputer/rencal-sdk/tsconfig.json" }
-```
-
-## Declare the view
-
-Views are declared in the plugin's `rencal-plugin.toml`:
+Create a directory and save this as `rencal-plugin.toml`. Replace `alice` with the lowercase GitHub owner.
 
 ```toml
-id = "alice.upcoming"
-name = "Upcoming"
-description = "The next seven days as a list."
-min_rencal_version = "0.9.3"
+id = "alice.count"
+name = "Event count"
+description = "Count events on the selected day."
+min_rencal_version = "0.11.0"
 
 [[contributes.views]]
-id = "upcoming"
-name = "Upcoming"
-script = "dist/upcoming.js"
-css = "dist/upcoming.css"
+id = "count"
+name = "Count"
+bundle = "dist/count.nsh.js"
 ```
 
-`css` is optional; leave it out if the view has no styles. See [Create a plugin](https://rencal.org/docs/plugins/create/) for the rest of the manifest.
+Generate `nsh.json` and `tsconfig.json` once. The CLI preserves existing configs. If you used the NSH 0.9 preview, change the `nsh` field in your plugin's `nsh.json` to `"~0.10"`.
 
-## Write the view
+```sh
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 init
+```
 
-Default-export the component from `src/index.tsx`, or from `src/<view-id>.tsx` when the plugin has several views:
+Create `App.tsx` in the same directory.
 
 ```tsx
-import {
-  type CalendarEvent,
-  useEventProps,
-  useEventsInRange,
-  useToday,
-} from "@rencomputer/rencal-sdk"
+import { activeDate, eventsInRange, mountView, typography } from "@rencomputer/rencal-sdk"
+import { Text, View } from "nsh"
 
-export default function UpcomingView() {
-  const today = useToday()
-  const events = useEventsInRange(today, today.add({ days: 7 }))
-
+function Count() {
+  const events = eventsInRange(activeDate, () => activeDate().add({ days: 1 }))
+  const count = () => events().filter((event) => !event.transient).length
   return (
-    <ul className="flex flex-col gap-1 p-4">
-      {events.map((event) => (
-        <EventItem key={event.key} event={event} />
-      ))}
-    </ul>
+    <View class="flex-1 items-center justify-center bg-background text-foreground">
+      <Text class={typography.display()}>{count()}</Text>
+    </View>
   )
 }
 
-function EventItem({ event }: { event: CalendarEvent }) {
-  return (
-    <li {...useEventProps(event)} className="rounded-md px-2 py-1">
-      {event.summary}
-    </li>
-  )
-}
+mountView(Count)
 ```
 
-Tailwind classes work out of the box and use renCal's theme, so views match whatever theme the user has installed. While the user types a new event in the header, renCal fades events and sets `data-dimmed` around the view; fade other parts with it too, like `in-data-dimmed:opacity-50`.
+```sh
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 check
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 build
+```
+
+The CLI stages the runtime under `.nsh/sdk` on every invocation. Ignore `.nsh/` and `dist/` in Git. You can also install the SDK with `pnpm add -D -E @rencomputer/rencal-sdk@0.5.0` and use `pnpm exec rencal-sdk` for these commands.
+
+Add the checkout's absolute path to the `plugins` array in `~/.config/rencal/plugins.toml`. Open **Count** in renCal's view switcher. After rebuilding, switch away and back. The plugin runs inside renCal and depends on its calendar context and time zone support.
 
 ## API
 
-| Export                                                                                                                          |                                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useEventsInRange(start, end)`                                                                                                  | Events in visible calendars from `start` up to, not including, `end`, plus the event being created and a dragged event's preview, marked by `event.transient`                   |
-| `useEventProps(event, { drag })`                                                                                                | Props that make an element behave like a renCal event: calendar color, selection, RSVP and drag state, click to open, the right-click menu, and with `drag`, drag to reschedule |
-| `useEventState(event)`                                                                                                          | Whether an event is selected, showing its menu or being dragged                                                                                                                 |
-| `dayProps(date, zone)`                                                                                                          | Marks an element as a day: dragged events drop there, and dragging, double-clicking or right-clicking it creates an event                                                       |
-| `useDayGrid()`                                                                                                                  | The range being drawn to create an event, and whether anything is being dragged                                                                                                 |
-| `selectionProps()`                                                                                                              | Marks an element that draws part of that range, so the new-event popover opens beside it                                                                                        |
-| `useToday()`                                                                                                                    | Today's date, kept current across midnight and timezone changes                                                                                                                 |
-| `useViewerTzid()`                                                                                                               | The user's timezone, kept current when it changes                                                                                                                               |
-| `useNavigation()`                                                                                                               | The active date, and a function to go to another date                                                                                                                           |
-| `useOnNavigate(onNavigate)`                                                                                                     | Calls `onNavigate` after each deliberate navigation, even to the active date, to bring it into view                                                                             |
-| `useCalendars()`                                                                                                                | The user's calendars                                                                                                                                                            |
-| `useDisplaySettings()`                                                                                                          | The user's time format, first day of the week and whether to show week numbers                                                                                                  |
-| `useEventAppearance(event)`                                                                                                     | An event's colour and RSVP, for marks that aren't event elements                                                                                                                |
-| `Temporal`                                                                                                                      | The Temporal API renCal uses for dates and times                                                                                                                                |
-| `eventsByDay(events, start, end)`                                                                                               | Events grouped into one entry per day from `start` up to, not including, `end`, empty days included                                                                             |
-| `layoutAllDay(items, start, dayCount)`, `layoutTimed(items, date?)`, `isSpanning(event)`                                        | renCal's layouts: events covering whole days packed into lanes, and a day's overlapping timed events side by side                                                               |
-| `dateInViewerZone`, `toViewerZonedDateTime`, `isAllDay`, `isSameDay`, `startOfWeek`, `isoWeekNumber`, `epochDay`                | Date helpers                                                                                                                                                                    |
-| `formatTime`, `formatWallclockTime`, `formatShortDate`, `formatLongDate`, `formatWeekday`, `formatMonth`, `getRelativeDayLabel` | Formatting that follows renCal's                                                                                                                                                |
-| `Button`, `Tooltip`, `cn`, `ChevronLeftIcon`, `ChevronRightIcon`, `UntitledEventText`                                           | Components and utilities from renCal's UI                                                                                                                                       |
+The [SDK source](https://github.com/t4t5/rencal/tree/main/app/sdk) documents all exports. Components run once. Read accessors in JSX, callbacks or `computed`. Call `eventsInRange` once per view with an inclusive start and exclusive end. Use `event.key` for identity, `event.paint` for colors and `openEvent(event, ref)` to show the built-in popover. Use `openEventAt(event, pagePosition)` for a canvas. `goToDate(date)` updates renCal's selection.
 
-React, Temporal and this package are provided by renCal at runtime. Other dependencies are bundled into the view.
-
-## Build
-
-`pnpm build` type-checks the plugin and writes each view to the `script` and `css` paths in its manifest. `pnpm dev` rebuilds on every change.
-
-To try the plugin, add its directory to `~/.config/rencal/plugins.toml`. renCal reloads it on every rebuild:
-
-```toml
-plugins = ["~/dev/rencal-upcoming"]
-```
-
-A local plugin needs nothing else. Keep `dist/` out of git: it is build output.
+Switching views destroys the plugin engine. Use `saveSession(text)` for a small draft and read `initialSession()` once when mounting. The host keeps up to 65,536 characters per view in memory until the view is removed or renCal exits. Pass `null` to clear the draft.
 
 ## Publish
 
-renCal installs a view plugin from its latest GitHub release, downloading each `script` and `css` file from the release asset with the same file name. Add a workflow that builds the plugin and attaches `dist/*` to a release whenever you push a version tag, as `.github/workflows/release.yml`:
+For multiple views, put a `<view-id>.tsx` entry per bundle beside `nsh.json`. Each bundle needs a distinct `dist/*.js` path. The builder inlines imported SVG, PNG, JPEG, WebP and GIF images. Each script must fit in 2 MiB. Attach the built files by basename to a stable GitHub release with a version tag. The manifest comes from that tag's commit.
 
-```yaml
-name: Release
-
-on:
-  push:
-    tags:
-      - "v*"
-
-jobs:
-  release:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Build
-        run: |
-          npm ci
-          npm run build
-
-      - name: Attest build provenance
-        uses: actions/attest@v4
-        with:
-          subject-path: dist/*
-
-      - name: Create release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes dist/*
-```
-
-Then push a tag such as `v0.1.0` to publish a release. The tag is the version renCal shows. See [rencal-view-board](https://github.com/t4t5/rencal-view-board) for a plugin set up with pnpm, and [Publish a plugin](https://rencal.org/docs/plugins/publish/) to list yours in the plugin directory.
-
-## Source
-
-The SDK is developed in the [renCal repository](https://github.com/t4t5/rencal/tree/main/packages/sdk).
+To support Tauri too, keep the React project's SDK 0.4.0, `script`, optional `css`, view ID and compatible minimum version. Add `bundle = "dist/count.nsh.js"` to the same view. Run the NSH commands in a new `nsh/` directory under the React project. The CLI finds the parent manifest and writes to its `dist/`. Build React first and NSH second, then attach all three files. Tauri loads the script and NSH loads the bundle.

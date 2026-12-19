@@ -42,38 +42,24 @@ deploy-web:
 gen-types:
     cargo run --example gen_types
 
-# Assemble the standalone NSH view SDK from the app's TypeScript sources
-nsh-sdk:
-    node scripts/build-nsh-sdk.mjs
-
-# Check a standalone plugin against the packed NSH SDK
-test-nsh-sdk:
-    bash scripts/test-nsh-sdk.sh
-
-# Generate the @rencomputer/rencal-sdk package (types and Tailwind tokens for view plugins)
+# Assemble the view SDK from the app's TypeScript sources
 sdk:
     node scripts/build-sdk.mjs
 
-# Publish the React SDK (0.x) for Tauri
-publish-sdk: sdk (_publish-sdk "sdk")
+# Check a standalone plugin against the packed SDK
+test-sdk:
+    bash scripts/test-sdk.sh
 
-# Publish the NSH SDK (1.x) after testing the packed runtime
-publish-nsh-sdk: test-nsh-sdk (_publish-sdk "sdk-nsh")
-
-_publish-sdk package:
+# Publish the SDK after testing the packed runtime
+publish-sdk: test-sdk
     #!/usr/bin/env bash
     set -euo pipefail
-    dir="packages/{{package}}"
-    paths=("$dir")
-    if [[ "$dir" == packages/sdk-nsh ]]; then
-      paths+=(app scripts/build-nsh-sdk.mjs)
-    fi
-    if [[ -n "$(git status --porcelain -- "${paths[@]}")" ]]; then
+    if [[ -n "$(git status --porcelain -- packages/sdk app scripts/build-sdk.mjs)" ]]; then
       echo "Commit changes to the SDK or its source before publishing." >&2
       exit 1
     fi
     # Views built with this SDK need the renCal release in engines.rencal; publish only once it's out.
-    cd "$dir"
+    cd packages/sdk
     min=$(node -p 'require("./package.json").engines.rencal.replace(/^>=/, "")')
     if ! git rev-parse -q --verify "refs/tags/v$min" >/dev/null; then
       echo "This SDK needs renCal $min, which isn't released yet (no tag v$min); release it first." >&2
@@ -105,7 +91,7 @@ typecheck:
     pnpm lint
     pnpm find:unused-exports
 
-# Run frontend and Rust tests, and verify the generated IPC contracts and SDK are current
+# Run frontend and Rust tests, and verify the generated IPC contracts are current
 test:
     pnpm test
     cargo test --workspace --manifest-path src-tauri/Cargo.toml

@@ -607,21 +607,20 @@ mod tests {
     #[test]
     fn views_guide_pins_the_bundled_sdk() {
         let package: serde_json::Value =
-            serde_json::from_str(include_str!("../../../packages/sdk-nsh/package.json")).unwrap();
+            serde_json::from_str(include_str!("../../../packages/sdk/package.json")).unwrap();
         let sdk = package["version"].as_str().unwrap();
         let minimum = package["engines"]["rencal"]
             .as_str()
             .and_then(|range| range.strip_prefix(">="))
-            .expect("packages/sdk-nsh/package.json sets engines.rencal to \">=<version>\"");
+            .expect("packages/sdk/package.json sets engines.rencal to \">=<version>\"");
 
         let views = FILES
             .iter()
             .find_map(|(name, contents)| (*name == "references/views.md").then_some(*contents))
             .unwrap();
-        assert!(views.contains(&format!("@rencomputer/rencal-sdk@{sdk}")));
-
-        let readme = include_str!("../../../packages/sdk-nsh/README.md");
+        let readme = include_str!("../../../packages/sdk/README.md");
         for (name, guide) in [("views.md", views), ("SDK README", readme)] {
+            assert!(guide.contains(&format!("@rencomputer/rencal-sdk@{sdk}")));
             let versions: Vec<_> = guide
                 .split("min_rencal_version")
                 .skip(1)

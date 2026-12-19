@@ -1,6 +1,6 @@
 # Custom calendar views
 
-Use NSH 0.9 and the renCal SDK 1.0.0 for Linux. Plugin views need a Linux host. For a Tauri installation, keep its 0.x React SDK and follow the guide bundled with that version. Check the user's target before porting existing code.
+Use NSH 0.10 and the renCal SDK 0.5.0 for Linux. Plugin views need a Linux host. For a Tauri installation, keep its 0.4.0 React SDK and follow the guide bundled with that version. Check the user's target before porting existing code.
 
 ## Create a view
 
@@ -18,10 +18,10 @@ name = "Count"
 bundle = "dist/count.nsh.js"
 ```
 
-Use Node 22.12 or newer and the NSH 0.9 CLI on PATH. Generate the NSH and TypeScript configs once, then keep them in Git. Ignore `.nsh/` and `dist/`.
+Use Node 22.12 or newer and the NSH 0.10 CLI on PATH. Generate the NSH and TypeScript configs once, then keep them in Git. The CLI preserves existing configs, so update the `nsh` field in an older plugin's `nsh.json` to `"~0.10"`. Ignore `.nsh/` and `dist/`.
 
 ```sh
-pnpm dlx @rencomputer/rencal-sdk@1.0.0 init
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 init
 ```
 
 Make `App.tsx` beside `nsh.json`. For multiple bundles use a separate `<view-id>.tsx` per view.
@@ -57,8 +57,8 @@ Read [this version's SDK](https://github.com/t4t5/rencal/tree/main/app/sdk) for 
 ## Check, build and share
 
 ```sh
-pnpm dlx @rencomputer/rencal-sdk@1.0.0 check
-pnpm dlx @rencomputer/rencal-sdk@1.0.0 build
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 check
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 build
 ```
 
 Test the built bundle in renCal with a local plugin path. After rebuilding, switch views and back. The host runs the bundle in its own engine. A standalone NSH window has no calendar context. Check day changes, empty ranges, light and dark themes, event popovers and resizing.

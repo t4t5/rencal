@@ -610,33 +610,12 @@ mod tests {
     }
 
     #[test]
-    fn views_guide_pins_the_bundled_sdk() {
-        let package: serde_json::Value =
-            serde_json::from_str(include_str!("../../packages/sdk/package.json")).unwrap();
-        let sdk = package["version"].as_str().unwrap();
-        let minimum = package["engines"]["rencal"]
-            .as_str()
-            .and_then(|range| range.strip_prefix(">="))
-            .expect("packages/sdk/package.json sets engines.rencal to \">=<version>\"");
-
+    fn views_guide_pins_the_react_sdk() {
         let views = FILES
             .iter()
             .find_map(|(name, contents)| (*name == "references/views.md").then_some(*contents))
             .unwrap();
-        assert!(views.contains(&format!("@rencomputer/rencal-sdk@{sdk}")));
-
-        let readme = include_str!("../../packages/sdk/README.md");
-        for (name, guide) in [("views.md", views), ("SDK README", readme)] {
-            let versions: Vec<_> = guide
-                .split("min_rencal_version")
-                .skip(1)
-                .filter_map(|rest| rest.split('"').nth(1))
-                .collect();
-            assert!(!versions.is_empty(), "{name} names no min_rencal_version");
-            assert!(
-                versions.iter().all(|version| *version == minimum),
-                "{name} should require renCal {minimum}, the first release with this SDK: {versions:?}"
-            );
-        }
+        assert!(views.contains("@rencomputer/rencal-sdk@0.4.0"));
+        assert!(views.contains(r#"min_rencal_version = "0.9.3""#));
     }
 }

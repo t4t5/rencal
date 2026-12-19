@@ -78,7 +78,7 @@ The catalog only lists a provider when its release has at least one matching ass
 
 ## Views
 
-See the [NSH view SDK](../../../../packages/sdk-nsh/README.md) for a complete example. `just nsh-sdk` assembles the runtime from `app/sdk/index.tsx` and its imports. `pnpm pack` in `packages/sdk-nsh` runs that step too. `just test-nsh-sdk` checks the tarball in a temporary project. After the first compatible app release, `just publish-nsh-sdk` tests and publishes it. The older `just publish-sdk` targets the React SDK.
+See the [NSH view SDK](../../../../packages/sdk/README.md) for a complete example. `just sdk` assembles the runtime from `app/sdk/index.tsx` and its imports. `pnpm pack` in `packages/sdk` runs that step too. `just test-sdk` checks the tarball in a temporary project. After the first compatible app release, `just publish-sdk` tests and publishes it. Use SDK 0.4.0 for React views on Tauri.
 
 A view needs a `bundle` for the Linux NSH host. During migration one view can also declare a Tauri `script` and optional `css`. The same `<plugin-id>/<view-id>` continues to work in the view switcher, key bindings and saved settings.
 

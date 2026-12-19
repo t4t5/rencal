@@ -7,7 +7,7 @@ View plugins add a calendar layout to the view switcher. The NSH app runs them o
 
 ## Build a view
 
-Use Node 22.12 or later, pnpm and the NSH 0.9 CLI. Start a plugin directory with a `rencal-plugin.toml` file. Replace `alice` with your GitHub username in lowercase.
+Use Node 22.12 or later, pnpm and the NSH 0.10 CLI. Start a plugin directory with a `rencal-plugin.toml` file. Replace `alice` with your GitHub username in lowercase.
 
 ```toml
 id = "alice.count"
@@ -24,7 +24,7 @@ bundle = "dist/count.nsh.js"
 Run the SDK in that directory to generate `nsh.json` and `tsconfig.json`.
 
 ```sh
-pnpm dlx @rencomputer/rencal-sdk@1.0.0 init
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 init
 ```
 
 Add an `App.tsx` beside the manifest.
@@ -49,8 +49,8 @@ mountView(Count)
 The view follows the selected date. Its range starts on that date and ends just before the next one. The count includes events from visible calendars and excludes drafts and drag previews.
 
 ```sh
-pnpm dlx @rencomputer/rencal-sdk@1.0.0 check
-pnpm dlx @rencomputer/rencal-sdk@1.0.0 build
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 check
+pnpm dlx @rencomputer/rencal-sdk@0.5.0 build
 ```
 
 [Load the checkout locally](/docs/plugins/create/#test-it-locally) and choose **Count** from the view switcher. After rebuilding, switch away and back to reload it. The [SDK](https://www.npmjs.com/package/@rencomputer/rencal-sdk) also provides time zone helpers, navigation, event popovers and themed controls.
@@ -61,7 +61,7 @@ Attach `count.nsh.js` from `dist/` to a [GitHub release](/docs/plugins/publish/)
 
 ## Support Tauri during the transition
 
-Keep the existing plugin and view IDs, compatible minimum version and React SDK 0.x. Add the NSH bundle to the same view.
+Keep the existing plugin and view IDs, compatible minimum version and React SDK 0.4.0. Add the NSH bundle to the same view.
 
 ```toml
 [[contributes.views]]
