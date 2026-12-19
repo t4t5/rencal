@@ -4,8 +4,7 @@
  * backend after a write; config.toml-backed values are not, so their callers
  * emit `rencal-config-changed` themselves (see SettingsContext).
  */
-import { rpc } from "@/rpc"
-import type { CaldirSettings } from "@/rpc/bindings"
+import { Caldir, Config, type CaldirSettings } from "rencal/native"
 
 import { normalizeCalendarGroups, type CalendarGroups } from "@/lib/calendar-groups"
 import { type FirstDayOfWeek, normalizeExtraTimeZones, type TimeFormat } from "@/lib/event-time"
@@ -13,73 +12,73 @@ import { type FirstDayOfWeek, normalizeExtraTimeZones, type TimeFormat } from "@
 export type { CaldirSettings }
 
 export function getCaldirSettings(): Promise<CaldirSettings> {
-  return rpc.caldir.get_caldir_settings()
+  return Caldir.getCaldirSettings()
 }
 
-export async function setTimeFormat(timeFormat: TimeFormat): Promise<void> {
-  await rpc.caldir.set_time_format(timeFormat)
+export function setTimeFormat(timeFormat: TimeFormat): Promise<void> {
+  return Caldir.setTimeFormat(timeFormat)
 }
 
-export async function setDefaultReminders(minutes: number[]): Promise<void> {
-  await rpc.caldir.set_default_reminders(minutes)
+export function setDefaultReminders(minutes: number[]): Promise<void> {
+  return Caldir.setDefaultReminders(minutes)
 }
 
-export async function setDefaultCalendar(slug: string | null): Promise<void> {
-  await rpc.caldir.set_default_calendar(slug)
+export function setDefaultCalendar(slug: string | null): Promise<void> {
+  return Caldir.setDefaultCalendar(slug)
 }
 
-export async function setCalendarDir(path: string): Promise<void> {
-  await rpc.caldir.set_calendar_dir(path)
+export function setCalendarDir(path: string): Promise<void> {
+  return Caldir.setCalendarDir(path)
 }
 
 export function getNotificationsEnabled(): Promise<boolean> {
-  return rpc.config.get_notifications_enabled()
+  return Config.getNotificationsEnabled()
 }
 
-export async function setNotificationsEnabled(enabled: boolean): Promise<void> {
-  await rpc.config.set_notifications_enabled(enabled)
+export function setNotificationsEnabled(enabled: boolean): Promise<void> {
+  return Config.setNotificationsEnabled(enabled)
 }
 
 export function getAutoSyncEnabled(): Promise<boolean> {
-  return rpc.config.get_auto_sync_enabled()
+  return Config.getAutoSyncEnabled()
 }
 
-export async function setAutoSyncEnabled(enabled: boolean): Promise<void> {
-  await rpc.config.set_auto_sync_enabled(enabled)
+export function setAutoSyncEnabled(enabled: boolean): Promise<void> {
+  return Config.setAutoSyncEnabled(enabled)
 }
 
 export function getFirstDayOfWeek(): Promise<FirstDayOfWeek> {
-  return rpc.config.get_first_day_of_week()
+  return Config.getFirstDayOfWeek()
 }
 
-export async function setFirstDayOfWeek(day: FirstDayOfWeek): Promise<void> {
-  await rpc.config.set_first_day_of_week(day)
+export function setFirstDayOfWeek(day: FirstDayOfWeek): Promise<void> {
+  return Config.setFirstDayOfWeek(day)
 }
 
 export function getShowWeekNumbers(): Promise<boolean> {
-  return rpc.config.get_show_week_numbers()
+  return Config.getShowWeekNumbers()
 }
 
-export async function setShowWeekNumbers(show: boolean): Promise<void> {
-  await rpc.config.set_show_week_numbers(show)
+export function setShowWeekNumbers(show: boolean): Promise<void> {
+  return Config.setShowWeekNumbers(show)
 }
 
 /** config.toml's `extra_time_zones`, with unknown and surplus zones dropped. */
 export async function getExtraTimeZones(): Promise<string[]> {
-  return normalizeExtraTimeZones(await rpc.config.get_extra_time_zones())
+  return normalizeExtraTimeZones(await Config.getExtraTimeZones())
 }
 
-export async function setExtraTimeZones(zones: string[]): Promise<void> {
-  await rpc.config.set_extra_time_zones(normalizeExtraTimeZones(zones))
+export function setExtraTimeZones(zones: string[]): Promise<void> {
+  return Config.setExtraTimeZones(normalizeExtraTimeZones(zones))
 }
 
 /** Named calendar groups from config.toml's `[groups]` table, with malformed entries dropped. */
 export async function getCalendarGroups(): Promise<CalendarGroups> {
-  return normalizeCalendarGroups(await rpc.config.get_groups())
+  return normalizeCalendarGroups(await Config.getGroups())
 }
 
-export async function setCalendarGroups(groups: CalendarGroups): Promise<void> {
-  await rpc.config.set_groups(groups)
+export function setCalendarGroups(groups: CalendarGroups): Promise<void> {
+  return Config.setGroups(groups)
 }
 
 export const settings = {

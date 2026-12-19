@@ -18,7 +18,7 @@ export const setInvitesOpen = (open: boolean) => popoverOpen.set(open)
 
 export async function loadInvites(slugs: string[]) {
   try {
-    pendingInvites.set(await api.events.listInvites({ calendar_slugs: slugs }))
+    pendingInvites.set(await api.events.listInvites({ calendarSlugs: slugs }))
   } catch (error) {
     console.error(error)
   }

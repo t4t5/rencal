@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test"
-import { Backend } from "rencal/native"
+import { Caldir } from "rencal/native"
 
 const desktop = { width: 1400, height: 860, platform: "linux" } as const
 
@@ -22,9 +22,9 @@ test("runtime: a failed first load offers a retry that restores the agenda", asy
     ...desktop,
     modules: {
       "rencal/native": {
-        "Backend.call": (path: string, args: unknown[]) => {
-          if (fail && path === "caldir.list_events") throw new Error("Temporary read failure")
-          return Backend.call(path, args)
+        "Caldir.listEvents": (calendarSlugs: string[], start: string, end: string) => {
+          if (fail) throw new Error("Temporary read failure")
+          return Caldir.listEvents(calendarSlugs, start, end)
         },
       },
     },

@@ -6,14 +6,13 @@
 
 use std::path::Path;
 
+use nsh_core::element::JsObject;
 use rencal_config::RencalConfig;
-use serde::{Deserialize, Serialize};
-use specta::Type;
 use toml_edit::{Document, Item, Table, Value};
 
 pub const KEYS_FILE: &str = "keys.toml";
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, PartialEq, Eq, JsObject)]
 pub struct KeyBinding {
     pub keys: String,
     /// `None` unbinds the key.
@@ -22,15 +21,15 @@ pub struct KeyBinding {
 
 /// `error` describes a file that couldn't be read; its bindings are then
 /// empty, and the frontend keeps the last good ones.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, JsObject)]
 pub struct KeysSnapshot {
     pub bindings: Vec<KeyBinding>,
     pub error: Option<String>,
 }
 
 /// A change to one key's entry.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, Type)]
-#[serde(tag = "kind", rename_all = "kebab-case")]
+#[derive(Clone, Debug, PartialEq, Eq, JsObject)]
+#[prop(tag = "kind")]
 pub enum KeyEdit {
     /// `keys = "action"`
     Bind { keys: String, action: String },

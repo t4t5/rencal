@@ -14,9 +14,14 @@ export {
   type CommandOutcome,
   type CommandRequest,
 } from "@/lib/api/commands"
-export { emitAppEvent } from "@/lib/api/notifications"
+export { emitAppEvent, listenFocusWindow } from "@/lib/api/notifications"
 export {
+  checkOnline,
+  isAnnotateEnabled,
   needsNativeDecorations,
+  openLaunchArgs,
+  pickPath,
+  saveScreenshot,
   takePendingEventLinks,
   takePendingIcsFile,
 } from "@/lib/api/platform"

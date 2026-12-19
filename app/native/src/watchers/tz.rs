@@ -48,7 +48,7 @@ pub async fn run_watcher(app: AppHandle) {
         if last_tz.as_deref() != Some(tz.as_str()) {
             log::info!("System timezone changed to {tz}");
             last_tz = Some(tz.clone());
-            let _ = AppEvent::SystemTzChanged(tz).emit(&app);
+            AppEvent::SystemTzChanged { payload: tz }.emit(&app);
         }
     }
 }

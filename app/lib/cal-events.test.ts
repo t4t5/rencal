@@ -1,4 +1,4 @@
-import type { CalendarEvent as RpcCalendarEvent, RpcRecurrence } from "@/rpc/bindings"
+import type { CalendarEvent as RpcCalendarEvent, RpcRecurrence } from "rencal/native"
 
 import { describe, expect, it } from "@/lib/testing/vitest"
 
@@ -13,7 +13,7 @@ import {
 function event(id: string, summary: string, calendarSlug = "calendar") {
   const rpcEvent: RpcCalendarEvent = {
     id,
-    recurring_event_id: null,
+    recurringEventId: null,
     summary,
     description: null,
     location: null,
@@ -23,12 +23,12 @@ function event(id: string, summary: string, calendarSlug = "calendar") {
     status: "confirmed",
     availability: "busy",
     recurrence: null,
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: [],
     organizer: null,
     attendees: [],
     conference: null,
-    calendar_slug: calendarSlug,
+    calendarSlug: calendarSlug,
     color: null,
     updated: null,
   }
@@ -43,7 +43,7 @@ describe("recurrence RPC conversion", () => {
       rdates: [
         { kind: "date", date: "2026-09-22" },
         {
-          kind: "datetime_zoned",
+          kind: "datetimeZoned",
           wallclock: "2026-09-29T09:30:00",
           tzid: "Europe/London",
         },

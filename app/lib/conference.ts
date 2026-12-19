@@ -1,9 +1,8 @@
 import type {
+  Calendar,
   ConferenceProvider as RpcConferenceProvider,
   EventConference as RpcEventConference,
-} from "@/rpc/bindings"
-
-import type { Calendar } from "@/lib/api/calendars"
+} from "rencal/native"
 
 import type { EventDateInfo } from "./event-time"
 

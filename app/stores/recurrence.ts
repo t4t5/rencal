@@ -48,7 +48,7 @@ async function choose(apply: (edit: PendingEdit) => Promise<void>) {
 
 /** The repeat field of an occurrence edits its copy of the series rule. */
 export const isRuleChanged = ({ current, original }: PendingEdit) =>
-  JSON.stringify(current.master_recurrence) !== JSON.stringify(original.master_recurrence)
+  JSON.stringify(current.masterRecurrence) !== JSON.stringify(original.masterRecurrence)
 
 const save = (current: CalendarEvent, original: CalendarEvent) =>
   updateAndSyncEvent(current, original, setCalendarEvents, requestSync)
@@ -59,7 +59,7 @@ export function requestSave(current: CalendarEvent, original: CalendarEvent) {
   const key = eventKey(original)
   if (!untracked(calendarEvents).some((event) => eventKey(event) === key)) return
 
-  if (current.recurring_event_id !== null) {
+  if (current.recurringEventId !== null) {
     pending.set({ current, original })
     return
   }
@@ -82,23 +82,23 @@ export const applyToFuture = () => choose(splitAtOccurrence)
 export const applyToAll = () => choose(updateSeries)
 
 async function splitAtOccurrence({ current }: PendingEdit) {
-  const masterUid = current.recurring_event_id
+  const masterUid = current.recurringEventId
   if (!masterUid) return
 
   try {
     // A null rule is fine here: the split-off part becomes a single event.
     const newMaster = await splitRecurringSeriesAt({
-      calendar_slug: current.calendar_slug,
-      master_uid: masterUid,
-      split_start: current.start,
-      split_end: current.end,
-      new_recurrence: current.master_recurrence,
+      calendarSlug: current.calendarSlug,
+      masterUid: masterUid,
+      splitStart: current.start,
+      splitEnd: current.end,
+      newRecurrence: current.masterRecurrence,
     })
 
     // The split happens at this occurrence; if its day isn't in the new rule,
     // the new series starts on the rule's first day after it.
-    const shift = current.master_recurrence
-      ? daysToFirstOccurrence(newMaster.start, current.master_recurrence.rrule)
+    const shift = current.masterRecurrence
+      ? daysToFirstOccurrence(newMaster.start, current.masterRecurrence.rrule)
       : 0
 
     const updatedMaster: CalendarEvent = {
@@ -121,12 +121,12 @@ async function splitAtOccurrence({ current }: PendingEdit) {
 
 async function updateSeries(edit: PendingEdit) {
   const { current, original } = edit
-  const masterUid = current.recurring_event_id
+  const masterUid = current.recurringEventId
   if (!masterUid) return
 
   try {
     const master = await getStoredEvent({
-      calendar_slug: original.calendar_slug,
+      calendarSlug: original.calendarSlug,
       id: masterUid,
     })
     if (!master) return
@@ -139,8 +139,8 @@ async function updateSeries(edit: PendingEdit) {
     // start moves onto the new rule's first day if needed.
     let recurrence = master.recurrence
     if (isRuleChanged(edit)) {
-      recurrence = current.master_recurrence && {
-        ...current.master_recurrence,
+      recurrence = current.masterRecurrence && {
+        ...current.masterRecurrence,
         exdates: master.recurrence?.exdates ?? [],
         rdates: master.recurrence?.rdates ?? [],
       }
@@ -164,13 +164,13 @@ async function updateSeries(edit: PendingEdit) {
       reminders: current.reminders,
       conference: current.conference,
       color: current.color,
-      calendar_slug: current.calendar_slug,
+      calendarSlug: current.calendarSlug,
     }
 
     await save(updatedMaster, master)
 
     // A series moved between calendars leaves its occurrences stale.
-    if (updatedMaster.calendar_slug !== master.calendar_slug) await reloadEvents()
+    if (updatedMaster.calendarSlug !== master.calendarSlug) await reloadEvents()
   } catch (error) {
     reportError(error)
   }

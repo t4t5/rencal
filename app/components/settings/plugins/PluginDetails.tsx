@@ -60,10 +60,10 @@ export function PluginDetails(props: { plugin: PluginListItem; state: PluginActi
   const installed = () => props.plugin.installed
   const action = () => props.state.action()
   // Local checkouts shadow their repo, so installing from it would replace them.
-  const repository = () => (installed()?.local_dir ? null : props.plugin.repo)
+  const repository = () => (installed()?.localDir ? null : props.plugin.repo)
   const version = () => installed()?.version ?? props.plugin.version
-  const repairable = () => !installed()?.update_version && installed()?.error
-  const canUpdate = () => repository() && (installed()?.update_version || repairable())
+  const repairable = () => !installed()?.updateVersion && installed()?.error
+  const canUpdate = () => repository() && (installed()?.updateVersion || repairable())
   const notice = () => viewNotice(props.plugin, pluginViews(), supportsPluginViews)
 
   return (
@@ -76,8 +76,8 @@ export function PluginDetails(props: { plugin: PluginListItem; state: PluginActi
               label={
                 action() === "update"
                   ? "Updating…"
-                  : installed()?.update_version
-                    ? `Update to ${installed()?.update_version}`
+                  : installed()?.updateVersion
+                    ? `Update to ${installed()?.updateVersion}`
                     : "Reinstall"
               }
               onPress={() =>
@@ -127,7 +127,7 @@ export function PluginDetails(props: { plugin: PluginListItem; state: PluginActi
         <ErrorText message={installed()?.error} />
         <ErrorText message={props.state.error()} />
       </View>
-      <If when={props.plugin.preview_url}>
+      <If when={props.plugin.previewUrl}>
         {(url) => <PluginPreview url={url()} name={props.plugin.name} />}
       </If>
       <View class="gap-3 border-t border-border pt-6">
@@ -137,7 +137,7 @@ export function PluginDetails(props: { plugin: PluginListItem; state: PluginActi
           <If when={props.plugin.repo}>
             {(repo) => <DetailRow label="Repository" value={repo()} />}
           </If>
-          <If when={installed()?.local_dir}>
+          <If when={installed()?.localDir}>
             {(path) => <DetailRow label="Path" value={path()} />}
           </If>
           <If when={version()}>
@@ -145,8 +145,8 @@ export function PluginDetails(props: { plugin: PluginListItem; state: PluginActi
               <DetailRow
                 label="Version"
                 value={
-                  installed()?.update_version
-                    ? `${current()} · ${installed()?.update_version} available`
+                  installed()?.updateVersion
+                    ? `${current()} · ${installed()?.updateVersion} available`
                     : current()
                 }
               />

@@ -1,11 +1,11 @@
-import { rpc } from "@/rpc"
-import type {
-  CredentialFieldInput,
-  CredentialsConnectResult,
-  ProviderConnectInfo,
-  ProviderField,
-  ProviderInfo,
-} from "@/rpc/bindings"
+import {
+  Caldir,
+  type CredentialFieldInput,
+  type CredentialsConnectResult,
+  type ProviderConnectInfo,
+  type ProviderField,
+  type ProviderInfo,
+} from "rencal/native"
 
 import type { Calendar } from "@/lib/api/calendars"
 
@@ -16,21 +16,21 @@ export type { CredentialFieldInput, ProviderField, ProviderInfo }
  * Slugs are open strings.
  */
 export function listProviders(): Promise<ProviderInfo[]> {
-  return rpc.caldir.list_providers()
+  return Caldir.listProviders()
 }
 
 export function getProviderConnectInfo(providerName: string): Promise<ProviderConnectInfo> {
-  return rpc.caldir.get_provider_connect_info(providerName)
+  return Caldir.getProviderConnectInfo(providerName)
 }
 
 /** Runs the provider's OAuth flow and returns the calendars it added. */
 export function connectProvider(providerName: string): Promise<Calendar[]> {
-  return rpc.caldir.connect_provider(providerName)
+  return Caldir.connectProvider(providerName)
 }
 
 /** Stops waiting on a browser sign-in; the pending `connectProvider` rejects. */
-export async function cancelProviderConnect(): Promise<void> {
-  await rpc.caldir.cancel_provider_connect()
+export function cancelProviderConnect(): Promise<void> {
+  return Caldir.cancelProviderConnect()
 }
 
 /**
@@ -41,20 +41,17 @@ export function connectProviderWithCredentials(
   providerName: string,
   credentials: CredentialFieldInput[],
 ): Promise<CredentialsConnectResult> {
-  return rpc.caldir.connect_provider_with_credentials(providerName, credentials)
+  return Caldir.connectProviderWithCredentials(providerName, credentials)
 }
 
 /** Resolves when the stored account can still reach the provider; rejects otherwise. */
-export async function checkProviderConnection(
-  providerName: string,
-  account: string,
-): Promise<void> {
-  await rpc.caldir.check_provider_connection(providerName, account)
+export function checkProviderConnection(providerName: string, account: string): Promise<void> {
+  return Caldir.checkProviderConnection(providerName, account)
 }
 
 /** Deletes the account's calendars from this computer; the remote is untouched. */
-export async function removeProviderAccount(providerName: string, account: string): Promise<void> {
-  await rpc.caldir.delete_account(providerName, account)
+export function removeProviderAccount(providerName: string, account: string): Promise<void> {
+  return Caldir.deleteAccount(providerName, account)
 }
 
 export const providers = {

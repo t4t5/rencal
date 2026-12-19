@@ -28,28 +28,28 @@ pub async fn run(app: AppHandle, state: Arc<AppState>) {
                     return;
                 }
                 let settings = CaldirSettings::from(&*config.borrow_and_update());
-                let _ = AppEvent::CaldirConfigChanged(settings).emit(&app);
+                AppEvent::CaldirConfigChanged { payload: settings }.emit(&app);
             }
             changed = calendars.changed() => {
                 if changed.is_err() {
                     return;
                 }
                 calendars.borrow_and_update();
-                let _ = AppEvent::CalendarsChanged(()).emit(&app);
+                AppEvent::CalendarsChanged.emit(&app);
             }
             changed = events.changed() => {
                 if changed.is_err() {
                     return;
                 }
                 events.borrow_and_update();
-                let _ = AppEvent::EventsChanged(()).emit(&app);
+                AppEvent::EventsChanged.emit(&app);
             }
             changed = providers.changed() => {
                 if changed.is_err() {
                     return;
                 }
                 providers.borrow_and_update();
-                let _ = AppEvent::ProvidersChanged(()).emit(&app);
+                AppEvent::ProvidersChanged.emit(&app);
             }
         }
     }

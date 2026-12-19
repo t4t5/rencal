@@ -35,8 +35,14 @@ async fn reconcile(app: &AppHandle, manager: &PluginManager, state: &AppState) {
     state.notify_providers_changed();
     // This also refreshes Settings > Plugins, including parse or network
     // errors that did not result in a package-directory change.
-    let _ = AppEvent::ExternalThemesChanged(external_themes::scan()).emit(app);
-    let _ = AppEvent::ExternalViewsChanged(external_views::scan()).emit(app);
+    AppEvent::ExternalThemesChanged {
+        payload: external_themes::scan(),
+    }
+    .emit(app);
+    AppEvent::ExternalViewsChanged {
+        payload: external_views::scan(),
+    }
+    .emit(app);
 }
 
 pub async fn run_watcher(app: AppHandle, manager: PluginManager, state: Arc<AppState>) {

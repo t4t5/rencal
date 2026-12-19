@@ -85,7 +85,7 @@ const MAX_EMPTY_EXTENSIONS = 6
 const NAVIGATION_MS = 500
 
 const paintOf = (event: CalendarEvent) =>
-  eventPaint(event.color ?? calendarOf(event.calendar_slug)?.color ?? null)
+  eventPaint(event.color ?? calendarOf(event.calendarSlug)?.color ?? null)
 
 const rsvpOf = (event: CalendarEvent) => getUserResponseStatus(event, calendars())
 const isFaded = (event: CalendarEvent) => {

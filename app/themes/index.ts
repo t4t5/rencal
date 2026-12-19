@@ -225,7 +225,7 @@ export function themeColors(overrides: Vars, mode: Appearance): Promise<Vars> {
   const file = JSON.stringify(themeFile(overrides, mode))
   // Looked up, not imported: view plugins' bundles can't import `rencal/native`.
   const { Backend } = nativeModule<{
-    Backend: { themeColors(json: string, dark: boolean): Promise<unknown> }
+    Backend: { themeColors(json: string, dark: boolean): Promise<Vars> }
   }>("rencal/native")
-  return Backend.themeColors(file, mode === "dark") as Promise<Vars>
+  return Backend.themeColors(file, mode === "dark")
 }

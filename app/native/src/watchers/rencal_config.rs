@@ -40,7 +40,7 @@ pub async fn run_watcher(app: AppHandle) {
         };
 
     while watch.changed().await.is_some() {
-        let _ = AppEvent::RencalConfigChanged(()).emit(&app);
+        AppEvent::RencalConfigChanged.emit(&app);
     }
 }
 

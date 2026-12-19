@@ -1,13 +1,16 @@
 // The main window itself: its frame, and coming forward when a later launch asks.
 import { appInfo, cleanup, platform, UrlScheme } from "nsh"
 import { Application, currentWindow } from "nsh/desktop"
-import { Backend } from "rencal/native"
 
-import { listenFocusWindow } from "@/lib/api/notifications"
+import {
+  listenFocusWindow,
+  needsNativeDecorations,
+  openLaunchArgs as sendLaunchArgs,
+} from "@/lib/api/internal"
 import { logger } from "@/lib/logger"
 
 function openLaunchArgs(args: string[]) {
-  void Backend.openLaunchArgs(args).catch((error: unknown) =>
+  void sendLaunchArgs(args).catch((error: unknown) =>
     logger.error("Failed to open launch arguments", error),
   )
 }
@@ -17,7 +20,7 @@ export function startWindow() {
   const win = currentWindow()
   // Where there's no visible close button, closing hides the window and the app
   // stays for its reminders. Development runs quit, or they'd linger unseen.
-  if (!appInfo().development && !Backend.needsNativeDecorations()) {
+  if (!appInfo().development && !needsNativeDecorations()) {
     win.set({ closeOnPress: false })
     cleanup(win.on("closePress", () => win.hide()))
   }

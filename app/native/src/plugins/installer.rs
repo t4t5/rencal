@@ -20,7 +20,7 @@ use reqwest::{StatusCode, Url};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use specta::Type;
+use nsh_core::element::JsObject;
 use tokio::sync::Mutex;
 
 #[cfg(unix)]
@@ -63,7 +63,7 @@ const HOST_TARGETS: &[&str] = if cfg!(all(target_os = "linux", target_arch = "x8
     &[]
 };
 
-#[derive(Clone, Debug, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct InstalledPlugin {
     pub id: String,
     pub name: String,
@@ -79,14 +79,14 @@ pub struct InstalledPlugin {
     pub error: Option<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct InstalledPlugins {
     pub plugins: Vec<InstalledPlugin>,
     pub errors: Vec<String>,
 }
 
 /// The catalog is a JSON array. Extra indexer metadata is ignored by the app.
-#[derive(Clone, Debug, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsObject)]
 pub struct PluginCatalogEntry {
     pub id: String,
     pub name: String,
@@ -137,7 +137,7 @@ fn deserialize_preview_url<'de, D: serde::Deserializer<'de>>(
         .map(str::to_owned))
 }
 
-#[derive(Clone, Debug, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct PluginCatalog {
     pub plugins: Vec<PluginCatalogEntry>,
     pub error: Option<String>,
@@ -186,14 +186,14 @@ impl std::fmt::Display for PluginInstallError {
 
 impl std::error::Error for PluginInstallError {}
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Debug, Eq, PartialEq, JsObject)]
 pub struct PluginThemeInspection {
     pub id: String,
     pub name: String,
     pub appearance: Appearance,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Debug, Eq, PartialEq, JsObject)]
 pub struct PluginFontInspection {
     pub family: String,
     pub file: String,
@@ -201,7 +201,7 @@ pub struct PluginFontInspection {
     pub style: FontStyle,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Debug, Eq, PartialEq, JsObject)]
 pub struct PluginProviderInspection {
     pub slug: String,
     pub name: String,
@@ -209,13 +209,13 @@ pub struct PluginProviderInspection {
     pub asset: Option<String>,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Debug, Eq, PartialEq, JsObject)]
 pub struct PluginViewInspection {
     pub id: String,
     pub name: String,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Debug, Eq, PartialEq, JsObject)]
 pub struct PluginInspection {
     pub id: String,
     pub name: String,
@@ -1445,7 +1445,7 @@ impl PluginManager {
                 .map(|theme| PluginThemeInspection {
                     id: theme.id.clone(),
                     name: theme.name.clone(),
-                    appearance: theme.appearance,
+                    appearance: theme.appearance.into(),
                 })
                 .collect(),
             fonts: manifest
@@ -1456,7 +1456,7 @@ impl PluginManager {
                     family: font.family.clone(),
                     file: font.file.clone(),
                     weight: font.weight,
-                    style: font.style,
+                    style: font.style.into(),
                 })
                 .collect(),
             providers: Vec::new(),

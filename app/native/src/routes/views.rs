@@ -1,13 +1,19 @@
+use nsh_core::element::JsError;
+use nsh_core::prelude::*;
+
 use crate::external_views::{self, ExternalViewsSnapshot};
-use crate::routes::RpcResult;
+use crate::run_sync;
 
 // list_external: views contributed by installed plugins.
 
-#[derive(Clone)]
-pub struct ViewsApiImpl;
+/// External calendar views contributed by installed plugins.
+#[module]
+pub struct Views;
 
-impl ViewsApiImpl {
-    pub async fn list_external(self) -> RpcResult<ExternalViewsSnapshot> {
-        Ok(external_views::scan())
+#[module]
+impl Views {
+    /// Lists external views contributed by installed plugins.
+    pub async fn list_external() -> Result<ExternalViewsSnapshot, JsError> {
+        run_sync(|_| Ok(external_views::scan())).await
     }
 }

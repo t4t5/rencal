@@ -59,10 +59,10 @@ async function refreshConfig() {
 }
 
 function applyCaldirSettings(settings: CaldirSettings) {
-  timeFormatValue.set(settings.time_format)
-  defaultCalendarSlug.set(settings.default_calendar)
-  defaultReminderList.set(settings.default_reminders)
-  calendarDirValue.set(settings.calendar_dir)
+  timeFormatValue.set(settings.timeFormat)
+  defaultCalendarSlug.set(settings.defaultCalendar ?? null)
+  defaultReminderList.set(settings.defaultReminders)
+  calendarDirValue.set(settings.calendarDir)
 }
 
 /** Connecting a provider can change what caldir's config holds. */

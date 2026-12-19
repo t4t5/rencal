@@ -7,14 +7,14 @@ use caldir_core::{
     Status, TimeFormat as CoreTimeFormat,
 };
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use nsh_core::element::{JsObject, PropEnum};
 use serde::{Deserialize, Serialize};
-use specta::Type;
 
 use super::conference::conference_from_event;
 use super::event_color::event_color;
 use super::helpers::tildify;
 
-#[derive(Serialize, Deserialize, Type)]
+#[derive(JsObject)]
 pub struct Calendar {
     pub slug: String,
     pub name: Option<String>,
@@ -29,8 +29,8 @@ pub struct Calendar {
 /// JSCalendar/RFC 8984-shaped event time. Mirrors caldir-core's `EventTime` 1:1
 /// so the RPC format is lossless: zoned events keep their IANA zone identity,
 /// all-day stays date-only, UTC and floating round-trip faithfully.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, JsObject)]
+#[prop(tag = "kind")]
 pub enum RpcEventTime {
     /// All-day event. ISO date "YYYY-MM-DD".
     Date { date: String },
@@ -42,14 +42,14 @@ pub enum RpcEventTime {
     DatetimeZoned { wallclock: String, tzid: String },
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct RpcRecurrence {
     pub rrule: String,
     pub exdates: Vec<RpcEventTime>,
     pub rdates: Vec<RpcEventTime>,
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct Contact {
     pub email: String,
     pub name: Option<String>,
@@ -57,15 +57,15 @@ pub struct Contact {
     pub last_seen: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Clone, Debug, PartialEq, PropEnum)]
 pub enum TimeFormat {
-    #[serde(rename = "24h")]
+    #[prop(rename = "24h")]
     H24,
-    #[serde(rename = "12h")]
+    #[prop(rename = "12h")]
     H12,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct CaldirSettings {
     pub time_format: TimeFormat,
     pub default_reminders: Vec<i32>,
@@ -96,7 +96,7 @@ impl From<&CaldirConfig> for CaldirSettings {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, PropEnum)]
 pub enum ResponseStatus {
     #[serde(rename = "accepted")]
     Accepted,
@@ -105,6 +105,7 @@ pub enum ResponseStatus {
     #[serde(rename = "tentative")]
     Tentative,
     #[serde(rename = "needs-action")]
+    #[prop(rename = "needs-action")]
     NeedsAction,
 }
 
@@ -130,7 +131,7 @@ impl From<ParticipationStatus> for ResponseStatus {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, PropEnum)]
 #[serde(rename_all = "lowercase")]
 pub enum EventStatus {
     Confirmed,
@@ -149,7 +150,7 @@ impl From<Status> for EventStatus {
 }
 
 /// Whether the event blocks time (TRANSP: OPAQUE) or leaves it free (TRANSPARENT).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, PropEnum)]
 #[serde(rename_all = "lowercase")]
 pub enum EventAvailability {
     Busy,
@@ -174,7 +175,7 @@ impl From<EventAvailability> for Availability {
     }
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct EventAttendee {
     pub name: Option<String>,
     pub email: String,
@@ -201,7 +202,7 @@ impl From<&Attendee> for EventAttendee {
     }
 }
 
-#[derive(Serialize, Deserialize, Type)]
+#[derive(JsObject)]
 pub struct CalendarEvent {
     pub id: String,
     pub recurring_event_id: Option<String>,
@@ -226,18 +227,15 @@ pub struct CalendarEvent {
     pub updated: Option<String>,
 }
 
-#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Clone, Copy, PartialEq, PropEnum)]
 pub enum ConferenceProvider {
-    #[serde(rename = "google")]
     Google,
-    #[serde(rename = "outlook")]
     Outlook,
-    #[serde(rename = "proton")]
     Proton,
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
-#[serde(tag = "status", rename_all = "lowercase")]
+#[derive(Clone, JsObject)]
+#[prop(tag = "status")]
 pub enum EventConference {
     Requested {
         provider: ConferenceProvider,
@@ -248,7 +246,7 @@ pub enum EventConference {
     },
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct CredentialFieldInput {
     pub id: String,
     pub value: String,
@@ -256,36 +254,31 @@ pub struct CredentialFieldInput {
 
 /// Result of submitting a credentials form: the provider either finished
 /// connecting or asked for another form (e.g. a 2FA code).
-#[derive(Serialize, Deserialize, Type)]
-#[serde(tag = "status", rename_all = "snake_case")]
+#[derive(JsObject)]
+#[prop(tag = "status")]
 pub enum CredentialsConnectResult {
     Done { calendars: Vec<Calendar> },
     NeedsCredentials { fields: Vec<ProviderField> },
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, PropEnum)]
 pub enum ProviderConnectStepKind {
-    #[serde(rename = "oauth_redirect")]
+    #[prop(rename = "oauthRedirect")]
     OAuthRedirect,
-    #[serde(rename = "hosted_oauth")]
+    #[prop(rename = "hostedOauth")]
     HostedOAuth,
-    #[serde(rename = "credentials")]
     Credentials,
-    #[serde(rename = "needs_setup")]
     NeedsSetup,
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, PropEnum)]
 pub enum ProviderFieldType {
-    #[serde(rename = "text")]
     Text,
-    #[serde(rename = "password")]
     Password,
-    #[serde(rename = "url")]
     Url,
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct ProviderField {
     pub id: String,
     pub label: String,
@@ -294,7 +287,7 @@ pub struct ProviderField {
     pub help: Option<String>,
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct ProviderConnectInfo {
     pub step: ProviderConnectStepKind,
     pub fields: Vec<ProviderField>,
@@ -302,7 +295,7 @@ pub struct ProviderConnectInfo {
 }
 
 /// Input for creating an event
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct CreateEventInput {
     pub calendar_slug: String,
     pub availability: EventAvailability,
@@ -321,7 +314,7 @@ pub struct CreateEventInput {
 }
 
 /// Input for updating an event
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct UpdateEventInput {
     pub id: String,
     pub availability: EventAvailability,
@@ -348,7 +341,7 @@ pub struct UpdateEventInput {
 /// master starting at `split_start` (carrying the original master's other fields)
 /// with `new_recurrence`. Any override files at or after `split_start` are
 /// deleted (the user's "all future events" choice supersedes them).
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct SplitRecurringSeriesInput {
     pub calendar_slug: String,
     /// UID of the master event to split.
@@ -361,7 +354,7 @@ pub struct SplitRecurringSeriesInput {
     pub new_recurrence: Option<RpcRecurrence>,
 }
 
-#[derive(Serialize, Type)]
+#[derive(JsObject)]
 pub struct SyncPreview {
     pub calendar_slug: String,
     pub to_push_count: u32,
@@ -370,7 +363,7 @@ pub struct SyncPreview {
 }
 
 /// One calendar that couldn't be synced. The others still sync.
-#[derive(Clone, Debug, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct SyncFailure {
     /// `None` when the calendar couldn't be loaded, so no slug is known.
     pub calendar_slug: Option<String>,
@@ -386,13 +379,13 @@ impl SyncFailure {
     }
 }
 
-#[derive(Serialize, Type)]
+#[derive(JsObject)]
 pub struct SyncPreviewResult {
     pub previews: Vec<SyncPreview>,
     pub failures: Vec<SyncFailure>,
 }
 
-#[derive(Serialize, Type)]
+#[derive(JsObject)]
 pub struct IcsPreview {
     pub file_name: String,
     pub calendars: Vec<IcsSourceCalendar>,
@@ -403,7 +396,7 @@ pub struct IcsPreview {
 }
 
 /// A calendar found in an .ics file. Its index is the `source` of an import target.
-#[derive(Serialize, Type)]
+#[derive(JsObject)]
 pub struct IcsSourceCalendar {
     pub name: String,
     pub color: Option<String>,
@@ -414,20 +407,20 @@ pub struct IcsSourceCalendar {
     pub has_guests: bool,
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Clone, JsObject)]
 pub struct IcsImportTarget {
     pub source: u32,
     pub destination: IcsImportDestination,
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[derive(Clone, JsObject)]
+#[prop(tag = "kind")]
 pub enum IcsImportDestination {
     Existing { calendar_slug: String },
     New { name: String, color: Option<String> },
 }
 
-#[derive(Serialize, Type)]
+#[derive(JsObject)]
 pub struct IcsImportResult {
     pub imported_count: u32,
     /// Already in the target calendar (same UID), so left alone.

@@ -8,7 +8,7 @@ const dark: OmarchyColors = {
   name: "tokyo-night",
   background: "#1a1b26",
   foreground: "#a9b1d6",
-  bright_foreground: "#c0caf5",
+  brightForeground: "#c0caf5",
   accent: "#7aa2f7",
   red: "#f7768e",
   green: "#9ece6a",
@@ -19,7 +19,7 @@ const dark: OmarchyColors = {
 describe("omarchyVars", () => {
   it("takes the foreground that contrasts the background more", () => {
     expect(omarchyVars(dark).foreground).toBe("#c0caf5")
-    expect(omarchyVars({ ...dark, bright_foreground: "#2a2b36" }).foreground).toBe("#a9b1d6")
+    expect(omarchyVars({ ...dark, brightForeground: "#2a2b36" }).foreground).toBe("#a9b1d6")
   })
 
   it("picks readable text for each fill", () => {

@@ -113,7 +113,7 @@ export function PluginView(props: { view: ExternalView & { bundle: string } }) {
     <View ref={area} class="flex-1 min-h-0">
       <PluginHost
         class="flex-1"
-        source={{ bundle: props.view.bundle, pluginId: props.view.plugin_id }}
+        source={{ bundle: props.view.bundle, pluginId: props.view.pluginId }}
         theme={appliedTheme()}
         context={context()}
         events={events()}

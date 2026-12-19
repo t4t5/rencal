@@ -7,12 +7,57 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use nsh_core::element::PropEnum;
 pub use rencal_plugin_contract::{
-    Appearance, ContributionKind, Contributions, FontContribution, FontStyle, MANIFEST_FILE,
-    PluginError, PluginManifest, ProviderContribution, ThemeContribution, ViewContribution,
-    is_sha256_hex, release_asset_sha256, validate_manifest, validate_manifest_owner,
-    validate_package_id,
+    Contributions, FontContribution, MANIFEST_FILE, PluginError, PluginManifest,
+    ProviderContribution, ThemeContribution, ViewContribution, is_sha256_hex,
+    release_asset_sha256, validate_manifest, validate_manifest_owner, validate_package_id,
 };
+
+/// Native bridge mirror of `rencal_plugin_contract::Appearance`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, PropEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum Appearance {
+    Dark,
+    Light,
+}
+
+impl From<rencal_plugin_contract::Appearance> for Appearance {
+    fn from(value: rencal_plugin_contract::Appearance) -> Self {
+        match value {
+            rencal_plugin_contract::Appearance::Dark => Self::Dark,
+            rencal_plugin_contract::Appearance::Light => Self::Light,
+        }
+    }
+}
+
+/// Native bridge mirror of `rencal_plugin_contract::ContributionKind`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, PropEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum ContributionKind {
+    Theme,
+    Provider,
+    View,
+}
+
+/// Native bridge mirror of `rencal_plugin_contract::FontStyle`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, PropEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum FontStyle {
+    Normal,
+    Italic,
+    Oblique,
+}
+
+impl From<rencal_plugin_contract::FontStyle> for FontStyle {
+    fn from(value: rencal_plugin_contract::FontStyle) -> Self {
+        match value {
+            rencal_plugin_contract::FontStyle::Normal => Self::Normal,
+            rencal_plugin_contract::FontStyle::Italic => Self::Italic,
+            rencal_plugin_contract::FontStyle::Oblique => Self::Oblique,
+        }
+    }
+}
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use toml_edit::{Array, Document, Item, Value};
@@ -615,7 +660,7 @@ fn scan_package(
             id: format!("{}/{}", manifest.id, theme.id),
             name: theme.name,
             css,
-            appearance: theme.appearance,
+            appearance: theme.appearance.into(),
         });
     }
 

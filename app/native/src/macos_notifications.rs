@@ -18,8 +18,8 @@ use objc2_user_notifications::{
     UNUserNotificationCenterDelegate,
 };
 use reminder_core::ReminderNotification;
-use serde_json::Value;
 
+use crate::events::AppEvent;
 use crate::host::AppHandle;
 use crate::state::AppState;
 
@@ -95,7 +95,7 @@ impl NotificationDelegate {
 
         let state = &self.ivars().state;
         crate::deep_links::enqueue_urls(&AppHandle, &state.deep_links, &[event_url]);
-        AppHandle.emit("focus-window", Value::Null);
+        AppEvent::FocusWindow.emit(&AppHandle);
     }
 }
 

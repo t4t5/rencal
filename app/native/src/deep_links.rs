@@ -1,20 +1,19 @@
 use crate::events::AppEvent;
 use crate::host::AppHandle;
 use crate::plugins::normalize_repository;
+use nsh_core::element::JsObject;
 use parking_lot::Mutex;
-use serde::{Deserialize, Serialize};
-use specta::Type;
 use std::collections::VecDeque;
 use std::path::Path;
 use url::Url;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Clone, Debug, PartialEq, Eq, JsObject)]
 pub struct EventDeepLink {
     pub uid: String,
     pub recurrence_id: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Clone, Debug, PartialEq, Eq, JsObject)]
 pub struct PluginInstallLink {
     pub repo: String,
 }
@@ -183,13 +182,13 @@ where
 pub fn enqueue_urls(app: &AppHandle, inbox: &DeepLinkInbox, urls: &[String]) -> usize {
     let accepted = inbox.enqueue(urls);
     if accepted.events > 0 {
-        let _ = AppEvent::EventDeepLinkAvailable(()).emit(app);
+        AppEvent::EventDeepLinkAvailable.emit(app);
     }
     if accepted.plugin_installs > 0 {
-        let _ = AppEvent::PluginDeepLinkAvailable(()).emit(app);
+        AppEvent::PluginDeepLinkAvailable.emit(app);
     }
     if accepted.ics_files > 0 {
-        let _ = AppEvent::IcsFileAvailable(()).emit(app);
+        AppEvent::IcsFileAvailable.emit(app);
     }
     accepted.total()
 }

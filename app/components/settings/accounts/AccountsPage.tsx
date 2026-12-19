@@ -54,7 +54,7 @@ export function accountRows(list: readonly Calendar[]): AccountRow[] {
       rows.set(key, {
         key,
         account: calendar.account,
-        provider: calendar.provider,
+        provider: calendar.provider ?? null,
         calendarCount: 1,
       })
     }

@@ -2,7 +2,6 @@ pub mod agents;
 pub mod caldir;
 pub mod commands;
 pub mod config;
-pub mod dispatch;
 pub mod error;
 pub mod keys;
 pub mod omarchy;

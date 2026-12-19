@@ -114,7 +114,7 @@ export const actionKeys = (action: string) =>
 export function loadKeyBindings() {
   // A file that can't be read keeps the last good bindings.
   const apply = (snapshot: KeysSnapshot) => {
-    fileError.set(snapshot.error)
+    fileError.set(snapshot.error ?? null)
     if (!snapshot.error) userEntries.set(snapshot.bindings)
   }
   const subscription = api.notifications.listen("keys-changed", apply)

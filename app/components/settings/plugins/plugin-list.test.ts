@@ -17,10 +17,10 @@ const installedPlugin = (overrides: Partial<InstalledPlugin>): InstalledPlugin =
     repo: "t4t5/rencal-theme-dracula",
     version: "1.0.0",
     description: null,
-    preview_url: null,
+    previewUrl: null,
     contributions: ["theme"],
-    local_dir: null,
-    update_version: null,
+    localDir: null,
+    updateVersion: null,
     error: null,
     ...overrides,
   }) as InstalledPlugin
@@ -31,23 +31,23 @@ const installed = (...plugins: InstalledPlugin[]): InstalledPlugins =>
 const catalog = (entries: Record<string, unknown>[]): PluginCatalog =>
   ({ plugins: entries, error: null }) as unknown as PluginCatalog
 
-const entry = (id: string, name: string, stars: number, released_at: string | null = null) => ({
+const entry = (id: string, name: string, stars: number, releasedAt: string | null = null) => ({
   id,
   name,
   repo: `t4t5/${id}`,
   tag: "v1.0.0",
   description: `${name} description`,
   stars,
-  released_at,
+  releasedAt,
 })
 
 describe("viewNotice", () => {
   const [plugin] = mergePlugins(installed(installedPlugin({ contributions: ["view"] })), null)
-  const view = { id: "test/board", plugin_id: plugin.id, name: "Board", bundle: "board.nsh.js" }
+  const view = { id: "test/board", pluginId: plugin.id, name: "Board", bundle: "board.nsh.js" }
 
   it("warns only about this plugin's React-only views where views run", () => {
     expect(
-      viewNotice(plugin, [view, { ...view, plugin_id: "other", bundle: null }], true),
+      viewNotice(plugin, [view, { ...view, pluginId: "other", bundle: null }], true),
     ).toBeNull()
     expect(viewNotice(plugin, [{ ...view, bundle: null }], true)).toContain("Board")
   })
@@ -82,7 +82,7 @@ describe("resolveSelection", () => {
 
 describe("visiblePlugins", () => {
   const merged = mergePlugins(
-    installed(installedPlugin({ update_version: "2.0.0" })),
+    installed(installedPlugin({ updateVersion: "2.0.0" })),
     catalog([
       entry("t4t5.dracula", "Dracula", 1, "2026-01-01"),
       entry("b", "Bravo", 9, "2025-01-01"),

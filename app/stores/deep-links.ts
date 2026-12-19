@@ -18,7 +18,7 @@ async function drain() {
   let eventToOpen: CalendarEvent | undefined
   for (const link of await takePendingEventLinks()) {
     try {
-      const event = await api.events.findByUid(link.uid, link.recurrence_id)
+      const event = await api.events.findByUid(link.uid, link.recurrenceId ?? null)
       if (event) eventToOpen = event
       else toast.error("Event not found", { description: "No matching local event." })
     } catch (error) {

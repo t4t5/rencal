@@ -7,8 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use serde::{Deserialize, Serialize};
-use specta::Type;
+use nsh_core::element::{JsObject, PropEnum};
 
 #[cfg(unix)]
 use std::io::ErrorKind;
@@ -43,13 +42,11 @@ const AGENTS: [(&str, &str); 5] = [
     ("Hermes", ".hermes"),
 ];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PropEnum)]
 pub enum Skill {
     /// Building renCal plugins. Built into this binary.
-    #[serde(rename = "rencal")]
     Rencal,
     /// Reading and editing events with the caldir CLI. Fetched from caldir.org.
-    #[serde(rename = "caldir")]
     Caldir,
 }
 
@@ -72,7 +69,7 @@ pub struct InstallReport {
     pub already_linked: Vec<PathBuf>,
 }
 
-#[derive(Clone, Debug, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct SkillsStatus {
     /// False where renCal can't link skills (Windows).
     pub supported: bool,
@@ -80,7 +77,7 @@ pub struct SkillsStatus {
 }
 
 /// The coding agents in the home directory and whether each has the skill.
-#[derive(Clone, Debug, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct SkillStatus {
     pub skill: Skill,
     /// False while a program the skill drives is missing (the caldir CLI).
@@ -88,19 +85,17 @@ pub struct SkillStatus {
     pub agents: Vec<SkillAgent>,
 }
 
-#[derive(Clone, Debug, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct SkillAgent {
     pub name: String,
     pub link: SkillLink,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Type)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PropEnum)]
 pub enum SkillLink {
     /// Links to renCal's copy of the skill.
-    #[serde(rename = "linked")]
     Linked,
     /// Has no link to it; installing adds one, replacing any skill of that name.
-    #[serde(rename = "missing")]
     Missing,
 }
 

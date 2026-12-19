@@ -1,11 +1,11 @@
-import { rpc } from "@/rpc"
-import type {
-  IcsImportDestination,
-  IcsImportResult as RpcIcsImportResult,
-  IcsImportTarget,
-  IcsPreview as RpcIcsPreview,
-  IcsSourceCalendar as RpcIcsSourceCalendar,
-} from "@/rpc/bindings"
+import {
+  Caldir,
+  type IcsImportDestination,
+  type IcsImportResult as RpcIcsImportResult,
+  type IcsImportTarget,
+  type IcsPreview as RpcIcsPreview,
+  type IcsSourceCalendar as RpcIcsSourceCalendar,
+} from "rencal/native"
 
 import { rpcToCalendarEvent, type CalendarEvent } from "@/lib/cal-events"
 import type { EventTime } from "@/lib/event-time"
@@ -14,9 +14,9 @@ import { fromRpcEventTime } from "@/lib/event-time/rpc"
 export type { IcsImportDestination, IcsImportTarget }
 
 /** A calendar found in an .ics file; its index is an import target's `source`. */
-export type IcsSourceCalendar = Omit<RpcIcsSourceCalendar, "first_start" | "last_start"> & {
-  first_start: EventTime
-  last_start: EventTime
+export type IcsSourceCalendar = Omit<RpcIcsSourceCalendar, "firstStart" | "lastStart"> & {
+  firstStart: EventTime
+  lastStart: EventTime
 }
 
 export type IcsPreview = Omit<RpcIcsPreview, "calendars" | "event"> & {
@@ -32,15 +32,15 @@ export type IcsImportResult = Omit<RpcIcsImportResult, "event"> & {
 
 /** What an .ics file holds. Nothing is written. */
 export async function previewIcsFile(path: string): Promise<IcsPreview> {
-  const preview = await rpc.caldir.preview_ics(path)
+  const preview = await Caldir.previewIcs(path)
   return {
     ...preview,
     calendars: preview.calendars.map((calendar) => ({
       ...calendar,
-      first_start: fromRpcEventTime(calendar.first_start),
-      last_start: fromRpcEventTime(calendar.last_start),
+      firstStart: fromRpcEventTime(calendar.firstStart),
+      lastStart: fromRpcEventTime(calendar.lastStart),
     })),
-    event: preview.event && rpcToCalendarEvent(preview.event),
+    event: preview.event ? rpcToCalendarEvent(preview.event) : null,
   }
 }
 
@@ -49,8 +49,8 @@ export async function importIcsFile(
   path: string,
   targets: IcsImportTarget[],
 ): Promise<IcsImportResult> {
-  const result = await rpc.caldir.import_ics(path, targets)
-  return { ...result, event: result.event && rpcToCalendarEvent(result.event) }
+  const result = await Caldir.importIcs(path, targets)
+  return { ...result, event: result.event ? rpcToCalendarEvent(result.event) : null }
 }
 
 export const icsFiles = {

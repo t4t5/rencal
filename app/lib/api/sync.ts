@@ -1,5 +1,4 @@
-import { rpc } from "@/rpc"
-import type { SyncFailure, SyncPreview, SyncPreviewResult } from "@/rpc/bindings"
+import { Caldir, type SyncFailure, type SyncPreview, type SyncPreviewResult } from "rencal/native"
 
 export type { SyncFailure, SyncPreview }
 
@@ -8,7 +7,7 @@ export type { SyncFailure, SyncPreview }
  * Calendars that fail are listed in `failures`; the rest still preview.
  */
 export function getSyncPreview(): Promise<SyncPreviewResult> {
-  return rpc.caldir.sync_preview()
+  return Caldir.syncPreview()
 }
 
 /**
@@ -17,12 +16,12 @@ export function getSyncPreview(): Promise<SyncPreviewResult> {
  * Resolves with the calendars that failed; the rest still sync.
  */
 export function syncCalendars(allowMassDelete: string[]): Promise<SyncFailure[]> {
-  return rpc.caldir.sync(allowMassDelete)
+  return Caldir.sync(allowMassDelete)
 }
 
 /** Drop pending local changes instead of pushing them. Resolves with the calendars that failed. */
 export function discardPendingChanges(): Promise<SyncFailure[]> {
-  return rpc.caldir.discard()
+  return Caldir.discard()
 }
 
 export const sync = {

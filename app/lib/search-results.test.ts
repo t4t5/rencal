@@ -15,7 +15,7 @@ function event(id: string, startDate: string, recurrence: Recurrence | null = nu
 
   return {
     id,
-    recurring_event_id: null,
+    recurringEventId: null,
     summary: id,
     description: null,
     location: null,
@@ -25,12 +25,12 @@ function event(id: string, startDate: string, recurrence: Recurrence | null = nu
     status: "confirmed",
     availability: "busy",
     recurrence,
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: [],
     organizer: null,
     attendees: [],
     conference: null,
-    calendar_slug: "calendar",
+    calendarSlug: "calendar",
     color: null,
     updated: null,
     dateInfo: computeEventDateInfo(start, end),

@@ -4,9 +4,9 @@
  * waits for the user. Runs on launch, on focus, and when calendars change.
  */
 import { effect, lifecycle, signal, untracked } from "nsh"
-import { Backend } from "rencal/native"
 
 import { api, getErrorMessage, type SyncFailure, type SyncPreview } from "@/lib/api"
+import { checkOnline as checkBackendOnline } from "@/lib/api/internal"
 
 import { calendars } from "@/stores/calendar"
 import { reloadEvents } from "@/stores/events"
@@ -49,7 +49,7 @@ async function runSync({ apply, manual = false }: { apply: boolean; manual?: boo
   failures.set([])
   try {
     const { previews: all, failures: previewFailures } = await api.sync.preview()
-    const withWork = all.filter((p) => p.to_push_count > 0 || p.to_pull_count > 0)
+    const withWork = all.filter((p) => p.toPushCount > 0 || p.toPullCount > 0)
     previews.set(withWork)
 
     if (!apply) {
@@ -59,7 +59,7 @@ async function runSync({ apply, manual = false }: { apply: boolean; manual?: boo
       return
     }
 
-    const tripped = all.filter((p) => p.to_push_delete_count >= MASS_DELETE_THRESHOLD)
+    const tripped = all.filter((p) => p.toPushDeleteCount >= MASS_DELETE_THRESHOLD)
 
     if (withWork.length > 0) {
       status.set("syncing")
@@ -100,9 +100,9 @@ async function settleMassDelete(settle: (slugs: string[]) => Promise<SyncFailure
   error.set(null)
   failures.set([])
   try {
-    const slugs = tripped.map((preview) => preview.calendar_slug)
+    const slugs = tripped.map((preview) => preview.calendarSlug)
     failures.set(await settle(slugs))
-    previews.update((list) => list.filter((p) => !slugs.includes(p.calendar_slug)))
+    previews.update((list) => list.filter((p) => !slugs.includes(p.calendarSlug)))
   } catch (e) {
     error.set(getErrorMessage(e, "Failed to sync calendars"))
   } finally {
@@ -120,7 +120,7 @@ export function cancelMassDelete() {
   locked = false
 }
 
-const checkOnline = async () => online.set(await Backend.isOnline())
+const checkOnline = async () => online.set(await checkBackendOnline())
 
 export function startSync() {
   // On launch, and whenever calendars change or the window gets the focus back.

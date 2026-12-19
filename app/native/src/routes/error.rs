@@ -1,18 +1,16 @@
 //! Stable RPC failure categories. Classify concrete causes before adding operation
-//! context; `dispatch` serializes this object as the call's `err`, which the proxy throws.
-//! Shared crates retain their own errors and never depend on this boundary.
+//! context; native modules convert `RpcError` into a `JsError` carrying `.kind` and
+//! `.message`. Shared crates retain their own errors and never depend on this boundary.
 
 use caldir_core::{
     CaldirConfigError, CaldirError, CalendarConfigError, CalendarError, CalendarEventError,
     CalendarStateError, ConnectionError, EventError, ProviderError, ProviderTransportError,
     RemoteError,
 };
+use nsh_core::element::{JsError, JsObject, PropEnum};
 use rencal_config::ConfigError;
-use serde::Serialize;
-use specta::Type;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PropEnum)]
 pub enum RpcErrorKind {
     CalendarNotFound,
     EventNotFound,
@@ -31,10 +29,39 @@ pub enum RpcErrorKind {
     Internal,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
+impl RpcErrorKind {
+    /// Matches the `PropEnum` JS string value for `JsError::with("kind", ...)`.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::CalendarNotFound => "calendarNotFound",
+            Self::EventNotFound => "eventNotFound",
+            Self::ProviderNotFound => "providerNotFound",
+            Self::ProviderFailure => "providerFailure",
+            Self::InvalidInput => "invalidInput",
+            Self::Conflict => "conflict",
+            Self::Configuration => "configuration",
+            Self::Authentication => "authentication",
+            Self::Network => "network",
+            Self::RateLimited => "rateLimited",
+            Self::MissingRelease => "missingRelease",
+            Self::Incompatible => "incompatible",
+            Self::InvalidPackage => "invalidPackage",
+            Self::Io => "io",
+            Self::Internal => "internal",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, JsObject)]
 pub struct RpcError {
     pub kind: RpcErrorKind,
     pub message: String,
+}
+
+impl From<RpcError> for JsError {
+    fn from(error: RpcError) -> Self {
+        JsError::Error(error.message).with("kind", error.kind.as_str())
+    }
 }
 
 impl RpcError {
@@ -162,7 +189,6 @@ impl From<ConfigError> for RpcError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn classifies_nested_causes_without_losing_context() {

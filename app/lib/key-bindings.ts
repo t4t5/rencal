@@ -15,10 +15,10 @@ export interface Binding {
   hidden?: boolean
 }
 
-// From keys.toml; a null action unbinds the key.
+// From keys.toml; a null/missing action unbinds the key.
 export interface UserBinding {
   keys: string
-  action: string | null
+  action?: string | null
 }
 
 // Array order is the order the shortcuts overlay lists actions in.
@@ -161,7 +161,7 @@ export function resolveBindings(
   )
   const errors: string[] = []
   for (const { keys, action } of user) {
-    const error = keysError(keys) ?? (action === null ? null : actionError(action.trim()))
+    const error = keysError(keys) ?? (action == null ? null : actionError(action.trim()))
     if (error) {
       errors.push(error)
       continue
@@ -169,7 +169,7 @@ export function resolveBindings(
     // A Map keeps a replaced key's position and appends a new one.
     byKey.set(
       canonicalKeys(keys),
-      action === null ? null : { keys: keys.trim().toLowerCase(), action: action.trim() },
+      action == null ? null : { keys: keys.trim().toLowerCase(), action: action.trim() },
     )
   }
   return {

@@ -106,7 +106,7 @@ function IcsImportForm(props: {
   onClose: () => void
   onImported: (result: IcsImportResult) => void
 }) {
-  const writable = () => calendars().filter((calendar) => !calendar.read_only)
+  const writable = () => calendars().filter((calendar) => !calendar.readOnly)
   const single = () => props.preview.event
 
   // One event goes into a calendar you have; a whole export gets its own.
@@ -123,11 +123,11 @@ function IcsImportForm(props: {
       const destination = destinations()[index]!
       return destination === SKIP ? [] : [{ source, index, destination }]
     })
-  const eventCount = () => chosen().reduce((sum, { source }) => sum + source.event_count, 0)
+  const eventCount = () => chosen().reduce((sum, { source }) => sum + source.eventCount, 0)
   const dropsGuests = () =>
     chosen().some(
       ({ source, destination }) =>
-        source.has_guests && !!writable().find((cal) => cal.slug === destination)?.provider,
+        source.hasGuests && !!writable().find((cal) => cal.slug === destination)?.provider,
     )
 
   async function runImport() {
@@ -139,7 +139,7 @@ function IcsImportForm(props: {
         destination:
           destination === NEW_CALENDAR
             ? { kind: "new", name: source.name, color: source.color }
-            : { kind: "existing", calendar_slug: destination },
+            : { kind: "existing", calendarSlug: destination },
       }))
       const result = await api.icsFiles.import(props.path, targets)
       toast.success(importedMessage(result, calendars()))
@@ -167,8 +167,8 @@ function IcsImportForm(props: {
         <DialogTitle>{title()}</DialogTitle>
         <DialogDescription>
           {single()
-            ? props.preview.file_name
-            : `${props.preview.file_name} · ${eventsLabel(totalEvents(props.preview))}`}
+            ? props.preview.fileName
+            : `${props.preview.fileName} · ${eventsLabel(totalEvents(props.preview))}`}
         </DialogDescription>
       </DialogHeader>
 
@@ -202,10 +202,10 @@ function IcsImportForm(props: {
           )}
         </Each>
 
-        <If when={props.preview.skipped_count > 0}>
+        <If when={props.preview.skippedCount > 0}>
           <Text class={cn(typography.body(), "text-muted-foreground")}>
-            {eventsLabel(props.preview.skipped_count)} in this file couldn’t be read and will be
-            left out.
+            {eventsLabel(props.preview.skippedCount)} in this file couldn’t be read and will be left
+            out.
           </Text>
         </If>
         <If when={dropsGuests()}>

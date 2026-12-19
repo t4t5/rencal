@@ -66,7 +66,7 @@ function closestNextHour(): EventTime {
 }
 
 export const defaultCalendarId = computed(() => {
-  const editable = calendars().filter((calendar) => !calendar.read_only)
+  const editable = calendars().filter((calendar) => !calendar.readOnly)
   return (
     editable.find((calendar) => calendar.slug === defaultCalendar())?.slug ??
     editable[0]?.slug ??
@@ -193,7 +193,7 @@ export async function createDraftEvent() {
 
   const optimistic: CalendarEvent = {
     id: crypto.randomUUID(),
-    recurring_event_id: null,
+    recurringEventId: null,
     summary: event.summary,
     description: event.description,
     location: event.location,
@@ -204,12 +204,12 @@ export async function createDraftEvent() {
     status: "confirmed",
     availability: event.availability,
     recurrence: event.recurrence,
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: eventReminders,
     organizer: null,
     attendees: event.attendees,
     conference: event.conference,
-    calendar_slug: calendarSlug,
+    calendarSlug: calendarSlug,
     color: event.color,
     updated: null,
   }
@@ -222,7 +222,7 @@ export async function createDraftEvent() {
   let created: CalendarEvent
   try {
     created = await api.events.create({
-      calendar_slug: calendarSlug,
+      calendarSlug: calendarSlug,
       summary: event.summary,
       availability: event.availability,
       description: event.description,
@@ -251,7 +251,7 @@ export async function createDraftEvent() {
   void requestSync()
 }
 
-export const canCreate = computed(() => calendars().some((calendar) => !calendar.read_only))
+export const canCreate = computed(() => calendars().some((calendar) => !calendar.readOnly))
 
 const connectPrompt = signal(false)
 

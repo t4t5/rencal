@@ -1,12 +1,11 @@
 //! View plugins: the NSH bundles of installed plugin views, each run in an
 //! engine of its own by `rencal.plugin-view` (`plugin_view.rs`).
 
-use serde::{Deserialize, Serialize};
-use specta::Type;
+use nsh_core::element::JsObject;
 
 use crate::plugins;
 
-#[derive(Clone, Debug, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct ExternalView {
     /// `<plugin-id>/<view-id>`.
     pub id: String,
@@ -17,7 +16,7 @@ pub struct ExternalView {
     pub bundle: Option<String>,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, Default, JsObject)]
 pub struct ExternalViewsSnapshot {
     pub views: Vec<ExternalView>,
 }

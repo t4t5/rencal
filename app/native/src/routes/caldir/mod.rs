@@ -44,215 +44,249 @@ pub use types::{
     UpdateEventInput,
 };
 
+use nsh_core::element::JsError;
+use nsh_core::prelude::*;
+
 use crate::host::AppHandle;
-use crate::routes::RpcResult;
-use crate::state::{AppState, ProviderInfo};
-use std::sync::Arc;
+use crate::state::ProviderInfo;
+use crate::{run_async, run_sync};
 
-#[derive(Clone)]
-pub struct CaldirApiImpl {
-    state: Arc<AppState>,
-}
+/// Calendar, event, provider, sync, and caldir configuration operations.
+#[module]
+pub struct Caldir;
 
-impl CaldirApiImpl {
-    pub fn new(state: Arc<AppState>) -> Self {
-        Self { state }
-    }
-}
-
-/// Handlers take `&AppState`. Most are plain `fn`s: they block on disk I/O
-/// and never await. The few that talk to a provider are `async` and must not
-/// hold `state.caldir()` across an `.await` (the guard is `!Send`, so that is
-/// a compile error rather than a stall).
-impl CaldirApiImpl {
-    pub async fn list_calendars(self) -> RpcResult<Vec<Calendar>> {
-        list_calendars::handler(&self.state)
+// Handlers take `&AppState`. Most are plain `fn`s: they block on disk I/O
+// and never await. The few that talk to a provider are `async` and must not
+// hold `state.caldir()` across an `.await` (the guard is `!Send`, so that is
+// a compile error rather than a stall).
+#[module]
+impl Caldir {
+    /// Lists all configured calendars.
+    pub async fn list_calendars() -> Result<Vec<Calendar>, JsError> {
+        run_sync(|svc| list_calendars::handler(&svc.state)).await
     }
 
-    pub async fn list_contacts(self) -> RpcResult<Vec<Contact>> {
-        list_contacts::handler(&self.state)
+    /// Lists known attendee contacts from local events.
+    pub async fn list_contacts() -> Result<Vec<Contact>, JsError> {
+        run_sync(|svc| list_contacts::handler(&svc.state)).await
     }
 
+    /// Lists events overlapping `[start, end)` in the requested calendars.
     pub async fn list_events(
-        self,
         calendar_slugs: Vec<String>,
         start: String,
         end: String,
-    ) -> RpcResult<Vec<CalendarEvent>> {
-        list_events::handler(&self.state, calendar_slugs, start, end)
+    ) -> Result<Vec<CalendarEvent>, JsError> {
+        run_sync(move |svc| list_events::handler(&svc.state, calendar_slugs, start, end)).await
     }
 
+    /// Fetches a single stored event by calendar slug and event id.
     pub async fn get_event(
-        self,
         calendar_slug: String,
         event_id: String,
-    ) -> RpcResult<Option<CalendarEvent>> {
-        get_event::handler(&self.state, calendar_slug, event_id)
+    ) -> Result<Option<CalendarEvent>, JsError> {
+        run_sync(move |svc| get_event::handler(&svc.state, calendar_slug, event_id)).await
     }
 
+    /// Finds an event by UID (and optional recurrence id) across all calendars.
     pub async fn find_event(
-        self,
         uid: String,
         recurrence_id: Option<String>,
-    ) -> RpcResult<Option<CalendarEvent>> {
-        find_event::handler(&self.state, uid, recurrence_id)
+    ) -> Result<Option<CalendarEvent>, JsError> {
+        run_sync(move |svc| find_event::handler(&svc.state, uid, recurrence_id)).await
     }
 
-    pub async fn create_event(self, input: CreateEventInput) -> RpcResult<CalendarEvent> {
-        create_event::handler(&self.state, input)
+    /// Creates an event and returns the stored record.
+    pub async fn create_event(input: CreateEventInput) -> Result<CalendarEvent, JsError> {
+        run_sync(move |svc| create_event::handler(&svc.state, input)).await
     }
 
-    pub async fn update_event(self, input: UpdateEventInput) -> RpcResult<()> {
-        update_event::handler(&self.state, input)
+    /// Replaces an existing stored event (optionally moving calendars).
+    pub async fn update_event(input: UpdateEventInput) -> Result<(), JsError> {
+        run_sync(move |svc| update_event::handler(&svc.state, input)).await
     }
 
-    pub async fn delete_event(self, calendar_slug: String, event_id: String) -> RpcResult<()> {
-        delete_event::handler(&self.state, calendar_slug, event_id)
+    /// Deletes a single event or recurrence override.
+    pub async fn delete_event(calendar_slug: String, event_id: String) -> Result<(), JsError> {
+        run_sync(move |svc| delete_event::handler(&svc.state, calendar_slug, event_id)).await
     }
 
+    /// Deletes an entire recurring series and its overrides.
     pub async fn delete_recurring_series(
-        self,
         calendar_slug: String,
         uid: String,
-    ) -> RpcResult<()> {
-        delete_recurring_series::handler(&self.state, calendar_slug, uid)
+    ) -> Result<(), JsError> {
+        run_sync(move |svc| delete_recurring_series::handler(&svc.state, calendar_slug, uid)).await
     }
 
+    /// Splits a recurring series at one instance and returns the new master.
     pub async fn split_recurring_series_at(
-        self,
         input: SplitRecurringSeriesInput,
-    ) -> RpcResult<CalendarEvent> {
-        split_recurring_series_at::handler(&self.state, input)
+    ) -> Result<CalendarEvent, JsError> {
+        run_sync(move |svc| split_recurring_series_at::handler(&svc.state, input)).await
     }
 
-    pub async fn preview_ics(self, path: String) -> RpcResult<IcsPreview> {
-        preview_ics::handler(path)
+    /// Previews calendars and events in an `.ics` file without importing.
+    pub async fn preview_ics(path: String) -> Result<IcsPreview, JsError> {
+        run_sync(move |_| preview_ics::handler(path)).await
     }
 
+    /// Imports selected calendars from an `.ics` file.
     pub async fn import_ics(
-        self,
         path: String,
         targets: Vec<IcsImportTarget>,
-    ) -> RpcResult<IcsImportResult> {
-        import_ics::handler(&self.state, path, targets)
+    ) -> Result<IcsImportResult, JsError> {
+        run_sync(move |svc| import_ics::handler(&svc.state, path, targets)).await
     }
 
+    /// Searches events matching `query` across `calendar_slugs`.
     pub async fn search_events(
-        self,
         calendar_slugs: Vec<String>,
         query: String,
-    ) -> RpcResult<Vec<CalendarEvent>> {
-        search_events::handler(&self.state, calendar_slugs, query)
+    ) -> Result<Vec<CalendarEvent>, JsError> {
+        run_sync(move |svc| search_events::handler(&svc.state, calendar_slugs, query)).await
     }
 
-    pub async fn list_invites(self, calendar_slugs: Vec<String>) -> RpcResult<Vec<CalendarEvent>> {
-        list_invites::handler(&self.state, calendar_slugs)
+    /// Lists pending invitations across `calendar_slugs`.
+    pub async fn list_invites(calendar_slugs: Vec<String>) -> Result<Vec<CalendarEvent>, JsError> {
+        run_sync(move |svc| list_invites::handler(&svc.state, calendar_slugs)).await
     }
 
+    /// Updates the user's RSVP response on an event.
     pub async fn rsvp(
-        self,
         calendar_slug: String,
         event_id: String,
         response: ResponseStatus,
-    ) -> RpcResult<()> {
-        rsvp::handler(&self.state, calendar_slug, event_id, response)
+    ) -> Result<(), JsError> {
+        run_sync(move |svc| rsvp::handler(&svc.state, calendar_slug, event_id, response)).await
     }
 
-    pub async fn sync_preview(self) -> RpcResult<SyncPreviewResult> {
-        sync_preview::handler(&self.state).await
+    /// Previews pending push/pull sync changes across remote calendars.
+    pub async fn sync_preview() -> Result<SyncPreviewResult, JsError> {
+        run_async(|svc| async move { sync_preview::handler(&svc.state).await }).await
     }
 
-    pub async fn sync(self, allow_mass_delete: Vec<String>) -> RpcResult<Vec<SyncFailure>> {
-        sync::handler(&self.state, allow_mass_delete).await
-    }
-
-    pub async fn discard(self) -> RpcResult<Vec<SyncFailure>> {
-        discard::handler(&self.state).await
-    }
-
-    pub async fn list_providers(self) -> RpcResult<Vec<ProviderInfo>> {
-        list_providers::handler(&self.state)
-    }
-
-    pub async fn get_provider_connect_info(
-        self,
-        provider_name: String,
-    ) -> RpcResult<ProviderConnectInfo> {
-        get_provider_connect_info::handler(&self.state, provider_name).await
-    }
-
-    pub async fn check_provider_connection(
-        self,
-        provider_name: String,
-        account: String,
-    ) -> RpcResult<()> {
-        check_provider_connection::handler(&self.state, provider_name, account).await
-    }
-
-    pub async fn connect_provider(
-        self,
-        app: AppHandle,
-        provider_name: String,
-    ) -> RpcResult<Vec<Calendar>> {
-        connect_provider::handler(&self.state, app, provider_name).await
-    }
-
-    /// Stops waiting on a browser sign-in; its `connect_provider` call fails.
-    pub async fn cancel_provider_connect(self) -> RpcResult<()> {
-        self.state.browser_sign_ins.cancel();
-        Ok(())
-    }
-
-    pub async fn connect_provider_with_credentials(
-        self,
-        app: AppHandle,
-        provider_name: String,
-        credentials: Vec<CredentialFieldInput>,
-    ) -> RpcResult<CredentialsConnectResult> {
-        connect_provider_with_credentials::handler(&self.state, app, provider_name, credentials)
+    /// Syncs remote calendars, allowing mass deletes only for listed slugs.
+    pub async fn sync(allow_mass_delete: Vec<String>) -> Result<Vec<SyncFailure>, JsError> {
+        run_async(move |svc| async move { sync::handler(&svc.state, allow_mass_delete).await })
             .await
     }
 
+    /// Discards pending local changes instead of pushing them.
+    pub async fn discard() -> Result<Vec<SyncFailure>, JsError> {
+        run_async(|svc| async move { discard::handler(&svc.state).await }).await
+    }
+
+    /// Lists available calendar providers.
+    pub async fn list_providers() -> Result<Vec<ProviderInfo>, JsError> {
+        run_sync(|svc| list_providers::handler(&svc.state)).await
+    }
+
+    /// Queries the connection flow required for `provider_name`.
+    pub async fn get_provider_connect_info(
+        provider_name: String,
+    ) -> Result<ProviderConnectInfo, JsError> {
+        run_async(move |svc| async move {
+            get_provider_connect_info::handler(&svc.state, provider_name).await
+        })
+        .await
+    }
+
+    /// Verifies that a stored provider account can still connect.
+    pub async fn check_provider_connection(
+        provider_name: String,
+        account: String,
+    ) -> Result<(), JsError> {
+        run_async(move |svc| async move {
+            check_provider_connection::handler(&svc.state, provider_name, account).await
+        })
+        .await
+    }
+
+    /// Runs an OAuth connection flow for `provider_name` and returns added calendars.
+    pub async fn connect_provider(provider_name: String) -> Result<Vec<Calendar>, JsError> {
+        run_async(move |svc| async move {
+            connect_provider::handler(&svc.state, AppHandle, provider_name).await
+        })
+        .await
+    }
+
+    /// Stops waiting on a browser sign-in; its `connect_provider` call fails.
+    pub async fn cancel_provider_connect() -> Result<(), JsError> {
+        run_sync(|svc| {
+            svc.state.browser_sign_ins.cancel();
+            Ok(())
+        })
+        .await
+    }
+
+    /// Submits credentials for `provider_name`.
+    pub async fn connect_provider_with_credentials(
+        provider_name: String,
+        credentials: Vec<CredentialFieldInput>,
+    ) -> Result<CredentialsConnectResult, JsError> {
+        run_async(move |svc| async move {
+            connect_provider_with_credentials::handler(
+                &svc.state,
+                AppHandle,
+                provider_name,
+                credentials,
+            )
+            .await
+        })
+        .await
+    }
+
+    /// Creates a new local-only calendar.
     pub async fn create_local_calendar(
-        self,
         name: String,
         color: Option<String>,
-    ) -> RpcResult<Calendar> {
-        create_local_calendar::handler(&self.state, name, color)
+    ) -> Result<Calendar, JsError> {
+        run_sync(move |svc| create_local_calendar::handler(&svc.state, name, color)).await
     }
 
-    pub async fn rename_calendar(self, calendar_slug: String, name: String) -> RpcResult<()> {
-        rename_calendar::handler(&self.state, calendar_slug, name)
+    /// Renames a calendar.
+    pub async fn rename_calendar(calendar_slug: String, name: String) -> Result<(), JsError> {
+        run_sync(move |svc| rename_calendar::handler(&svc.state, calendar_slug, name)).await
     }
 
-    pub async fn set_calendar_color(self, calendar_slug: String, color: String) -> RpcResult<()> {
-        set_calendar_color::handler(&self.state, calendar_slug, color)
+    /// Sets a calendar's hex color.
+    pub async fn set_calendar_color(calendar_slug: String, color: String) -> Result<(), JsError> {
+        run_sync(move |svc| set_calendar_color::handler(&svc.state, calendar_slug, color)).await
     }
 
-    pub async fn delete_calendar(self, calendar_slug: String) -> RpcResult<()> {
-        delete_calendar::handler(&self.state, calendar_slug)
+    /// Deletes a local calendar.
+    pub async fn delete_calendar(calendar_slug: String) -> Result<(), JsError> {
+        run_sync(move |svc| delete_calendar::handler(&svc.state, calendar_slug)).await
     }
 
-    pub async fn delete_account(self, provider_name: String, account: String) -> RpcResult<()> {
-        delete_account::handler(&self.state, provider_name, account)
+    /// Removes a provider account's local calendars.
+    pub async fn delete_account(provider_name: String, account: String) -> Result<(), JsError> {
+        run_sync(move |svc| delete_account::handler(&svc.state, provider_name, account)).await
     }
 
-    pub async fn get_caldir_settings(self) -> RpcResult<CaldirSettings> {
-        get_config::get_caldir_settings(&self.state)
-    }
-    pub async fn set_time_format(self, time_format: TimeFormat) -> RpcResult<()> {
-        set_config::set_time_format(&self.state, time_format)
+    /// Reads caldir-backed settings.
+    pub async fn get_caldir_settings() -> Result<CaldirSettings, JsError> {
+        run_sync(|svc| get_config::get_caldir_settings(&svc.state)).await
     }
 
-    pub async fn set_default_reminders(self, minutes: Vec<i32>) -> RpcResult<()> {
-        set_config::set_default_reminders(&self.state, minutes)
+    /// Sets the preferred time format (`"24h"` or `"12h"`).
+    pub async fn set_time_format(time_format: TimeFormat) -> Result<(), JsError> {
+        run_sync(move |svc| set_config::set_time_format(&svc.state, time_format)).await
     }
 
-    pub async fn set_default_calendar(self, slug: Option<String>) -> RpcResult<()> {
-        set_config::set_default_calendar(&self.state, slug)
+    /// Sets default reminder offsets in minutes.
+    pub async fn set_default_reminders(minutes: Vec<i32>) -> Result<(), JsError> {
+        run_sync(move |svc| set_config::set_default_reminders(&svc.state, minutes)).await
     }
 
-    pub async fn set_calendar_dir(self, path: String) -> RpcResult<()> {
-        set_config::set_calendar_dir(&self.state, path)
+    /// Sets the default calendar slug for new events.
+    pub async fn set_default_calendar(slug: Option<String>) -> Result<(), JsError> {
+        run_sync(move |svc| set_config::set_default_calendar(&svc.state, slug)).await
+    }
+
+    /// Moves caldir's data directory.
+    pub async fn set_calendar_dir(path: String) -> Result<(), JsError> {
+        run_sync(move |svc| set_config::set_calendar_dir(&svc.state, path)).await
     }
 }

@@ -24,7 +24,7 @@ export function CalendarSelect(props: {
 }) {
   const items = () =>
     calendars()
-      .filter((calendar) => !calendar.read_only)
+      .filter((calendar) => !calendar.readOnly)
       .map((calendar) => ({ value: calendar.slug, title: calendar.name || calendar.slug }))
 
   return (

@@ -22,6 +22,11 @@ const pluginHost = {
   group: ["@/*", "!@/sdk", "@tauri-apps/*"],
   message: "Plugins reach the host only through `@/sdk`.",
 }
+const nativeBackend = {
+  name: "rencal/native",
+  message:
+    "Call the backend through `@/lib/api` (or `@/lib/api/internal`) instead of `rencal/native`.",
+}
 const apiImplementations = {
   group: ["@/lib/api/*", "!@/lib/api/internal"],
   message:
@@ -46,6 +51,14 @@ const appEventTransport = [
   "src/lib/api/notifications.transport.test.ts",
 ]
 
+// NSH backend boundary: only `app/lib/api/` and pure wire converters touch `rencal/native`.
+const nshApiBoundary = ["app/lib/api/**"]
+const nshWireConverters = [
+  "app/lib/cal-events.ts",
+  "app/lib/conference.ts",
+  "app/lib/event-time/rpc.ts",
+]
+
 const restrictImports = ({ paths = [], patterns }) => ({
   "no-restricted-imports": ["error", { paths, patterns }],
 })
@@ -58,6 +71,9 @@ export default tseslint.config(
       "website/**",
       "src/rpc/bindings.ts",
       "src/rpc/events.generated.ts",
+      "app/.nsh/**",
+      "app/native/**",
+      "app/target/**",
     ],
   },
   {
@@ -86,5 +102,28 @@ export default tseslint.config(
   {
     files: plugins,
     rules: restrictImports({ patterns: [parentImports, pluginHost] }),
+  },
+  {
+    files: ["app/**/*.{ts,tsx}"],
+    extends: [tseslint.configs.base],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      ...restrictImports({
+        paths: [nativeBackend],
+        patterns: [parentImports, apiImplementations],
+      }),
+    },
+  },
+  {
+    files: nshWireConverters,
+    rules: restrictImports({ patterns: [parentImports, apiImplementations] }),
+  },
+  {
+    files: nshApiBoundary,
+    rules: restrictImports({ patterns: [parentImports] }),
+  },
+  {
+    files: ["app/**/*.test.{ts,tsx}"],
+    rules: restrictImports({ patterns: [parentImports, apiImplementations] }),
   },
 )

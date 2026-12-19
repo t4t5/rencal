@@ -24,7 +24,7 @@ import {
 function makeEvent(start: EventTime, end: EventTime): CalendarEvent {
   return {
     id: "event",
-    recurring_event_id: null,
+    recurringEventId: null,
     summary: "Book pub quiz",
     description: null,
     location: null,
@@ -34,12 +34,12 @@ function makeEvent(start: EventTime, end: EventTime): CalendarEvent {
     status: "confirmed",
     availability: "busy",
     recurrence: null,
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: [],
     organizer: null,
     attendees: [],
     conference: null,
-    calendar_slug: "calendar",
+    calendarSlug: "calendar",
     color: null,
     updated: null,
     dateInfo: computeEventDateInfo(start, end),

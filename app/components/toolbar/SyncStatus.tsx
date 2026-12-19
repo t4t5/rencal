@@ -31,8 +31,8 @@ const shown = (pending: number): Shown => {
 
 const changesOf = (preview: SyncPreview) =>
   [
-    preview.to_pull_count > 0 && `${preview.to_pull_count} to pull`,
-    preview.to_push_count > 0 && `${preview.to_push_count} to push`,
+    preview.toPullCount > 0 && `${preview.toPullCount} to pull`,
+    preview.toPushCount > 0 && `${preview.toPushCount} to push`,
   ]
     .filter(Boolean)
     .join(", ")
@@ -43,10 +43,10 @@ function ChangesPreview() {
       <Text class={cn(typography.caption(), "font-medium text-tooltip-foreground")}>
         Click to sync
       </Text>
-      <Each of={pendingPreviews()} key={(preview) => preview.calendar_slug}>
+      <Each of={pendingPreviews()} key={(preview) => preview.calendarSlug}>
         {(preview) => (
           <Text class={cn(typography.caption(), "text-muted-foreground")}>
-            {calendarName(preview().calendar_slug)}: {changesOf(preview())}
+            {calendarName(preview().calendarSlug)}: {changesOf(preview())}
           </Text>
         )}
       </Each>
@@ -57,7 +57,7 @@ function ChangesPreview() {
 const calendarName = (slug: string) => calendarOf(slug)?.name ?? slug
 
 const failureText = (failure: SyncFailure) =>
-  `${failure.calendar_slug === null ? "Unknown calendar" : calendarName(failure.calendar_slug)}: ${failure.error.message}`
+  `${failure.calendarSlug == null ? "Unknown calendar" : calendarName(failure.calendarSlug)}: ${failure.error.message}`
 
 function SyncFailures() {
   return (
@@ -80,7 +80,7 @@ const hintText = (text: string | null) => (
 
 export function SyncStatus() {
   const pendingCount = () =>
-    pendingPreviews().reduce((sum, p) => sum + p.to_push_count + p.to_pull_count, 0)
+    pendingPreviews().reduce((sum, p) => sum + p.toPushCount + p.toPullCount, 0)
   const state = () => shown(pendingCount())
 
   return (

@@ -50,5 +50,5 @@ describe("suggestContacts", () => {
 })
 
 function contact(email: string, name: string, count: number): Contact {
-  return { email, name, count, last_seen: "2026-01-01" }
+  return { email, name, count, lastSeen: "2026-01-01" }
 }

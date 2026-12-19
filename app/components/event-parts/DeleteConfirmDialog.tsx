@@ -19,7 +19,7 @@ export function DeleteConfirmDialog() {
   const shown = computed<ReturnType<typeof deleteTarget>>(
     (last: ReturnType<typeof deleteTarget> | undefined) => deleteTarget() ?? last ?? null,
   )
-  const isRecurring = () => !!(shown()?.recurring_event_id || shown()?.recurrence)
+  const isRecurring = () => !!(shown()?.recurringEventId || shown()?.recurrence)
   const name = () => shown()?.summary
 
   return (

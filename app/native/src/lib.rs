@@ -1,6 +1,6 @@
-//! renCal's backend as the native module TSX imports from `rencal/native`.
-//! `Backend.call` reaches every procedure in `routes/dispatch.rs`, and
-//! `Backend.onEvent` delivers what `AppEvent` announces.
+//! renCal's backend as the native modules TSX imports from `rencal/native`.
+//! Each domain exposes a typed `#[module]`, and `Backend.onEvent` delivers
+//! typed `AppEvent`s.
 
 mod annotate;
 mod atomic_write;
@@ -35,26 +35,29 @@ mod time_zone;
 mod typography_classes;
 mod watchers;
 
+use std::collections::BTreeMap;
+use std::future::Future;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, OnceLock};
 
-use nsh_core::JsonValue;
+use nsh_core::element::JsError;
 use nsh_core::prelude::*;
-use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 
+use events::AppEvent;
 use host::AppHandle;
-use routes::agents::AgentsApiImpl;
-use routes::caldir::CaldirApiImpl;
-use routes::commands::CommandsApiImpl;
-use routes::config::ConfigApiImpl;
-use routes::dispatch::Router;
-use routes::keys::KeysApiImpl;
-use routes::omarchy::OmarchyApiImpl;
-use routes::platform::PlatformApiImpl;
-use routes::plugins::PluginsApiImpl;
-use routes::themes::ThemesApiImpl;
-use routes::views::ViewsApiImpl;
+use routes::RpcResult;
+use routes::agents::Agents;
+use routes::caldir::Caldir;
+use routes::commands::Commands;
+use routes::config::Config;
+use routes::error::{RpcError, RpcErrorKind};
+use routes::keys::Keys;
+use routes::omarchy::Omarchy;
+use routes::platform::Platform;
+use routes::plugins::Plugins;
+use routes::themes::Themes;
+use routes::views::Views;
 use state::{AppState, ProviderDirs};
 use tasks::spawn_task;
 
@@ -64,18 +67,34 @@ const APP_VERSION: &str = match option_env!("RENCAL_VERSION") {
     None => env!("CARGO_PKG_VERSION"),
 };
 
+/// Shared backend state initialized once on first native call.
+pub(crate) struct Services {
+    pub state: Arc<AppState>,
+    pub plugins: plugins::PluginManager,
+}
+
 /// The backend's own runtime: watchers and provider calls outlive any one
 /// engine task.
 static RUNTIME: LazyLock<Runtime> =
     LazyLock::new(|| Runtime::new().expect("failed to start the backend's runtime"));
 
-/// Set once `start` has loaded the state; a failed load is kept to report.
-static ROUTER: OnceLock<Result<Arc<Router>, String>> = OnceLock::new();
+/// Set once `load` has initialized the state; a failed load is kept to report.
+static SERVICES: OnceLock<Result<Arc<Services>, String>> = OnceLock::new();
 
 /// The crate's UI set: what TSX imports from `rencal/native`.
 #[native_module("rencal/native")]
 fn native(registry: &mut Registry) {
     registry.module::<Backend>();
+    registry.module::<Agents>();
+    registry.module::<Caldir>();
+    registry.module::<Commands>();
+    registry.module::<Config>();
+    registry.module::<Keys>();
+    registry.module::<Omarchy>();
+    registry.module::<Platform>();
+    registry.module::<Plugins>();
+    registry.module::<Themes>();
+    registry.module::<Views>();
 }
 
 /// The crate's native components: `rencal.plugin-view` (`plugin_view.rs`).
@@ -103,7 +122,7 @@ fn bundled_providers_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("providers"))
 }
 
-fn load() -> Result<Arc<Router>, String> {
+fn load() -> Result<Arc<Services>, String> {
     let provider_dirs = ProviderDirs {
         bundled: Some(bundled_providers_dir()),
         plugins: plugins::plugins_dir().ok(),
@@ -148,19 +167,7 @@ fn load() -> Result<Arc<Router>, String> {
     spawn_task("state bridge", state_bridge::run(AppHandle, state.clone()));
     watchers::spawn_all(&AppHandle, &state, &plugins);
 
-    Ok(Arc::new(Router {
-        state: state.clone(),
-        agents: AgentsApiImpl,
-        caldir: CaldirApiImpl::new(state.clone()),
-        commands: CommandsApiImpl::new(state.clone()),
-        config: ConfigApiImpl,
-        keys: KeysApiImpl,
-        omarchy: OmarchyApiImpl,
-        platform: PlatformApiImpl::new(state),
-        plugins: PluginsApiImpl::new(plugins),
-        themes: ThemesApiImpl,
-        views: ViewsApiImpl,
-    }))
+    Ok(Arc::new(Services { state, plugins }))
 }
 
 /// The `rencal:` links and `.ics` files among a launch's arguments, as URLs.
@@ -175,36 +182,54 @@ fn launch_urls(args: &[String]) -> Vec<String> {
     urls
 }
 
-fn router() -> Result<Arc<Router>, Value> {
-    ROUTER
+pub(crate) fn services() -> Result<Arc<Services>, JsError> {
+    SERVICES
         .get_or_init(load)
         .clone()
-        .map_err(|message| json!({ "kind": "configuration", "message": message }))
+        .map_err(|message| RpcError::new(RpcErrorKind::Configuration, message).into())
 }
 
-/// renCal's backend: calendars, events, settings, plugins.
+/// Runs a fallible async operation on the backend's Tokio runtime and converts
+/// `RpcError` into a `JsError` carrying `.kind` and `.message`.
+pub(crate) async fn run_async<T, F>(
+    work: impl FnOnce(Arc<Services>) -> F + Send + 'static,
+) -> Result<T, JsError>
+where
+    T: Send + 'static,
+    F: Future<Output = RpcResult<T>> + Send + 'static,
+{
+    let svc = services()?;
+    RUNTIME
+        .spawn(work(svc))
+        .await
+        .map_err(|err| RpcError::new(RpcErrorKind::Internal, err.to_string()))?
+        .map_err(Into::into)
+}
+
+/// Runs a fallible blocking operation on the backend's Tokio runtime.
+pub(crate) async fn run_sync<T>(
+    work: impl FnOnce(&Services) -> RpcResult<T> + Send + 'static,
+) -> Result<T, JsError>
+where
+    T: Send + 'static,
+{
+    let svc = services()?;
+    RUNTIME
+        .spawn_blocking(move || work(&svc))
+        .await
+        .map_err(|err| RpcError::new(RpcErrorKind::Internal, err.to_string()))?
+        .map_err(Into::into)
+}
+
+/// renCal's host utilities: events, time zones, theme painting, dialogs, launch args.
 #[module]
 pub struct Backend;
 
 #[module]
 impl Backend {
-    /// Runs the procedure `path` (`caldir.list_events`) with positional
-    /// arguments; resolves with `{ ok }`, or `{ err }` holding an `RpcError`.
-    pub async fn call(path: String, args: Vec<JsonValue>) -> JsonValue {
-        let task = RUNTIME.spawn(async move {
-            let router = router()?;
-            router.call(&path, args).await
-        });
-        match task.await {
-            Ok(Ok(value)) => json!({ "ok": value }),
-            Ok(Err(error)) => json!({ "err": error }),
-            Err(error) => json!({ "err": { "kind": "internal", "message": error.to_string() } }),
-        }
-    }
-
-    /// Calls `listener` with each `AppEvent`'s name and payload, for the
-    /// app's life: the promise resolves only if the backend goes away.
-    pub async fn on_event(#[args(name, payload)] listener: Callback<(String, JsonValue)>) {
+    /// Calls `listener` with each `AppEvent` for the app's life: the promise
+    /// resolves only if the backend goes away.
+    pub async fn on_event(#[args(event)] listener: Callback<AppEvent>) {
         let mut events = host::subscribe();
         while let Some(event) = next_event(&mut events).await {
             listener.post(event);
@@ -242,16 +267,19 @@ impl Backend {
 
     /// The colors of theme file `json` by token, as `#rrggbbaa`: previews paint
     /// a theme that isn't the one drawn.
-    pub async fn theme_colors(json: String, dark: bool) -> Result<JsonValue, String> {
+    pub async fn theme_colors(json: String, dark: bool) -> Result<BTreeMap<String, String>, String> {
         let tokens = nsh_base::tokens_of(Some(&json))?;
-        let colors = tokens.colors().map(|(name, color)| {
-            let color = if dark { color.dark } else { color.light };
-            (
-                name.to_owned(),
-                json!(format!("#{:08x}", nsh_core::Color::from(color).0)),
-            )
-        });
-        Ok(Value::Object(colors.collect()))
+        let colors = tokens
+            .colors()
+            .map(|(name, color)| {
+                let color = if dark { color.dark } else { color.light };
+                (
+                    name.to_owned(),
+                    format!("#{:08x}", nsh_core::Color::from(color).0),
+                )
+            })
+            .collect();
+        Ok(colors)
     }
 
     /// The path picked in the system's open dialog, a folder when `folder`,
@@ -287,10 +315,10 @@ impl Backend {
     }
 
     /// Opens the `rencal:` links or absolute file paths handed to us by NSH.
-    pub async fn open_launch_args(args: Vec<String>) -> Result<(), JsonValue> {
-        let router = router()?;
+    pub async fn open_launch_args(args: Vec<String>) -> Result<(), JsError> {
+        let svc = services()?;
         let urls = launch_urls(&args);
-        deep_links::enqueue_urls(&AppHandle, &router.state.deep_links, &urls);
+        deep_links::enqueue_urls(&AppHandle, &svc.state.deep_links, &urls);
         Ok(())
     }
 
@@ -334,9 +362,7 @@ fn has_default_route(ipv4: &str, ipv6: &str) -> bool {
 
 /// The next event; `None` once the sender is gone. A lagged receiver skips
 /// ahead, since events only mean "refetch".
-async fn next_event(
-    events: &mut tokio::sync::broadcast::Receiver<(String, Value)>,
-) -> Option<(String, Value)> {
+async fn next_event(events: &mut tokio::sync::broadcast::Receiver<AppEvent>) -> Option<AppEvent> {
     use tokio::sync::broadcast::error::RecvError;
     loop {
         match events.recv().await {

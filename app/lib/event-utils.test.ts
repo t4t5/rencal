@@ -18,13 +18,13 @@ const calendar: Calendar = {
   provider: "caldav",
   account: "AB12345@sync.infomaniak.com",
   email: "first.last@company.ch",
-  read_only: false,
+  readOnly: false,
 }
 
 function invite(start = date("2026-10-13"), end = date("2026-10-13")): CalendarEvent {
   return {
     id: "invite",
-    recurring_event_id: null,
+    recurringEventId: null,
     summary: "Invite",
     description: null,
     location: null,
@@ -34,15 +34,15 @@ function invite(start = date("2026-10-13"), end = date("2026-10-13")): CalendarE
     status: "confirmed",
     availability: "busy",
     recurrence: null,
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: [],
-    organizer: { name: null, email: "organizer@example.com", response_status: null },
+    organizer: { name: null, email: "organizer@example.com", responseStatus: null },
     attendees: [
-      { name: null, email: "organizer@example.com", response_status: "accepted" },
-      { name: null, email: "First.Last@company.ch", response_status: "needs-action" },
+      { name: null, email: "organizer@example.com", responseStatus: "accepted" },
+      { name: null, email: "First.Last@company.ch", responseStatus: "needs-action" },
     ],
     conference: null,
-    calendar_slug: "work",
+    calendarSlug: "work",
     color: null,
     updated: null,
     dateInfo: computeEventDateInfo(start, end),

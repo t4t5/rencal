@@ -15,12 +15,12 @@ import {
   syncStatus,
 } from "@/stores/sync"
 
-const preview = (calendar_slug: string, counts: Partial<SyncPreview> = {}): SyncPreview =>
+const preview = (calendarSlug: string, counts: Partial<SyncPreview> = {}): SyncPreview =>
   ({
-    calendar_slug,
-    to_push_count: 0,
-    to_pull_count: 0,
-    to_push_delete_count: 0,
+    calendarSlug,
+    toPushCount: 0,
+    toPullCount: 0,
+    toPushDeleteCount: 0,
     ...counts,
   }) as SyncPreview
 
@@ -34,8 +34,8 @@ const sync = api.sync as unknown as Stubbed & {
 }
 
 const fastmailFailure: SyncFailure = {
-  calendar_slug: "fastmail",
-  error: { kind: "provider_failure", message: "malformed resource" },
+  calendarSlug: "fastmail",
+  error: { kind: "providerFailure", message: "malformed resource" },
 }
 const calendarsApi = api.calendars as unknown as { list: () => Promise<Calendar[]> }
 
@@ -79,14 +79,14 @@ describe("sync", () => {
 
   it("does nothing without a provider calendar", async () => {
     await setCalendars([{ slug: "local", provider: null }])
-    previews = [preview("local", { to_pull_count: 1 })]
+    previews = [preview("local", { toPullCount: 1 })]
     await syncNow()
     expect(ran).toEqual([])
     expect(pendingPreviews()).toEqual([])
   })
 
   it("applies what a manual sync finds, and clears it", async () => {
-    previews = [preview("work", { to_pull_count: 2 })]
+    previews = [preview("work", { toPullCount: 2 })]
     await syncNow()
     expect(ran).toEqual([[]])
     expect(pendingPreviews()).toEqual([])
@@ -94,9 +94,9 @@ describe("sync", () => {
   })
 
   it("holds a large deletion for confirmation, and syncs nothing else meanwhile", async () => {
-    previews = [preview("work", { to_push_count: 12, to_push_delete_count: 12 })]
+    previews = [preview("work", { toPushCount: 12, toPushDeleteCount: 12 })]
     await syncNow()
-    expect(pendingMassDelete()?.map((p) => p.calendar_slug)).toEqual(["work"])
+    expect(pendingMassDelete()?.map((p) => p.calendarSlug)).toEqual(["work"])
     expect(pendingPreviews()).toHaveLength(1)
 
     ran = []
@@ -110,7 +110,7 @@ describe("sync", () => {
   })
 
   it("can restore the events instead, or leave them for later", async () => {
-    previews = [preview("work", { to_push_count: 12, to_push_delete_count: 12 })]
+    previews = [preview("work", { toPushCount: 12, toPushDeleteCount: 12 })]
     await syncNow()
     await discardMassDelete()
     expect(discarded).toBe(1)
@@ -133,14 +133,14 @@ describe("sync", () => {
   })
 
   it("only previews while auto-sync is off", async () => {
-    previews = [preview("work", { to_pull_count: 1 })]
+    previews = [preview("work", { toPullCount: 1 })]
     await requestSync()
     expect(syncStatus()).toBe("idle")
   })
 
   describe("a calendar failing to sync", () => {
     it("does not stop the others from syncing", async () => {
-      previews = [preview("work", { to_pull_count: 1 })]
+      previews = [preview("work", { toPullCount: 1 })]
       previewFailures = [fastmailFailure]
       runFailures = [fastmailFailure]
       await syncNow()
@@ -150,7 +150,7 @@ describe("sync", () => {
     })
 
     it("reports the run's failures over the preview's", async () => {
-      previews = [preview("work", { to_pull_count: 1 })]
+      previews = [preview("work", { toPullCount: 1 })]
       previewFailures = [fastmailFailure]
       await syncNow()
       expect(syncFailures()).toEqual([])

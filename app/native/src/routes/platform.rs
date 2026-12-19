@@ -38,31 +38,30 @@ pub fn needs_native_decorations() -> bool {
     false
 }
 
+use nsh_core::element::JsError;
+use nsh_core::prelude::*;
+
 use crate::deep_links::{EventDeepLink, PluginInstallLink};
-use crate::state::AppState;
-use std::sync::Arc;
+use crate::run_sync;
 
-#[derive(Clone)]
-pub struct PlatformApiImpl {
-    state: Arc<AppState>,
-}
+/// OS-level deep link and opened-file queues.
+#[module]
+pub struct Platform;
 
-impl PlatformApiImpl {
-    pub fn new(state: Arc<AppState>) -> Self {
-        Self { state }
-    }
-}
-
-impl PlatformApiImpl {
-    pub async fn take_pending_event_links(self) -> Vec<EventDeepLink> {
-        self.state.deep_links.take()
+#[module]
+impl Platform {
+    /// Drains pending `rencal://event` deep links.
+    pub async fn take_pending_event_links() -> Result<Vec<EventDeepLink>, JsError> {
+        run_sync(|svc| Ok(svc.state.deep_links.take())).await
     }
 
-    pub async fn take_pending_plugin_install(self) -> Option<PluginInstallLink> {
-        self.state.deep_links.take_plugin_install()
+    /// Takes the pending `rencal://plugin/install` deep link, if any.
+    pub async fn take_pending_plugin_install() -> Result<Option<PluginInstallLink>, JsError> {
+        run_sync(|svc| Ok(svc.state.deep_links.take_plugin_install())).await
     }
 
-    pub async fn take_pending_ics_file(self) -> Option<String> {
-        self.state.deep_links.take_ics_file()
+    /// Takes the next pending `.ics` file path opened by the OS, if any.
+    pub async fn take_pending_ics_file() -> Result<Option<String>, JsError> {
+        run_sync(|svc| Ok(svc.state.deep_links.take_ics_file())).await
     }
 }

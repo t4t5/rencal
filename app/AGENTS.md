@@ -24,8 +24,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 
 ## Layout
 
-- `native/`: the backend, a workspace of its own: `crates/` holds the config, reminder and plugin-contract crates and the `rencal-notifierd` daemon (symlinks into `../src-tauri` for now, as are `caldir-providers.sha256` and the icon; they move here when that directory goes); `providers/` is where `just nsh-providers` puts caldir's provider binaries. `routes/dispatch.rs` lists every procedure, reached through `Backend.call`. `host.rs` is how it reaches the UI: events out, URLs opened.
-- `rpc/`: `bindings.ts` is the typed contract, kept in step with `native/src/routes` by hand. `proxy.ts` gives `rpc.caldir.list_events(...)` over `Backend.call`.
+- `native/`: the backend, a workspace of its own: `crates/` holds the config, reminder and plugin-contract crates and the `rencal-notifierd` daemon (symlinks into `../src-tauri` for now, as are `caldir-providers.sha256` and the icon; they move here when that directory goes); `providers/` is where `just nsh-providers` puts caldir's provider binaries. Each domain in `routes/` is a typed `#[module]` exported under `rencal/native` (DTOs derive `JsObject` / `PropEnum`, errors map `RpcError` to `JsError` carrying `.kind`, and `nsh check` generates `.nsh/types/rencal/native.d.ts` automatically). `host.rs` is how it reaches the UI: typed `AppEvent`s out via `Backend.onEvent`, URLs opened.
 - `lib/`: logic from `../src/lib`, unchanged wherever possible. Keep its tests passing.
 - `stores/`: module-level signals, in place of React contexts. One owner per piece of state; read through functions.
 - `components/`, `views/`: UI. `components/ui/` is the styled kit over `nsh/base`.
@@ -38,7 +37,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - Colors are theme tokens (`bg-selected`, `text-muted-foreground`). The one exception is event colors, from `lib/event-paint.ts`, which come from data.
 - Text takes a role, never a scale size: `typography.caption()` from `@/themes` (the roles are in `themes/typography.ts`) is the role's size with its face's font, case and weight, all from the theme. Weight or color classes go after it; `font-mono` is only for code. Bold and semibold go through `emphasis(face)`: Geist Mono has no bold, and GTK would fake one where the web drew regular. Radii go through tokens (`rounded-(--radius-md)`), because Ren's are 0.
 - Control sizes go through tokens: `h-(--control-height)`, `p-(--layout-padding)`.
-- Backend access goes through `@/lib/api`, never `rpc` directly.
+- Backend access goes through `@/lib/api` (or `@/lib/api/internal`), never `rencal/native` directly; ESLint enforces this.
 
 ## What differs from React and the web
 

@@ -13,8 +13,7 @@ use std::sync::Arc;
 
 use caldir_core::{Caldir, CaldirConfig, CaldirError, Event, ProviderRegistry};
 use parking_lot::{RwLock, RwLockReadGuard};
-use serde::Serialize;
-use specta::Type;
+use nsh_core::element::JsObject;
 use tokio::sync::watch;
 
 use crate::control::PendingCommands;
@@ -34,7 +33,7 @@ pub struct ProviderDirs {
 }
 
 /// A provider renCal can run, and what to show for it.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Debug, Eq, PartialEq, JsObject)]
 pub struct ProviderInfo {
     pub slug: String,
     /// From the manifest of a plugin contributing `slug`.
@@ -47,8 +46,8 @@ pub struct ProviderInfo {
     pub on_path: bool,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Type)]
-#[serde(tag = "kind", rename_all = "lowercase")]
+#[derive(Clone, Debug, Eq, PartialEq, JsObject)]
+#[prop(tag = "kind")]
 pub enum ProviderSource {
     Bundled,
     Plugin { id: String },

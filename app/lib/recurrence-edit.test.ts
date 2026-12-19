@@ -6,7 +6,7 @@ import { describe, expect, it } from "@/lib/testing/vitest"
 import { anchorRangeToRecurringMaster, withPendingEdits } from "./recurrence-edit"
 
 const zoned = (wallclock: string) =>
-  fromRpcEventTime({ kind: "datetime_zoned", wallclock, tzid: "Europe/London" })
+  fromRpcEventTime({ kind: "datetimeZoned", wallclock, tzid: "Europe/London" })
 const date = (value: string) => fromRpcEventTime({ kind: "date", date: value })
 
 describe("anchorRangeToRecurringMaster", () => {
@@ -31,12 +31,12 @@ describe("anchorRangeToRecurringMaster", () => {
     const result = anchorRangeToRecurringMaster(current, zoned("2021-08-24T09:00:00"))
 
     expect(toRpcEventTime(result.start)).toEqual({
-      kind: "datetime_zoned",
+      kind: "datetimeZoned",
       wallclock: "2021-08-24T10:30:00",
       tzid: "Europe/London",
     })
     expect(toRpcEventTime(result.end)).toEqual({
-      kind: "datetime_zoned",
+      kind: "datetimeZoned",
       wallclock: "2021-08-24T11:30:00",
       tzid: "Europe/London",
     })
@@ -48,7 +48,7 @@ describe("withPendingEdits", () => {
     const range = { start: zoned(start), end: zoned(end) }
     return {
       id,
-      recurring_event_id: "standup",
+      recurringEventId: "standup",
       summary: "Standup",
       description: null,
       location: null,
@@ -57,12 +57,12 @@ describe("withPendingEdits", () => {
       status: "confirmed",
       availability: "busy",
       recurrence: null,
-      master_recurrence: null,
+      masterRecurrence: null,
       reminders: [],
       organizer: null,
       attendees: [],
       conference: null,
-      calendar_slug: "work",
+      calendarSlug: "work",
       color: null,
       updated: null,
       dateInfo: computeEventDateInfo(range.start, range.end),
@@ -95,7 +95,7 @@ describe("withPendingEdits", () => {
   })
 
   it("finds an occurrence moved to another calendar by its original identity", () => {
-    const elsewhere = { ...monday, calendar_slug: "home" }
+    const elsewhere = { ...monday, calendarSlug: "home" }
 
     expect(withPendingEdits([monday], [{ current: elsewhere, original: monday }])).toEqual([
       elsewhere,

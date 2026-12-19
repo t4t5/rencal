@@ -25,7 +25,7 @@ function AttendeeRow(props: { attendee: EventAttendee; label?: string; onRemove?
     <View tooltip={hasName() ? <Tooltip label={props.attendee.email} /> : undefined}>
       <Item class="group min-h-(--control-height) border border-transparent py-1">
         <ItemMedia>
-          <StatusDot status={props.attendee.response_status} />
+          <StatusDot status={props.attendee.responseStatus} />
         </ItemMedia>
         <ItemContent class="flex-row items-center gap-2">
           <Text class={cn(typography.body(), "truncate text-foreground")}>
@@ -145,7 +145,7 @@ export function AttendeesDisplay(props: {
     }
     const exists = list().some((attendee) => attendeeKey(attendee.email) === email)
     if (!exists && organizerKey() !== email) {
-      props.onAttendeesChange?.([...list(), { name: null, email, response_status: "needs-action" }])
+      props.onAttendeesChange?.([...list(), { name: null, email, responseStatus: "needs-action" }])
     }
     clearField()
   }
@@ -155,7 +155,7 @@ export function AttendeesDisplay(props: {
     if (!contact || !isValidContactEmail(contact.email)) return
     props.onAttendeesChange?.([
       ...list(),
-      { name: contact.name, email: contact.email, response_status: "needs-action" },
+      { name: contact.name ?? null, email: contact.email, responseStatus: "needs-action" },
     ])
     clearField()
   }

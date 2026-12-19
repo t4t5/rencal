@@ -40,11 +40,11 @@ import { instantForOrdering } from "./event-time/projections"
 import { fromRpcEventTime, toRpcEventTime } from "./event-time/rpc"
 
 const date = (s: string): EventTime => fromRpcEventTime({ kind: "date", date: s })
-const utc = (s: string): EventTime => fromRpcEventTime({ kind: "datetime_utc", instant: s })
+const utc = (s: string): EventTime => fromRpcEventTime({ kind: "datetimeUtc", instant: s })
 const floating = (s: string): EventTime =>
-  fromRpcEventTime({ kind: "datetime_floating", wallclock: s })
+  fromRpcEventTime({ kind: "datetimeFloating", wallclock: s })
 const zoned = (wallclock: string, tzid: string): EventTime =>
-  fromRpcEventTime({ kind: "datetime_zoned", wallclock, tzid })
+  fromRpcEventTime({ kind: "datetimeZoned", wallclock, tzid })
 
 describe("RPC round-trip", () => {
   it("date", () => {
@@ -53,13 +53,13 @@ describe("RPC round-trip", () => {
   })
 
   it("datetime_floating", () => {
-    const w = { kind: "datetime_floating" as const, wallclock: "2026-04-28T09:00:00" }
+    const w = { kind: "datetimeFloating" as const, wallclock: "2026-04-28T09:00:00" }
     expect(toRpcEventTime(fromRpcEventTime(w))).toEqual(w)
   })
 
   it("datetime_zoned preserves tzid", () => {
     const w = {
-      kind: "datetime_zoned" as const,
+      kind: "datetimeZoned" as const,
       wallclock: "2026-04-28T09:00:00",
       tzid: "America/Los_Angeles",
     }
@@ -67,7 +67,7 @@ describe("RPC round-trip", () => {
   })
 
   it("datetime_utc round-trips by instant", () => {
-    const w = { kind: "datetime_utc" as const, instant: "2026-04-28T10:00:00Z" }
+    const w = { kind: "datetimeUtc" as const, instant: "2026-04-28T10:00:00Z" }
     const round = toRpcEventTime(fromRpcEventTime(w))
     // The string form may differ ("Z" vs "+00:00"), so compare by parsed instant.
     expect(fromRpcEventTime(round)).toEqual(fromRpcEventTime(w))
@@ -563,7 +563,7 @@ describe("withEventTimeZone", () => {
   it("keeps the wallclock and moves the instant for zoned times", () => {
     const et = withEventTimeZone(zoned("2026-04-28T09:00:00", "Europe/Stockholm"), "Europe/London")
     expect(toRpcEventTime(et)).toEqual({
-      kind: "datetime_zoned",
+      kind: "datetimeZoned",
       wallclock: "2026-04-28T09:00:00",
       tzid: "Europe/London",
     })
@@ -573,7 +573,7 @@ describe("withEventTimeZone", () => {
   it("pins a floating time to the zone", () => {
     const et = withEventTimeZone(floating("2026-04-28T09:00:00"), "Asia/Kolkata")
     expect(toRpcEventTime(et)).toEqual({
-      kind: "datetime_zoned",
+      kind: "datetimeZoned",
       wallclock: "2026-04-28T09:00:00",
       tzid: "Asia/Kolkata",
     })
@@ -586,7 +586,7 @@ describe("withEventTimeZone", () => {
       // 07:00Z reads as 09:00 in Stockholm, so London gets 09:00 too.
       const et = withEventTimeZone(utc("2026-04-28T07:00:00Z"), "Europe/London")
       expect(toRpcEventTime(et)).toEqual({
-        kind: "datetime_zoned",
+        kind: "datetimeZoned",
         wallclock: "2026-04-28T09:00:00",
         tzid: "Europe/London",
       })
@@ -611,12 +611,12 @@ describe("withRangeTimeZone", () => {
       "America/New_York",
     )
     expect(toRpcEventTime(range.start)).toEqual({
-      kind: "datetime_zoned",
+      kind: "datetimeZoned",
       wallclock: "2026-04-28T09:00:00",
       tzid: "America/New_York",
     })
     expect(toRpcEventTime(range.end)).toEqual({
-      kind: "datetime_zoned",
+      kind: "datetimeZoned",
       wallclock: "2026-04-28T10:30:00",
       tzid: "America/New_York",
     })
@@ -633,12 +633,12 @@ describe("withRangeViewerZone", () => {
         end: zoned("2026-04-28T10:30:00", "Europe/London"),
       })
       expect(toRpcEventTime(range.start)).toEqual({
-        kind: "datetime_zoned",
+        kind: "datetimeZoned",
         wallclock: "2026-04-28T10:00:00",
         tzid: "Europe/Stockholm",
       })
       expect(toRpcEventTime(range.end)).toEqual({
-        kind: "datetime_zoned",
+        kind: "datetimeZoned",
         wallclock: "2026-04-28T11:30:00",
         tzid: "Europe/Stockholm",
       })

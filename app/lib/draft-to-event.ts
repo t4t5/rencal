@@ -14,7 +14,7 @@ export function draftToCalendarEvent(draft: DraftEvent): CalendarEvent | null {
   if (draft.calendarId == null) return null
   return {
     id: DRAFT_ID,
-    recurring_event_id: null,
+    recurringEventId: null,
     summary: draft.summary,
     description: draft.description,
     location: draft.location,
@@ -25,12 +25,12 @@ export function draftToCalendarEvent(draft: DraftEvent): CalendarEvent | null {
     status: "confirmed",
     availability: draft.availability,
     recurrence: draft.recurrence,
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: [],
     organizer: null,
     attendees: draft.attendees,
     conference: draft.conference,
-    calendar_slug: draft.calendarId,
+    calendarSlug: draft.calendarId,
     color: draft.color,
     updated: null,
   }

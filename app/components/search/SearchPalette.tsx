@@ -30,7 +30,7 @@ const whenOf = (event: CalendarEvent) =>
 function ResultRow(props: { event: CalendarEvent | undefined }) {
   const paint = () => {
     const event = props.event
-    return eventPaint(event?.color ?? (event && calendarOf(event.calendar_slug)?.color) ?? null)
+    return eventPaint(event?.color ?? (event && calendarOf(event.calendarSlug)?.color) ?? null)
   }
   const rsvp = () => (props.event ? getUserResponseStatus(props.event, calendars()) : null)
   const faded = () => rsvp() === "declined" || rsvp() === "needs-action"
@@ -65,7 +65,7 @@ export function SearchPalette() {
 
   const search = async (id: number, text: string, slugs: string[]) => {
     try {
-      const found = await api.events.search({ calendar_slugs: slugs, query: text })
+      const found = await api.events.search({ calendarSlugs: slugs, query: text })
       if (id === latestSearch) results.set(prepareSearchResults(found))
     } catch (error) {
       logger.error("Event search failed:", error)

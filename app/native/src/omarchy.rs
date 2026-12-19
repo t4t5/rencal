@@ -4,20 +4,17 @@ use std::path::{Path, PathBuf};
 
 use crate::host::AppHandle;
 use notify::RecursiveMode;
-use serde::{Deserialize, Serialize};
-use specta::Type;
+use nsh_core::element::{JsObject, PropEnum};
 
 use crate::fs_watch::{is_any_change, watch_debounced};
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, Type, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PropEnum, PartialEq, Eq)]
 pub enum OmarchyMode {
-    #[serde(rename = "dark")]
     Dark,
-    #[serde(rename = "light")]
     Light,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, Type, PartialEq, Eq)]
+#[derive(Clone, Debug, JsObject, PartialEq, Eq)]
 pub struct OmarchyColors {
     pub mode: OmarchyMode,
     /// Active theme slug (e.g. `tokyo-night`), if resolvable.
@@ -198,7 +195,7 @@ pub async fn run_watcher(app: AppHandle) {
 
     while watch.changed().await.is_some() {
         if let Some(colors) = read_colors() {
-            let _ = AppEvent::OmarchyThemeChanged(colors).emit(&app);
+            AppEvent::OmarchyThemeChanged { payload: colors }.emit(&app);
         }
     }
 }

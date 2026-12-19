@@ -40,7 +40,10 @@ pub async fn run_watcher(app: AppHandle) {
     };
 
     while watch.changed().await.is_some() {
-        let _ = AppEvent::KeysChanged(keys::load()).emit(&app);
+        AppEvent::KeysChanged {
+            payload: keys::load(),
+        }
+        .emit(&app);
     }
 }
 

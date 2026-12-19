@@ -84,7 +84,7 @@ const cache = new Map<string, EventPaint>()
 let cachedFor = -1
 
 /** The paint of events colored `color`; reading it follows the theme. */
-export function eventPaint(color: string | null): EventPaint {
+export function eventPaint(color: string | null | undefined): EventPaint {
   const version = themeVersion()
   if (version !== cachedFor) {
     cache.clear()

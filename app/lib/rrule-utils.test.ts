@@ -30,7 +30,7 @@ function recurringEvent({
 
   return {
     id: "weekly-event",
-    recurring_event_id: null,
+    recurringEventId: null,
     summary: "Weekly event",
     description: null,
     location: null,
@@ -40,12 +40,12 @@ function recurringEvent({
     status: "confirmed",
     availability: "busy",
     recurrence: { rrule, exdates, rdates },
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: [],
     organizer: null,
     attendees: [],
     conference: null,
-    calendar_slug: "calendar",
+    calendarSlug: "calendar",
     color: null,
     updated: null,
     dateInfo: computeEventDateInfo(start, end),

@@ -12,10 +12,10 @@ export type PluginListItem = {
   repo: string | null
   version: string | null
   description: string | null
-  preview_url: string | null
+  previewUrl: string | null
   contributions: ContributionKind[]
   stars: number
-  released_at: string | null
+  releasedAt: string | null
   /** In the renCal catalog. */
   listed: boolean
   installed: InstalledPlugin | null
@@ -38,7 +38,7 @@ export function viewNotice(plugin: PluginListItem, views: ExternalView[], suppor
   if (!plugin.contributions.includes("view")) return null
   if (!supported) return "Plugin views are currently available on Linux and macOS only."
   if (!plugin.installed) return "Views need an NSH build to appear in this version of renCal."
-  const legacy = views.filter((view) => view.plugin_id === plugin.id && !view.bundle)
+  const legacy = views.filter((view) => view.pluginId === plugin.id && !view.bundle)
   if (!legacy.length) return null
   return `Only a React build is installed for ${legacy.map((view) => view.name).join(", ")}. Update the plugin when an NSH build is available.`
 }
@@ -61,21 +61,23 @@ export function mergePlugins(
         return {
           ...entry,
           version: catalogVersion(entry.tag),
-          preview_url: entry.preview_url ?? null,
+          previewUrl: entry.previewUrl ?? null,
           contributions: entry.contributions ?? [],
           stars: entry.stars ?? 0,
-          released_at: entry.released_at ?? null,
+          releasedAt: entry.releasedAt ?? null,
           listed: true,
           installed: null,
         }
       }
       return {
         ...plugin,
-        description: entry.description ?? plugin.description,
-        preview_url: entry.preview_url ?? plugin.preview_url,
+        repo: plugin.repo ?? null,
+        version: plugin.version ?? null,
+        description: entry.description ?? plugin.description ?? null,
+        previewUrl: entry.previewUrl ?? plugin.previewUrl ?? null,
         contributions: entry.contributions ?? plugin.contributions,
         stars: entry.stars ?? 0,
-        released_at: entry.released_at ?? null,
+        releasedAt: entry.releasedAt ?? null,
         listed: true,
         installed: plugin,
       }
@@ -84,8 +86,12 @@ export function mergePlugins(
       .filter((plugin) => !catalogIds.has(plugin.id))
       .map((plugin) => ({
         ...plugin,
+        repo: plugin.repo ?? null,
+        version: plugin.version ?? null,
+        description: plugin.description ?? null,
+        previewUrl: plugin.previewUrl ?? null,
         stars: 0,
-        released_at: null,
+        releasedAt: null,
         listed: false,
         installed: plugin,
       })),
@@ -108,10 +114,10 @@ export function resolveSelection(
     repo: selection.repo,
     version: null,
     description: null,
-    preview_url: null,
+    previewUrl: null,
     contributions: [],
     stars: 0,
-    released_at: null,
+    releasedAt: null,
     listed: false,
     installed: null,
   }
@@ -124,7 +130,7 @@ function catalogVersion(tag: string): string {
 
 export type PluginSort = "stars" | "latest"
 
-const hasUpdate = (plugin: PluginListItem) => Boolean(plugin.installed?.update_version)
+const hasUpdate = (plugin: PluginListItem) => Boolean(plugin.installed?.updateVersion)
 
 /**
  * Updatable plugins sort first. Unlisted plugins have no stars or release
@@ -140,7 +146,7 @@ export function comparePlugins(
   const byKey =
     sort === "stars"
       ? right.stars - left.stars
-      : (right.released_at ?? "").localeCompare(left.released_at ?? "")
+      : (right.releasedAt ?? "").localeCompare(left.releasedAt ?? "")
   return byKey || left.name.localeCompare(right.name, undefined, { sensitivity: "base" })
 }
 
@@ -155,7 +161,7 @@ export function visiblePlugins(
     .filter(
       (plugin) =>
         (!installedOnly || plugin.installed) &&
-        `${plugin.name} ${plugin.repo ?? ""} ${plugin.installed?.local_dir ?? ""} ${plugin.description ?? ""} ${isProvider(plugin) ? "provider" : ""}`
+        `${plugin.name} ${plugin.repo ?? ""} ${plugin.installed?.localDir ?? ""} ${plugin.description ?? ""} ${isProvider(plugin) ? "provider" : ""}`
           .toLowerCase()
           .includes(query),
     )

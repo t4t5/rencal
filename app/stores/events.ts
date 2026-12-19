@@ -59,7 +59,7 @@ let settled: Promise<void> = Promise.resolve()
 
 const fetchRanges = async (ranges: readonly DateRange[], slugs: string[]) =>
   (
-    await Promise.all(ranges.map((range) => api.events.list({ calendar_slugs: slugs, range })))
+    await Promise.all(ranges.map((range) => api.events.list({ calendarSlugs: slugs, range })))
   ).flat()
 
 async function runReload(load: number) {

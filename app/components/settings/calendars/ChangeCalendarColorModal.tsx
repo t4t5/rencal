@@ -22,7 +22,7 @@ export function ChangeCalendarColorModal(props: {
   onClose: () => void
   onSubmit: (color: string) => Promise<void>
 }) {
-  const initialHue = hexToHue(props.calendar.color)
+  const initialHue = hexToHue(props.calendar.color ?? null)
   const hue = signal(initialHue)
   const color = signal(props.calendar.color ?? hueToHex(initialHue))
   const saving = signal(false)

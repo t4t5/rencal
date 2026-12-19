@@ -96,12 +96,12 @@ export function EditEvent(props: {
   // stores/recurrence.ts applies it to the series on save.
   const changeRecurrence = (rrule: RRule | RRuleSet | null) => {
     const next = rruleToRecurrence(rrule, dirty().start)
-    update(dirty().recurring_event_id ? { master_recurrence: next } : { recurrence: next })
+    update(dirty().recurringEventId ? { masterRecurrence: next } : { recurrence: next })
   }
 
   const recurrence = () => {
     const event = dirty()
-    const effective = event.recurring_event_id ? event.master_recurrence : event.recurrence
+    const effective = event.recurringEventId ? event.masterRecurrence : event.recurrence
     return effective ? recurrenceToRRuleSet(effective) : null
   }
 
@@ -169,11 +169,11 @@ export function EditEvent(props: {
         onLocationChange={(location) => update({ location: location || null })}
         url={dirty().url}
         onUrlChange={(url) => update({ url: url || null })}
-        calendar={calendarOf(dirty().calendar_slug)}
+        calendar={calendarOf(dirty().calendarSlug)}
         onCalendarChange={(slug) => {
           const calendar = calendarOf(slug)
           update({
-            calendar_slug: slug,
+            calendarSlug: slug,
             conference: conferenceForCalendar(dirty().conference, calendar),
             color: eventColorForCalendar(dirty().color, calendar),
           })

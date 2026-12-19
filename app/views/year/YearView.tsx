@@ -39,7 +39,7 @@ function dotsByDay(events: readonly CalendarEvent[], firstDay: number, lastDay: 
         byDay.set(day, [event])
       } else if (
         dots.length < MAX_DOTS &&
-        !dots.some((dot) => dot.calendar_slug === event.calendar_slug)
+        !dots.some((dot) => dot.calendarSlug === event.calendarSlug)
       ) {
         dots.push(event)
       }

@@ -5,9 +5,7 @@
  * CalendarEvent. Failures are left as `unknown` for `@/lib/api/errors`.
  */
 import { Temporal } from "@js-temporal/polyfill"
-
-import { rpc } from "@/rpc"
-import type { CreateEventInput as RpcCreateEventInput } from "@/rpc/bindings"
+import { Caldir, type CreateEventInput as RpcCreateEventInput } from "rencal/native"
 
 import {
   recurrenceToRpc,
@@ -24,7 +22,7 @@ import { getViewerTzid, type EventTime } from "@/lib/event-time"
 import { toRpcEventTime } from "@/lib/event-time/rpc"
 
 /** A calendar-scoped event identity. Event ids are opaque. */
-export type EventRef = Pick<CalendarEvent, "calendar_slug" | "id">
+export type EventRef = Pick<CalendarEvent, "calendarSlug" | "id">
 
 export interface EventRange {
   start: Temporal.PlainDate
@@ -32,18 +30,18 @@ export interface EventRange {
 }
 
 export interface ListEventsParams {
-  calendar_slugs: string[]
+  calendarSlugs: string[]
   /** Viewer-zone day boundaries in the half-open interval `[start, end)`. */
   range: EventRange
 }
 
 export interface SearchEventsParams {
-  calendar_slugs: string[]
+  calendarSlugs: string[]
   query: string
 }
 
 export interface ListInvitesParams {
-  calendar_slugs: string[]
+  calendarSlugs: string[]
 }
 
 /** The complete editable record used by the app's legacy replacement path. */
@@ -70,7 +68,7 @@ export interface EventReplacement {
 export interface CreateEventParams {
   /** Whether the event blocks time; defaults to busy. */
   availability?: EventAvailability
-  calendar_slug: string
+  calendarSlug: string
   summary: string
   start: EventTime
   end: EventTime
@@ -86,25 +84,25 @@ export interface CreateEventParams {
 
 export interface ReplaceEventInput extends EventReplacement {
   id: string
-  calendar_slug: string
-  /** If set and different from `calendar_slug`, moves the event to this calendar. */
-  new_calendar_slug: string | null
+  calendarSlug: string
+  /** If set and different from `calendarSlug`, moves the event to this calendar. */
+  newCalendarSlug: string | null
 }
 
 /**
  * Splits a recurring series at one instance: the master's rule ends before
- * `split_start` and a new master starting there carries `new_recurrence`
+ * `splitStart` and a new master starting there carries `newRecurrence`
  * (null for a single non-recurring event). Returns the new master.
  */
 export interface SplitRecurringSeriesInput {
-  calendar_slug: string
-  master_uid: string
-  split_start: EventTime
-  split_end: EventTime
-  new_recurrence: Recurrence | null
+  calendarSlug: string
+  masterUid: string
+  splitStart: EventTime
+  splitEnd: EventTime
+  newRecurrence: Recurrence | null
 }
 
-function eventInputToRpc(input: EventReplacement): Omit<RpcCreateEventInput, "calendar_slug"> {
+function eventInputToRpc(input: EventReplacement): Omit<RpcCreateEventInput, "calendarSlug"> {
   return {
     summary: input.summary,
     availability: input.availability,
@@ -121,19 +119,19 @@ function eventInputToRpc(input: EventReplacement): Omit<RpcCreateEventInput, "ca
   }
 }
 
-/** Convert a viewer-zone day boundary to the UTC instant expected by the RPC. */
+/** Convert a viewer-zone day boundary to the UTC instant expected by the backend. */
 function plainDateToUtcInstant(date: Temporal.PlainDate): string {
   return date.toZonedDateTime(getViewerTzid()).toInstant().toString()
 }
 
 /** Events overlapping `[start, end)` in viewer-zone days. Malformed events are skipped. */
 export async function listEvents({
-  calendar_slugs,
+  calendarSlugs,
   range,
 }: ListEventsParams): Promise<CalendarEvent[]> {
-  if (calendar_slugs.length === 0) return []
-  const events = await rpc.caldir.list_events(
-    calendar_slugs,
+  if (calendarSlugs.length === 0) return []
+  const events = await Caldir.listEvents(
+    calendarSlugs,
     plainDateToUtcInstant(range.start),
     plainDateToUtcInstant(range.end),
   )
@@ -141,7 +139,7 @@ export async function listEvents({
 }
 
 export async function getStoredEvent(ref: EventRef): Promise<CalendarEvent | null> {
-  const event = await rpc.caldir.get_event(ref.calendar_slug, ref.id)
+  const event = await Caldir.getEvent(ref.calendarSlug, ref.id)
   return event ? rpcToCalendarEvent(event) : null
 }
 
@@ -150,20 +148,20 @@ export async function findEventByUid(
   uid: string,
   recurrenceId: string | null,
 ): Promise<CalendarEvent | null> {
-  const event = await rpc.caldir.find_event(uid, recurrenceId)
+  const event = await Caldir.findEvent(uid, recurrenceId)
   return event ? rpcToCalendarEvent(event) : null
 }
 
 export async function searchEvents({
-  calendar_slugs,
+  calendarSlugs,
   query,
 }: SearchEventsParams): Promise<CalendarEvent[]> {
-  return rpcToCalendarEvents(await rpc.caldir.search_events(calendar_slugs, query))
+  return rpcToCalendarEvents(await Caldir.searchEvents(calendarSlugs, query))
 }
 
 /** Invitations awaiting a response on the given calendars. */
-export async function listInvites({ calendar_slugs }: ListInvitesParams): Promise<CalendarEvent[]> {
-  return rpcToCalendarEvents(await rpc.caldir.list_invites(calendar_slugs))
+export async function listInvites({ calendarSlugs }: ListInvitesParams): Promise<CalendarEvent[]> {
+  return rpcToCalendarEvents(await Caldir.listInvites(calendarSlugs))
 }
 
 /** Creates the event and returns it as stored. Recurring creates return only the master. */
@@ -182,45 +180,45 @@ export async function createEvent(input: CreateEventParams): Promise<CalendarEve
     conference: input.conference ?? null,
     color: input.color ?? null,
   }
-  const created = await rpc.caldir.create_event({
-    calendar_slug: input.calendar_slug,
+  const created = await Caldir.createEvent({
+    calendarSlug: input.calendarSlug,
     ...eventInputToRpc(completeInput),
   })
   return rpcToCalendarEvent(created)
 }
 
-export async function replaceEvent(input: ReplaceEventInput): Promise<void> {
-  await rpc.caldir.update_event({
+export function replaceEvent(input: ReplaceEventInput): Promise<void> {
+  return Caldir.updateEvent({
     id: input.id,
-    calendar_slug: input.calendar_slug,
-    new_calendar_slug: input.new_calendar_slug,
+    calendarSlug: input.calendarSlug,
+    newCalendarSlug: input.newCalendarSlug,
     ...eventInputToRpc(input),
   })
 }
 
-export async function deleteEvent(ref: EventRef): Promise<void> {
-  await rpc.caldir.delete_event(ref.calendar_slug, ref.id)
+export function deleteEvent(ref: EventRef): Promise<void> {
+  return Caldir.deleteEvent(ref.calendarSlug, ref.id)
 }
 
-export async function deleteRecurringSeries(calendarSlug: string, uid: string): Promise<void> {
-  await rpc.caldir.delete_recurring_series(calendarSlug, uid)
+export function deleteRecurringSeries(calendarSlug: string, uid: string): Promise<void> {
+  return Caldir.deleteRecurringSeries(calendarSlug, uid)
 }
 
 export async function splitRecurringSeriesAt(
   input: SplitRecurringSeriesInput,
 ): Promise<CalendarEvent> {
-  const newMaster = await rpc.caldir.split_recurring_series_at({
-    calendar_slug: input.calendar_slug,
-    master_uid: input.master_uid,
-    split_start: toRpcEventTime(input.split_start),
-    split_end: toRpcEventTime(input.split_end),
-    new_recurrence: input.new_recurrence ? recurrenceToRpc(input.new_recurrence) : null,
+  const newMaster = await Caldir.splitRecurringSeriesAt({
+    calendarSlug: input.calendarSlug,
+    masterUid: input.masterUid,
+    splitStart: toRpcEventTime(input.splitStart),
+    splitEnd: toRpcEventTime(input.splitEnd),
+    newRecurrence: input.newRecurrence ? recurrenceToRpc(input.newRecurrence) : null,
   })
   return rpcToCalendarEvent(newMaster)
 }
 
-export async function respondToEvent(ref: EventRef, response: ResponseStatus): Promise<void> {
-  await rpc.caldir.rsvp(ref.calendar_slug, ref.id, response)
+export function respondToEvent(ref: EventRef, response: ResponseStatus): Promise<void> {
+  return Caldir.rsvp(ref.calendarSlug, ref.id, response)
 }
 
 export const events = {

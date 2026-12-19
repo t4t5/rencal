@@ -794,7 +794,6 @@ export const Temporal = {
   },
 }
 
-// eslint-disable-next-line @typescript-eslint/no-namespace
 export declare namespace Temporal {
   type Duration = DurationValue
   type Instant = InstantValue

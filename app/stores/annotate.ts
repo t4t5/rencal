@@ -4,8 +4,8 @@
  * `RENCAL_ANNOTATE` says (`native/src/annotate.rs`).
  */
 import { Clipboard, signal, windowSize } from "nsh"
-import { Backend } from "rencal/native"
 
+import { isAnnotateEnabled, saveScreenshot } from "@/lib/api/internal"
 import type { CalendarEvent } from "@/lib/cal-events"
 import { dayAt } from "@/lib/day-hits"
 import {
@@ -29,7 +29,7 @@ import { activeTheme } from "@/themes/controller"
 
 export type Pin = { id: number; x: number; y: number; note: string; context: string[] }
 
-export const annotateEnabled = Backend.annotateEnabled()
+export const annotateEnabled = isAnnotateEnabled()
 
 const active = signal(false)
 const pinList = signal<Pin[]>([])
@@ -105,7 +105,7 @@ export async function copyAnnotations() {
   editing.set(null)
   // Let the editor go before the screenshot.
   await new Promise((resolve) => setTimeout(resolve, 150))
-  const shot = await Backend.saveScreenshot().then(
+  const shot = await saveScreenshot().then(
     (path) => `Screenshot, with the numbered pins: ${path}`,
     (error) => `No screenshot: ${String(error)}`,
   )

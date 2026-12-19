@@ -20,7 +20,7 @@ export function toWireEvent(event: CalendarEvent, calendars: Calendar[]): WireEv
   const { firstDay, lastDay, endDay, startLocalMinutes, endLocalMinutes } = event.dateInfo
   return {
     key: eventKey(event),
-    calendarId: event.calendar_slug,
+    calendarId: event.calendarSlug,
     summary: event.summary,
     description: event.description,
     location: event.location,

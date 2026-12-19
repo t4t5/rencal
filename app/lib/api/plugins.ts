@@ -1,13 +1,14 @@
-import { rpc } from "@/rpc"
-import type {
-  ContributionKind,
-  InstalledPlugin,
-  InstalledPlugins,
-  PluginCatalog,
-  PluginCatalogEntry,
-  PluginInspection,
-  PluginInstallLink,
-} from "@/rpc/bindings"
+import {
+  Platform,
+  Plugins,
+  type ContributionKind,
+  type InstalledPlugin,
+  type InstalledPlugins,
+  type PluginCatalog,
+  type PluginCatalogEntry,
+  type PluginInspection,
+  type PluginInstallLink,
+} from "rencal/native"
 
 export type {
   ContributionKind,
@@ -21,18 +22,17 @@ export type {
 
 /** Install or update a package from its latest release or default branch. */
 export function installPlugin(repo: string): Promise<PluginInspection> {
-  return rpc.plugins.install(repo)
+  return Plugins.install(repo)
 }
 
-export async function uninstallPlugin(id: string): Promise<void> {
-  await rpc.plugins.uninstall(id)
+export function uninstallPlugin(id: string): Promise<void> {
+  return Plugins.uninstall(id)
 }
 
 export const plugins = {
-  list: (): Promise<InstalledPlugins> => rpc.plugins.list(),
-  catalog: (): Promise<PluginCatalog> => rpc.plugins.catalog(),
-  takePendingInstall: (): Promise<PluginInstallLink | null> =>
-    rpc.platform.take_pending_plugin_install(),
+  list: (): Promise<InstalledPlugins> => Plugins.list(),
+  catalog: (): Promise<PluginCatalog> => Plugins.catalog(),
+  takePendingInstall: (): Promise<PluginInstallLink | null> => Platform.takePendingPluginInstall(),
   install: installPlugin,
   uninstall: uninstallPlugin,
 } as const

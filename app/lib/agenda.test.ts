@@ -24,14 +24,14 @@ const at = (date: string, hour: number) => atTime(Temporal.PlainDate.from(date),
 function makeEvent(id: string, start: EventTime, end: EventTime): CalendarEvent {
   return {
     id,
-    calendar_slug: "work",
+    calendarSlug: "work",
     summary: id,
     start,
     end,
     dateInfo: computeEventDateInfo(start, end),
     attendees: [],
     recurrence: null,
-    master_recurrence: null,
+    masterRecurrence: null,
     conference: null,
   } as unknown as CalendarEvent
 }
@@ -106,7 +106,7 @@ describe("stepAgendaItem", () => {
     meeting("later", "2026-11-05"),
   ])
   const items = agendaItems(rows)
-  const key = (id: string) => eventKey({ id, calendar_slug: "work" })
+  const key = (id: string) => eventKey({ id, calendarSlug: "work" })
   const item = (id: string, date: string) => ({ key: key(id), day: dayOf(date) })
 
   it("starts from the active day's first timed event", () => {

@@ -65,10 +65,10 @@ type Section = { title: string; calendars: Calendar[] }
 function sectionsOf(list: readonly Calendar[]): Section[] {
   const remote = new Map<string, Calendar[]>()
   for (const calendar of list) {
-    if (calendar.provider === null) continue
+    if (calendar.provider == null) continue
     remote.set(calendar.provider, [...(remote.get(calendar.provider) ?? []), calendar])
   }
-  const local = list.filter((calendar) => calendar.provider === null)
+  const local = list.filter((calendar) => calendar.provider == null)
   return [
     ...[...remote].map(([provider, cals]) => ({
       title: getProviderDisplayName(provider, findProvider(providers(), provider)),
@@ -194,7 +194,7 @@ function CalendarRow(props: {
       <MoreMenu>
         <MenuItem
           label="Set as default"
-          disabled={isDefault() || props.calendar.read_only === true}
+          disabled={isDefault() || props.calendar.readOnly === true}
           onSelect={() => void setDefaultCalendar(props.calendar.slug)}
         />
         <MenuItem label="Rename calendar" onSelect={() => showRename.set(true)} />

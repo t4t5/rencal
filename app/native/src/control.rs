@@ -14,9 +14,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
+use nsh_core::element::JsObject;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use specta::Type;
 use tokio::sync::oneshot;
 
 /// Commands may wait on the network (`app.sync`), so this is generous.
@@ -24,7 +24,7 @@ const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
 const READ_TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_REQUEST_BYTES: u64 = 64 * 1024;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize, JsObject)]
 pub struct CommandInvocation {
     /// A command id, optionally with its first argument: `date.next:day`.
     pub command: String,
@@ -34,14 +34,15 @@ pub struct CommandInvocation {
     pub args: BTreeMap<String, String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, JsObject)]
 pub struct CommandRequest {
     pub id: u32,
     pub invocation: CommandInvocation,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, JsObject)]
 #[serde(tag = "status", rename_all = "kebab-case")]
+#[prop(tag = "status")]
 pub enum CommandOutcome {
     /// `result` is JSON text, or `None` when the command returns nothing.
     Ok {
@@ -223,9 +224,8 @@ async fn handle(
                 state
                     .commands
                     .run(invocation, || {
-                        crate::events::AppEvent::CommandRequested(())
-                            .emit(app)
-                            .map_err(|error| error.to_string())
+                        crate::events::AppEvent::CommandRequested.emit(app);
+                        Ok(())
                     })
                     .await
             }

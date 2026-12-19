@@ -1,19 +1,29 @@
+use nsh_core::element::JsError;
+use nsh_core::prelude::*;
+
 use crate::keys::{self, KeyEdit, KeysSnapshot};
-use crate::routes::RpcResult;
 use crate::routes::error::{RpcError, RpcErrorKind};
+use crate::run_sync;
 
 // get: the user's bindings from keys.toml; `keys-changed` reports later edits.
 // edit: change entries (Settings → Shortcuts) and return the new bindings.
 
-#[derive(Clone)]
-pub struct KeysApiImpl;
+/// User key bindings stored in `~/.config/rencal/keys.toml`.
+#[module]
+pub struct Keys;
 
-impl KeysApiImpl {
-    pub async fn get(self) -> KeysSnapshot {
-        keys::load()
+#[module]
+impl Keys {
+    /// Loads the current key bindings snapshot from `keys.toml`.
+    pub async fn get() -> Result<KeysSnapshot, JsError> {
+        run_sync(|_| Ok(keys::load())).await
     }
 
-    pub async fn edit(self, edits: Vec<KeyEdit>) -> RpcResult<KeysSnapshot> {
-        keys::edit(&edits).map_err(|message| RpcError::new(RpcErrorKind::Configuration, message))
+    /// Applies key binding edits to `keys.toml` and returns the updated snapshot.
+    pub async fn edit(edits: Vec<KeyEdit>) -> Result<KeysSnapshot, JsError> {
+        run_sync(move |_| {
+            keys::edit(&edits).map_err(|message| RpcError::new(RpcErrorKind::Configuration, message))
+        })
+        .await
     }
 }

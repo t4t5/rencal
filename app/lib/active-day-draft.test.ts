@@ -18,7 +18,7 @@ function eventBetween(startDate: Date, endDate: Date): CalendarEvent {
   const end = fromDate(endDate)
   return {
     id: "event",
-    recurring_event_id: null,
+    recurringEventId: null,
     summary: "Late event",
     description: null,
     location: null,
@@ -28,12 +28,12 @@ function eventBetween(startDate: Date, endDate: Date): CalendarEvent {
     status: "confirmed",
     availability: "busy",
     recurrence: null,
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: [],
     organizer: null,
     attendees: [],
     conference: null,
-    calendar_slug: "calendar",
+    calendarSlug: "calendar",
     color: null,
     updated: null,
     dateInfo: computeEventDateInfo(start, end),

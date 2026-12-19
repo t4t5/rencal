@@ -35,7 +35,7 @@ export async function preloadCalendarData(): Promise<Preload> {
 
     const initialRange = getStartRangeForDate(initialDate)
     const initialEvents = await api.events.list({
-      calendar_slugs: slugs,
+      calendarSlugs: slugs,
       range: initialRange,
     })
     return { initialCalendars, initialEvents, initialDate, initialRange }

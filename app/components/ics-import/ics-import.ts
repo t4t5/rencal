@@ -3,10 +3,9 @@
  * files dropped on the window or picked, queued here. One dialog at a time.
  */
 import { signal } from "nsh"
-import { Backend } from "rencal/native"
 
 import { api, getErrorMessage, type IcsImportResult } from "@/lib/api"
-import { takePendingIcsFile } from "@/lib/api/internal"
+import { pickPath, takePendingIcsFile } from "@/lib/api/internal"
 import { toast } from "@/lib/toast"
 
 import { jumpToEvent } from "@/stores/agenda"
@@ -64,7 +63,7 @@ export function dropFiles(event: { uris: string[] }) {
 
 /** Asks for a file with the system's dialog. */
 export async function pickIcsFile() {
-  const path = await Backend.pickPath(false, "Import .ics file", ["ics"])
+  const path = await pickPath(false, "Import .ics file", ["ics"])
   if (!path) return
   queued.push(path)
   next()

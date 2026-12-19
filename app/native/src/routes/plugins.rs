@@ -1,42 +1,48 @@
+use nsh_core::element::JsError;
+use nsh_core::prelude::*;
+
 use crate::plugins::{
     InstalledPlugins, PluginCatalog, PluginInspection, PluginInstallError, PluginInstallErrorKind,
-    PluginManager,
 };
-use crate::routes::RpcResult;
 use crate::routes::error::{RpcError, RpcErrorKind};
+use crate::run_async;
 
-#[derive(Clone)]
-pub struct PluginsApiImpl {
-    manager: PluginManager,
-}
+/// Plugin catalog, listing, installation, and removal.
+#[module]
+pub struct Plugins;
 
-impl PluginsApiImpl {
-    pub fn new(manager: PluginManager) -> Self {
-        Self { manager }
-    }
-}
-
-impl PluginsApiImpl {
-    pub async fn list(self) -> RpcResult<InstalledPlugins> {
-        Ok(self.manager.list().await)
+#[module]
+impl Plugins {
+    /// Lists installed plugins and any reconciliation errors.
+    pub async fn list() -> Result<InstalledPlugins, JsError> {
+        run_async(|svc| async move { Ok(svc.plugins.list().await) }).await
     }
 
-    pub async fn catalog(self) -> RpcResult<PluginCatalog> {
-        Ok(self.manager.catalog().await)
+    /// Fetches the renCal plugin catalog.
+    pub async fn catalog() -> Result<PluginCatalog, JsError> {
+        run_async(|svc| async move { Ok(svc.plugins.catalog().await) }).await
     }
 
-    pub async fn install(self, repo: String) -> RpcResult<PluginInspection> {
-        self.manager
-            .install(&repo)
-            .await
-            .map_err(|error| RpcError::from(error).context(format!("Plugin [{repo}]")))
+    /// Installs or updates a plugin from a GitHub repository.
+    pub async fn install(repo: String) -> Result<PluginInspection, JsError> {
+        run_async(move |svc| async move {
+            svc.plugins
+                .install(&repo)
+                .await
+                .map_err(|error| RpcError::from(error).context(format!("Plugin [{repo}]")))
+        })
+        .await
     }
 
-    pub async fn uninstall(self, id: String) -> RpcResult<()> {
-        self.manager
-            .uninstall(&id)
-            .await
-            .map_err(|error| RpcError::from(error).context(format!("Plugin [{id}]")))
+    /// Uninstalls a plugin by id.
+    pub async fn uninstall(id: String) -> Result<(), JsError> {
+        run_async(move |svc| async move {
+            svc.plugins
+                .uninstall(&id)
+                .await
+                .map_err(|error| RpcError::from(error).context(format!("Plugin [{id}]")))
+        })
+        .await
     }
 }
 

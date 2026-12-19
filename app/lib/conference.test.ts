@@ -20,7 +20,7 @@ const calendar = (provider: string | null): Calendar => ({
   provider,
   account: null,
   email: null,
-  read_only: false,
+  readOnly: false,
 })
 
 describe("calendarConferenceProvider", () => {

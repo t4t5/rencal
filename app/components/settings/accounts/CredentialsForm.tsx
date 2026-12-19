@@ -45,7 +45,7 @@ export function CredentialsForm(props: {
           <View class="gap-1">
             <Input
               variant="default"
-              masked={field().field_type === "password"}
+              masked={field().fieldType === "password"}
               placeholder={field().label}
               value={values()[field().id] ?? ""}
               readonly={isConnecting()}

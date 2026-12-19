@@ -13,15 +13,14 @@ export async function updateAndSyncEvent(
   requestSync: RequestSync,
 ): Promise<void> {
   // Match on the original identity: an edit may move the event to a different
-  // calendar (new_calendar_slug), changing its eventKey from under us.
+  // calendar (newCalendarSlug), changing its eventKey from under us.
   setCalendarEvents((prev) => prev.map((e) => (eventKey(e) === eventKey(original) ? current : e)))
 
   try {
     await replaceEvent({
       id: current.id,
-      calendar_slug: original.calendar_slug,
-      new_calendar_slug:
-        current.calendar_slug !== original.calendar_slug ? current.calendar_slug : null,
+      calendarSlug: original.calendarSlug,
+      newCalendarSlug: current.calendarSlug !== original.calendarSlug ? current.calendarSlug : null,
       summary: current.summary,
       availability: current.availability,
       description: current.description,

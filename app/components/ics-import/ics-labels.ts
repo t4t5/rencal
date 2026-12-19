@@ -21,13 +21,13 @@ export const eventsLabel = (count: number) =>
   count === 1 ? "1 event" : `${count.toLocaleString()} events`
 
 export const totalEvents = (preview: IcsPreview) =>
-  preview.calendars.reduce((sum, calendar) => sum + calendar.event_count, 0)
+  preview.calendars.reduce((sum, calendar) => sum + calendar.eventCount, 0)
 
 export function sourceSummary(source: IcsSourceCalendar): string {
-  const first = formatShortDate(source.first_start)
-  const last = formatShortDate(source.last_start)
+  const first = formatShortDate(source.firstStart)
+  const last = formatShortDate(source.lastStart)
   const range = first === last ? first : `${first} – ${last}`
-  return `${eventsLabel(source.event_count)} · ${range}`
+  return `${eventsLabel(source.eventCount)} · ${range}`
 }
 
 export function eventWhen(start: EventTime, end: EventTime, timeFormat: TimeFormat): string {
@@ -43,18 +43,18 @@ export function eventWhen(start: EventTime, end: EventTime, timeFormat: TimeForm
 }
 
 export function importedMessage(result: IcsImportResult, calendars: Calendar[]): string {
-  if (result.imported_count === 0) {
-    return result.duplicate_count === 1
+  if (result.importedCount === 0) {
+    return result.duplicateCount === 1
       ? "This event is already in your calendar"
       : "These events are already in your calendar"
   }
   if (result.event) {
-    const calendar = calendars.find((cal) => cal.slug === result.event?.calendar_slug)
+    const calendar = calendars.find((cal) => cal.slug === result.event?.calendarSlug)
     const added = `Added “${result.event.summary || "Untitled event"}”`
     return calendar?.name ? `${added} to ${calendar.name}` : added
   }
-  const skipped = result.duplicate_count
-    ? ` (${eventsLabel(result.duplicate_count)} already there)`
+  const skipped = result.duplicateCount
+    ? ` (${eventsLabel(result.duplicateCount)} already there)`
     : ""
-  return `Imported ${eventsLabel(result.imported_count)}${skipped}`
+  return `Imported ${eventsLabel(result.importedCount)}${skipped}`
 }

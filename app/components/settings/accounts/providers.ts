@@ -84,7 +84,7 @@ export const connectWithCredentials = (
 ): Promise<ProviderField[] | null> =>
   whileConnecting(async () => {
     const result = await api.providers.connectWithCredentials(name, credentials)
-    if (result.status === "needs_credentials") return result.fields
+    if (result.status === "needsCredentials") return result.fields
     await Promise.all([reloadCalendars(), reloadSettings()])
     return null
   })
@@ -101,10 +101,10 @@ export async function beginProviderConnection(
 ) {
   const info = await whileConnecting(() => api.providers.getConnectInfo(provider))
 
-  if (info.step === "oauth_redirect" || info.step === "hosted_oauth") {
+  if (info.step === "oauthRedirect" || info.step === "hostedOauth") {
     await connectProvider(provider)
     onClose()
-  } else if (info.step === "needs_setup") {
+  } else if (info.step === "needsSetup") {
     onSetStep({
       kind: "setup",
       provider,

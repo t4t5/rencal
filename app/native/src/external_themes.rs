@@ -8,21 +8,20 @@ use std::path::{Path, PathBuf};
 use crate::host::AppHandle;
 use base64::Engine;
 use notify::RecursiveMode;
+use nsh_core::element::JsObject;
 use rencal_config::RencalConfig;
-use serde::{Deserialize, Serialize};
-use specta::Type;
 
 use crate::fs_watch::{is_any_change, watch_debounced};
 use crate::plugins::{self, Appearance, FontStyle, MANIFEST_FILE};
 
-#[derive(Clone, Debug, Deserialize, Serialize, Type)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[derive(Clone, Debug, JsObject)]
+#[prop(tag = "kind")]
 pub enum ExternalThemeSource {
     Loose,
     Plugin { id: String },
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct ExternalTheme {
     pub id: String,
     /// Loose themes use `@name` (or the filename as fallback).
@@ -33,19 +32,19 @@ pub struct ExternalTheme {
     pub appearance: Appearance,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct ExternalThemeError {
     pub package: String,
     pub message: String,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, Default, JsObject)]
 pub struct ExternalThemesSnapshot {
     pub themes: Vec<ExternalTheme>,
     pub errors: Vec<ExternalThemeError>,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, JsObject)]
 pub struct ExternalThemeFont {
     pub family: String,
     pub weight: u16,
@@ -53,7 +52,7 @@ pub struct ExternalThemeFont {
     pub data: String,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Serialize, Type)]
+#[derive(Clone, Debug, Default, JsObject)]
 pub struct ExternalThemeFonts {
     pub fonts: Vec<ExternalThemeFont>,
 }
@@ -366,7 +365,8 @@ fn load_fonts_from(
                 ),
             ));
         }
-        let data = crate::plugin_fonts::as_declared(&bytes, &font.family, font.weight, font.style)
+        let style: FontStyle = font.style.into();
+        let data = crate::plugin_fonts::as_declared(&bytes, &font.family, font.weight, style)
             .map_err(|error| {
                 ExternalThemeFontError::new(
                     ExternalThemeFontErrorKind::InvalidPackage,
@@ -376,7 +376,7 @@ fn load_fonts_from(
         fonts.push(ExternalThemeFont {
             family: font.family,
             weight: font.weight,
-            style: font.style,
+            style,
             data: base64::engine::general_purpose::STANDARD.encode(data),
         });
     }
@@ -428,8 +428,11 @@ pub async fn run_watcher(app: AppHandle) {
                 Err(error) => log::warn!("theme watcher: failed to rebuild watch: {error}"),
             }
         }
-        let _ = AppEvent::ExternalThemesChanged(scan()).emit(&app);
-        let _ = AppEvent::ExternalViewsChanged(crate::external_views::scan()).emit(&app);
+        AppEvent::ExternalThemesChanged { payload: scan() }.emit(&app);
+        AppEvent::ExternalViewsChanged {
+            payload: crate::external_views::scan(),
+        }
+        .emit(&app);
     }
 }
 

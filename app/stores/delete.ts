@@ -59,14 +59,14 @@ export async function deleteThis() {
 export async function deleteAll() {
   const event = untracked(target)
   if (!event) return
-  const parentId = event.recurring_event_id ?? event.id
-  const calendarSlug = event.calendar_slug
+  const parentId = event.recurringEventId ?? event.id
+  const calendarSlug = event.calendarSlug
 
   // Scoped to the calendar, so an identical series in another one isn't dropped.
   const restore = removeOptimistically(
     (other) =>
-      other.calendar_slug === calendarSlug &&
-      (other.id === parentId || other.recurring_event_id === parentId),
+      other.calendarSlug === calendarSlug &&
+      (other.id === parentId || other.recurringEventId === parentId),
   )
 
   try {
@@ -81,8 +81,8 @@ export async function deleteAll() {
 export async function deleteFuture() {
   const event = untracked(target)
   if (!event) return
-  const masterUid = event.recurring_event_id
-  const calendarSlug = event.calendar_slug
+  const masterUid = event.recurringEventId
+  const calendarSlug = event.calendarSlug
 
   // From the series master, "this and future" is the whole series.
   if (!masterUid) return deleteAll()
@@ -90,7 +90,7 @@ export async function deleteFuture() {
   // Same from the first occurrence: truncating before it would leave an empty
   // ghost master.
   try {
-    const master = await getStoredEvent({ calendar_slug: calendarSlug, id: masterUid })
+    const master = await getStoredEvent({ calendarSlug: calendarSlug, id: masterUid })
     if (master && event.dateInfo.startMs <= master.dateInfo.startMs) return deleteAll()
   } catch {
     // Master unreadable: let the split surface the error.
@@ -98,8 +98,8 @@ export async function deleteFuture() {
 
   const restore = removeOptimistically(
     (other) =>
-      other.calendar_slug === calendarSlug &&
-      (other.id === masterUid || other.recurring_event_id === masterUid) &&
+      other.calendarSlug === calendarSlug &&
+      (other.id === masterUid || other.recurringEventId === masterUid) &&
       other.dateInfo.startMs >= event.dateInfo.startMs,
   )
 
@@ -107,11 +107,11 @@ export async function deleteFuture() {
     // There's no "delete from here": split the series at this occurrence, which
     // truncates the master and drops later overrides, then delete the new master.
     const newMaster = await splitRecurringSeriesAt({
-      calendar_slug: calendarSlug,
-      master_uid: masterUid,
-      split_start: event.start,
-      split_end: event.end,
-      new_recurrence: null,
+      calendarSlug: calendarSlug,
+      masterUid: masterUid,
+      splitStart: event.start,
+      splitEnd: event.end,
+      newRecurrence: null,
     })
     await api.events.delete(newMaster)
     void requestSync()

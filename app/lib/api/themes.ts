@@ -1,15 +1,17 @@
-import { rpc } from "@/rpc"
-import type {
-  ExternalTheme,
-  ExternalThemeError,
-  ExternalThemeFont,
-  ExternalThemeFonts,
-  ExternalThemesSnapshot,
-  FontStyle,
-  OmarchyColors,
-  ThemeMode,
-  ThemeSettings,
-} from "@/rpc/bindings"
+import {
+  Config,
+  Omarchy,
+  Themes,
+  type ExternalTheme,
+  type ExternalThemeError,
+  type ExternalThemeFont,
+  type ExternalThemeFonts,
+  type ExternalThemesSnapshot,
+  type FontStyle,
+  type OmarchyColors,
+  type ThemeMode,
+  type ThemeSettings,
+} from "rencal/native"
 
 export type {
   ExternalTheme,
@@ -25,26 +27,26 @@ export type {
 
 /** Loose and plugin themes; `external-themes-changed` reports later edits. */
 export function listExternalThemes(): Promise<ExternalThemesSnapshot> {
-  return rpc.themes.list_external()
+  return Themes.listExternal()
 }
 
 /** Lazily read the manifest-declared WOFF2 faces owned by an installed plugin theme. */
 export function loadExternalThemeFonts(themeId: string): Promise<ExternalThemeFonts> {
-  return rpc.themes.load_fonts(themeId)
+  return Themes.loadFonts(themeId)
 }
 
 /** The active Omarchy palette, or null when Omarchy is not installed. */
 export function getOmarchyColors(): Promise<OmarchyColors | null> {
-  return rpc.omarchy.get_colors()
+  return Omarchy.getColors()
 }
 
 /** The theme settings in config.toml, or the defaults when it has none. */
 export function getConfiguredTheme(): Promise<ThemeSettings> {
-  return rpc.config.get_theme()
+  return Config.getTheme()
 }
 
-export async function setConfiguredTheme(settings: ThemeSettings): Promise<void> {
-  await rpc.config.set_theme(settings)
+export function setConfiguredTheme(settings: ThemeSettings): Promise<void> {
+  return Config.setTheme(settings)
 }
 
 export const themes = {

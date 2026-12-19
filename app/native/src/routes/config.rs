@@ -1,19 +1,17 @@
 use crate::routes::error::RpcError;
 use std::collections::BTreeMap;
 
+use nsh_core::element::{JsError, JsObject, PropEnum};
+use nsh_core::prelude::*;
 use rencal_config::{MAX_EXTRA_TIME_ZONES, RencalConfig};
-use serde::{Deserialize, Serialize};
-use specta::Type;
 
-use crate::routes::RpcResult;
+use crate::run_sync;
 
-/// RPC mirror of `rencal_config::FirstDayOfWeek` (the config crate stays free
-/// of specta so the notifier daemon can depend on it).
-#[derive(Clone, Copy, Serialize, Deserialize, Type)]
+/// Native bridge mirror of `rencal_config::FirstDayOfWeek` (the config crate stays free
+/// of `nsh-core` so the notifier daemon can depend on it).
+#[derive(Clone, Copy, PropEnum)]
 pub enum FirstDayOfWeek {
-    #[serde(rename = "monday")]
     Monday,
-    #[serde(rename = "sunday")]
     Sunday,
 }
 
@@ -35,9 +33,8 @@ impl From<FirstDayOfWeek> for rencal_config::FirstDayOfWeek {
     }
 }
 
-/// RPC mirror of `rencal_config::ThemeMode`.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
+/// Native bridge mirror of `rencal_config::ThemeMode`.
+#[derive(Clone, Copy, Debug, PropEnum)]
 pub enum ThemeMode {
     System,
     Single,
@@ -61,8 +58,8 @@ impl From<ThemeMode> for rencal_config::ThemeMode {
     }
 }
 
-/// RPC mirror of `rencal_config::ThemeConfig`, saved and broadcast together.
-#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+/// Native bridge mirror of `rencal_config::ThemeConfig`, saved and broadcast together.
+#[derive(Clone, Debug, JsObject)]
 pub struct ThemeSettings {
     pub mode: ThemeMode,
     pub single: String,
@@ -92,78 +89,115 @@ impl From<ThemeSettings> for rencal_config::ThemeConfig {
     }
 }
 
-#[derive(Clone)]
-pub struct ConfigApiImpl;
+/// renCal preferences stored in `config.toml`.
+#[module]
+pub struct Config;
 
-impl ConfigApiImpl {
-    pub async fn get_theme(self) -> RpcResult<ThemeSettings> {
-        Ok(RencalConfig::load()?.theme.into())
+#[module]
+impl Config {
+    /// Reads the configured theme settings.
+    pub async fn get_theme() -> Result<ThemeSettings, JsError> {
+        run_sync(|_| Ok(RencalConfig::load()?.theme.into())).await
     }
 
-    pub async fn set_theme(self, settings: ThemeSettings) -> RpcResult<()> {
-        let mut config = RencalConfig::load()?;
-        config.theme = settings.into();
-        config.save().map_err(RpcError::from)
+    /// Saves the configured theme settings.
+    pub async fn set_theme(settings: ThemeSettings) -> Result<(), JsError> {
+        run_sync(move |_| {
+            let mut config = RencalConfig::load()?;
+            config.theme = settings.into();
+            config.save().map_err(RpcError::from)
+        })
+        .await
     }
 
-    pub async fn get_notifications_enabled(self) -> RpcResult<bool> {
-        Ok(RencalConfig::load()?.notifications_enabled)
+    /// Whether desktop reminder notifications are enabled.
+    pub async fn get_notifications_enabled() -> Result<bool, JsError> {
+        run_sync(|_| Ok(RencalConfig::load()?.notifications_enabled)).await
     }
 
-    pub async fn set_notifications_enabled(self, enabled: bool) -> RpcResult<()> {
-        let mut config = RencalConfig::load()?;
-        config.notifications_enabled = enabled;
-        config.save().map_err(RpcError::from)
+    /// Enables or disables desktop reminder notifications.
+    pub async fn set_notifications_enabled(enabled: bool) -> Result<(), JsError> {
+        run_sync(move |_| {
+            let mut config = RencalConfig::load()?;
+            config.notifications_enabled = enabled;
+            config.save().map_err(RpcError::from)
+        })
+        .await
     }
 
-    pub async fn get_auto_sync_enabled(self) -> RpcResult<bool> {
-        Ok(RencalConfig::load()?.auto_sync_enabled)
+    /// Whether automatic background calendar sync is enabled.
+    pub async fn get_auto_sync_enabled() -> Result<bool, JsError> {
+        run_sync(|_| Ok(RencalConfig::load()?.auto_sync_enabled)).await
     }
 
-    pub async fn set_auto_sync_enabled(self, enabled: bool) -> RpcResult<()> {
-        let mut config = RencalConfig::load()?;
-        config.auto_sync_enabled = enabled;
-        config.save().map_err(RpcError::from)
+    /// Enables or disables automatic background calendar sync.
+    pub async fn set_auto_sync_enabled(enabled: bool) -> Result<(), JsError> {
+        run_sync(move |_| {
+            let mut config = RencalConfig::load()?;
+            config.auto_sync_enabled = enabled;
+            config.save().map_err(RpcError::from)
+        })
+        .await
     }
 
-    pub async fn get_first_day_of_week(self) -> RpcResult<FirstDayOfWeek> {
-        Ok(RencalConfig::load()?.first_day_of_week.into())
+    /// First day of the week (`"monday"` or `"sunday"`).
+    pub async fn get_first_day_of_week() -> Result<FirstDayOfWeek, JsError> {
+        run_sync(|_| Ok(RencalConfig::load()?.first_day_of_week.into())).await
     }
 
-    pub async fn set_first_day_of_week(self, day: FirstDayOfWeek) -> RpcResult<()> {
-        let mut config = RencalConfig::load()?;
-        config.first_day_of_week = day.into();
-        config.save().map_err(RpcError::from)
+    /// Sets the first day of the week.
+    pub async fn set_first_day_of_week(day: FirstDayOfWeek) -> Result<(), JsError> {
+        run_sync(move |_| {
+            let mut config = RencalConfig::load()?;
+            config.first_day_of_week = day.into();
+            config.save().map_err(RpcError::from)
+        })
+        .await
     }
 
-    pub async fn get_show_week_numbers(self) -> RpcResult<bool> {
-        Ok(RencalConfig::load()?.show_week_numbers)
+    /// Whether ISO week numbers are shown.
+    pub async fn get_show_week_numbers() -> Result<bool, JsError> {
+        run_sync(|_| Ok(RencalConfig::load()?.show_week_numbers)).await
     }
 
-    pub async fn set_show_week_numbers(self, show: bool) -> RpcResult<()> {
-        let mut config = RencalConfig::load()?;
-        config.show_week_numbers = show;
-        config.save().map_err(RpcError::from)
+    /// Sets whether ISO week numbers are shown.
+    pub async fn set_show_week_numbers(show: bool) -> Result<(), JsError> {
+        run_sync(move |_| {
+            let mut config = RencalConfig::load()?;
+            config.show_week_numbers = show;
+            config.save().map_err(RpcError::from)
+        })
+        .await
     }
 
-    pub async fn get_extra_time_zones(self) -> RpcResult<Vec<String>> {
-        Ok(RencalConfig::load()?.extra_time_zones)
+    /// Additional IANA time zones shown in the week/day gutter.
+    pub async fn get_extra_time_zones() -> Result<Vec<String>, JsError> {
+        run_sync(|_| Ok(RencalConfig::load()?.extra_time_zones)).await
     }
 
-    pub async fn set_extra_time_zones(self, mut zones: Vec<String>) -> RpcResult<()> {
-        zones.truncate(MAX_EXTRA_TIME_ZONES);
-        let mut config = RencalConfig::load()?;
-        config.extra_time_zones = zones;
-        config.save().map_err(RpcError::from)
+    /// Saves the additional IANA time zones shown in the gutter.
+    pub async fn set_extra_time_zones(mut zones: Vec<String>) -> Result<(), JsError> {
+        run_sync(move |_| {
+            zones.truncate(MAX_EXTRA_TIME_ZONES);
+            let mut config = RencalConfig::load()?;
+            config.extra_time_zones = zones;
+            config.save().map_err(RpcError::from)
+        })
+        .await
     }
 
-    pub async fn get_groups(self) -> RpcResult<BTreeMap<String, Vec<String>>> {
-        Ok(RencalConfig::load()?.groups)
+    /// Named calendar groups from `config.toml`.
+    pub async fn get_groups() -> Result<BTreeMap<String, Vec<String>>, JsError> {
+        run_sync(|_| Ok(RencalConfig::load()?.groups)).await
     }
 
-    pub async fn set_groups(self, groups: BTreeMap<String, Vec<String>>) -> RpcResult<()> {
-        let mut config = RencalConfig::load()?;
-        config.groups = groups;
-        config.save().map_err(RpcError::from)
+    /// Saves named calendar groups to `config.toml`.
+    pub async fn set_groups(groups: BTreeMap<String, Vec<String>>) -> Result<(), JsError> {
+        run_sync(move |_| {
+            let mut config = RencalConfig::load()?;
+            config.groups = groups;
+            config.save().map_err(RpcError::from)
+        })
+        .await
     }
 }

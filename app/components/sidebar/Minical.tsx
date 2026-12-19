@@ -34,13 +34,13 @@ const dotsByDay = computed(() => {
   const slugsByDay = new Map<number, Set<string>>()
   const dots = new Map<number, string[]>()
   for (const event of calendarEvents()) {
-    const color = colors.get(event.calendar_slug)
+    const color = colors.get(event.calendarSlug)
     if (!color) continue
     for (const day of occupiedDays(event.dateInfo)) {
       const slugs = slugsByDay.get(day) ?? new Set()
       slugsByDay.set(day, slugs)
-      if (slugs.has(event.calendar_slug)) continue
-      slugs.add(event.calendar_slug)
+      if (slugs.has(event.calendarSlug)) continue
+      slugs.add(event.calendarSlug)
       dots.set(day, [...(dots.get(day) ?? []), color])
     }
   }

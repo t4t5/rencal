@@ -20,7 +20,7 @@ import { anchorPopover, pressEvent } from "@/stores/popover"
 export const UNTITLED = "Untitled event"
 
 export const paintOf = (event: CalendarEvent) =>
-  eventPaint(event.color ?? calendarOf(event.calendar_slug)?.color ?? null)
+  eventPaint(event.color ?? calendarOf(event.calendarSlug)?.color ?? null)
 
 /** Open, or selected in the agenda: on any day the event spans. */
 export function isSelected(event: CalendarEvent) {

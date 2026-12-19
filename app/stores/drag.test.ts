@@ -53,7 +53,7 @@ const eventAt = (date: Temporal.PlainDate, hour: number, recurring = false): Cal
   const end = atTime(date, hour + 1)
   return {
     id: "event",
-    recurring_event_id: recurring ? "series" : null,
+    recurringEventId: recurring ? "series" : null,
     summary: "Standup",
     description: null,
     location: null,
@@ -64,12 +64,12 @@ const eventAt = (date: Temporal.PlainDate, hour: number, recurring = false): Cal
     status: "confirmed",
     availability: "busy",
     recurrence: null,
-    master_recurrence: null,
+    masterRecurrence: null,
     reminders: [],
     organizer: null,
     attendees: [],
     conference: null,
-    calendar_slug: "work",
+    calendarSlug: "work",
     color: null,
     updated: null,
   }

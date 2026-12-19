@@ -13,14 +13,14 @@ function luminance(hex: string): number {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255
 }
 
-// Some Omarchy themes set `bright_foreground` to a brighter variant of the body
+// Some Omarchy themes set `brightForeground` to a brighter variant of the body
 // text, others to an accent tint that reads poorly as primary text. Pick whichever
 // contrasts the background more.
 function pickForeground(c: OmarchyColors): string {
   const bg = luminance(c.background)
   const fgContrast = Math.abs(luminance(c.foreground) - bg)
-  const brightFgContrast = Math.abs(luminance(c.bright_foreground) - bg)
-  return brightFgContrast > fgContrast ? c.bright_foreground : c.foreground
+  const brightFgContrast = Math.abs(luminance(c.brightForeground) - bg)
+  return brightFgContrast > fgContrast ? c.brightForeground : c.foreground
 }
 
 // Palettes can be light or dark, so each fill's text comes from the palette.
@@ -32,7 +32,7 @@ function readableOn(fill: string, c: OmarchyColors, fg: string): string {
     : fg
 }
 
-const isMonochrome = (c: OmarchyColors) => c.name !== null && MONOCHROME_THEMES.has(c.name)
+const isMonochrome = (c: OmarchyColors) => c.name != null && MONOCHROME_THEMES.has(c.name)
 
 export function omarchyVars(c: OmarchyColors): Record<string, string> {
   const fg = pickForeground(c)

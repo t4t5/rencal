@@ -20,8 +20,8 @@ export const closeDuplicateDialog = () => pending.set(null)
 
 function openDuplicateDraft(source: CalendarEvent, recurrence: Recurrence | null) {
   const list = untracked(calendars)
-  const targetSlug = list.some((c) => c.slug === source.calendar_slug && !c.read_only)
-    ? source.calendar_slug
+  const targetSlug = list.some((c) => c.slug === source.calendarSlug && !c.readOnly)
+    ? source.calendarSlug
     : untracked(defaultCalendarId)
   if (!targetSlug) {
     promptToConnect()
@@ -55,7 +55,7 @@ export function triggerDuplicate(event: CalendarEvent) {
     promptToConnect()
     return
   }
-  if (event.recurring_event_id || event.recurrence) {
+  if (event.recurringEventId || event.recurrence) {
     pending.set(event)
     return
   }
@@ -75,7 +75,7 @@ export function duplicateFuture() {
   if (!event) return
   closeDuplicateDialog()
   // A new series anchored at this occurrence; the original is left untouched.
-  openDuplicateDraft(event, event.master_recurrence ?? event.recurrence)
+  openDuplicateDraft(event, event.masterRecurrence ?? event.recurrence)
 }
 
 export async function duplicateAll() {
@@ -83,16 +83,16 @@ export async function duplicateAll() {
   if (!event) return
   closeDuplicateDialog()
   // From the master, so the anchor date and rule stay intact.
-  if (event.recurring_event_id) {
+  if (event.recurringEventId) {
     try {
       const master = await getStoredEvent({
-        calendar_slug: event.calendar_slug,
-        id: event.recurring_event_id,
+        calendarSlug: event.calendarSlug,
+        id: event.recurringEventId,
       })
       if (master) {
         openDuplicateDraft(
           master,
-          master.recurrence ?? master.master_recurrence ?? event.master_recurrence,
+          master.recurrence ?? master.masterRecurrence ?? event.masterRecurrence,
         )
         return
       }
@@ -100,5 +100,5 @@ export async function duplicateAll() {
       console.error("get_event (duplicate master) failed:", error)
     }
   }
-  openDuplicateDraft(event, event.recurrence ?? event.master_recurrence)
+  openDuplicateDraft(event, event.recurrence ?? event.masterRecurrence)
 }

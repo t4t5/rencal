@@ -1,19 +1,19 @@
-import type { RpcError, RpcErrorKind } from "@/rpc/bindings"
+import type { RpcError, RpcErrorKind } from "rencal/native"
 
 const errorKinds = {
-  calendar_not_found: true,
-  event_not_found: true,
-  provider_not_found: true,
-  provider_failure: true,
-  invalid_input: true,
+  calendarNotFound: true,
+  eventNotFound: true,
+  providerNotFound: true,
+  providerFailure: true,
+  invalidInput: true,
   conflict: true,
   configuration: true,
   authentication: true,
   network: true,
-  rate_limited: true,
-  missing_release: true,
+  rateLimited: true,
+  missingRelease: true,
   incompatible: true,
-  invalid_package: true,
+  invalidPackage: true,
   io: true,
   internal: true,
 } satisfies Record<RpcErrorKind, true>

@@ -1,5 +1,4 @@
 import { signal } from "nsh"
-import { Backend } from "rencal/native"
 
 import {
   ErrorText,
@@ -12,6 +11,7 @@ import { Segmented } from "@/components/ui/segmented"
 import { Switch } from "@/components/ui/switch"
 
 import { getErrorMessage } from "@/lib/api"
+import { pickPath } from "@/lib/api/internal"
 import type { FirstDayOfWeek, TimeFormat } from "@/lib/event-time"
 
 import appInfo from "@/nsh.json"
@@ -116,7 +116,7 @@ function DataDirectoryRow() {
   const change = async () => {
     error.set(null)
     try {
-      const picked = await Backend.pickPath(true, "Choose the data directory", [])
+      const picked = await pickPath(true, "Choose the data directory", [])
       if (picked) await setCalendarDir(picked)
     } catch (e) {
       error.set(getErrorMessage(e, "Failed to change the data directory"))

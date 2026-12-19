@@ -1,26 +1,25 @@
-import { rpc } from "@/rpc"
-import type { Calendar } from "@/rpc/bindings"
+import { Caldir, type Calendar } from "rencal/native"
 
 export type { Calendar }
 
 export function listCalendars(): Promise<Calendar[]> {
-  return rpc.caldir.list_calendars()
+  return Caldir.listCalendars()
 }
 
-export async function createLocalCalendar(name: string, color: string | null): Promise<Calendar> {
-  return rpc.caldir.create_local_calendar(name, color)
+export function createLocalCalendar(name: string, color: string | null): Promise<Calendar> {
+  return Caldir.createLocalCalendar(name, color)
 }
 
-export async function renameCalendar(calendarSlug: string, name: string): Promise<void> {
-  await rpc.caldir.rename_calendar(calendarSlug, name)
+export function renameCalendar(calendarSlug: string, name: string): Promise<void> {
+  return Caldir.renameCalendar(calendarSlug, name)
 }
 
-export async function setCalendarColor(calendarSlug: string, color: string): Promise<void> {
-  await rpc.caldir.set_calendar_color(calendarSlug, color)
+export function setCalendarColor(calendarSlug: string, color: string): Promise<void> {
+  return Caldir.setCalendarColor(calendarSlug, color)
 }
 
-export async function deleteCalendar(calendarSlug: string): Promise<void> {
-  await rpc.caldir.delete_calendar(calendarSlug)
+export function deleteCalendar(calendarSlug: string): Promise<void> {
+  return Caldir.deleteCalendar(calendarSlug)
 }
 
 export const calendars = {

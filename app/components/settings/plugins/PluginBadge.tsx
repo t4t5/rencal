@@ -30,7 +30,7 @@ export function PluginBadges(props: { plugin: PluginListItem }) {
           {(kind) => <PluginBadge>{CONTRIBUTION_LABELS[kind()]}</PluginBadge>}
         </Each>
         <If
-          when={props.plugin.installed?.update_version}
+          when={props.plugin.installed?.updateVersion}
           else={
             <If when={props.plugin.installed}>
               <PluginBadge variant="solid">Installed</PluginBadge>

@@ -262,7 +262,7 @@ function DayColumn(props: {
       </Each>
       <Each
         of={blocks()}
-        key={(block) => `${block.item.event.calendar_slug}/${block.item.event.id}`}
+        key={(block) => `${block.item.event.calendarSlug}/${block.item.event.id}`}
       >
         {(block) => <TimedEventBlock block={block} dayWidth={props.dayWidth} />}
       </Each>
@@ -617,7 +617,7 @@ function timeGridView(span: Span): JSX.Element {
                 >
                   <Each
                     of={allDay().bars}
-                    key={(bar) => `${bar.item.event.calendar_slug}/${bar.item.event.id}`}
+                    key={(bar) => `${bar.item.event.calendarSlug}/${bar.item.event.id}`}
                   >
                     {(bar) => (
                       <AllDayBarBlock
