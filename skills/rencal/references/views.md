@@ -1,6 +1,6 @@
 # Custom calendar views
 
-Use NSH 0.10 and the renCal SDK 0.5.0 for Linux. Plugin views need a Linux host. For a Tauri installation, keep its 0.4.0 React SDK and follow the guide bundled with that version. Check the user's target before porting existing code.
+Use NSH 0.10 and the renCal SDK 0.5.0 for Linux and macOS. For a Tauri installation, keep its 0.4.0 React SDK and follow the guide bundled with that version. Check the user's target before porting existing code.
 
 ## Create a view
 

@@ -22,7 +22,8 @@ impl Keys {
     /// Applies key binding edits to `keys.toml` and returns the updated snapshot.
     pub async fn edit(edits: Vec<KeyEdit>) -> Result<KeysSnapshot, JsError> {
         run_sync(move |_| {
-            keys::edit(&edits).map_err(|message| RpcError::new(RpcErrorKind::Configuration, message))
+            keys::edit(&edits)
+                .map_err(|message| RpcError::new(RpcErrorKind::Configuration, message))
         })
         .await
     }

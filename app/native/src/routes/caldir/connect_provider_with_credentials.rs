@@ -1,7 +1,6 @@
 use super::connect_provider;
 use super::helpers::{build_connect_options, provider};
 use super::types::{CredentialFieldInput, CredentialsConnectResult};
-use crate::host::AppHandle;
 use crate::oauth;
 use crate::routes::RpcResult;
 use crate::routes::error::{RpcError, RpcErrorKind};
@@ -9,7 +8,6 @@ use crate::state::AppState;
 
 pub(super) async fn handler(
     state: &AppState,
-    app: AppHandle,
     provider_name: String,
     credentials: Vec<CredentialFieldInput>,
 ) -> RpcResult<CredentialsConnectResult> {
@@ -39,7 +37,6 @@ pub(super) async fn handler(
 
     connect_provider::run_with_data(
         state,
-        app,
         &provider,
         build_connect_options(true, &redirect_uri),
         cred_map,

@@ -79,11 +79,27 @@ See the [renCal documentation](https://rencal.org/docs/installation/).
 
 ## Development
 
-Use [`just`](https://just.systems/) to access handy development commands.
+Install Rust, Node.js (see `.node-version`), pnpm, Python 3, [just](https://just.systems/) and the [NSH CLI](https://github.com/longbridge/nsh/releases) pinned in `app/nsh-tools.json`. On Linux, install the GTK 4.14+ development files. Run these commands from the repository root.
 
 ```bash
-just dev
+just install
+just demo
 ```
 
-The first run downloads the caldir provider binaries for your platform.
-Later runs reuse the binaries in `src-tauri/providers/`.
+The demo generates mock calendars. Use `just dev` to open your own calendars. Both commands download and verify the pinned Caldir providers on first use, then reuse `app/native/providers/`.
+
+| Command              | Purpose                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| `just check`         | Check Rust, native bindings, TypeScript, lint and unused exports                                        |
+| `just test`          | Run the Rust and TS suites against a private calendar                                                   |
+| `just test 'flow:'`  | Run only the event editing flows                                                                        |
+| `just build`         | Compile the app bundle into `app/.nsh/out/`                                                             |
+| `just package-linux` | Build and verify the [Linux packages](app/linux/README.md)                                              |
+| `just package-macos` | Sign and notarize the macOS app, DMG and update archive using [Apple credentials](app/macos/package.sh) |
+| `just test-sdk`      | Pack and test the [view SDK](packages/sdk/README.md)                                                    |
+
+Always use `just test` for app tests. Running `nsh test` directly can write to your real calendars.
+
+## Releases
+
+The release workflow reads the app version from `app/nsh.json`. A push to `main` with a new version runs checks, builds Linux packages for x86_64 and aarch64 and notarizes the Apple silicon app. It signs the NSH update manifest with `NSH_UPDATE_KEY` and the macOS update archive with the legacy Tauri signing key for existing installations. The AUR job runs after publication.

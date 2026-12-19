@@ -5,223 +5,99 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  check-version:
+  version:
     runs-on: ubuntu-latest
     outputs:
-      should_release: ${{ steps.check.outputs.should_release }}
-      version: ${{ steps.check.outputs.version }}
+      new: ${{ steps.check.outputs.new }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Determine rencal version
-        id: check
+      - id: check
         run: |
-          version=$(jq -r .version package.json)
-          tag="v${version}"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          if git rev-parse "$tag" >/dev/null 2>&1; then
-            echo "Tag ${tag} already exists, skipping release"
-            echo "should_release=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "Tag ${tag} does not exist, will release"
-            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          version=$(jq -er .version app/nsh.json)
+          if ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "new=$version" >> "$GITHUB_OUTPUT"
           fi
 
-  # Fails when pnpm-lock.yaml changed without updating the pnpmDeps hash in flake.nix.
-  nix-deps:
-    needs: check-version
-    if: needs.check-version.outputs.should_release == 'true'
-    runs-on: ubuntu-latest
+  check:
+    needs: version
+    if: needs.version.outputs.new != ''
+    uses: ./.github/workflows/ci.yml
+
+  linux:
+    needs: version
+    if: needs.version.outputs.new != ''
+    uses: ./.github/workflows/nsh-linux.yml
+
+  macos:
+    needs: version
+    if: needs.version.outputs.new != ''
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: DeterminateSystems/nix-installer-action@v16
-      - uses: DeterminateSystems/magic-nix-cache-action@v9
-      - run: nix build .#rencal.pnpmDeps --no-link
-
-  build:
-    needs: [check-version, nix-deps]
-    if: needs.check-version.outputs.should_release == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-latest
-            rust-target: aarch64-apple-darwin
-            caldir-target: aarch64-apple-darwin
-            tauri-args: --target aarch64-apple-darwin
-          - runner: ubuntu-22.04
-            rust-target: x86_64-unknown-linux-gnu
-            caldir-target: x86_64-unknown-linux-musl
-            tauri-args: ""
-          - runner: ubuntu-22.04-arm
-            rust-target: aarch64-unknown-linux-gnu
-            caldir-target: aarch64-unknown-linux-musl
-            tauri-args: ""
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - name: Checkout rencal
-        uses: actions/checkout@v4
-        with:
-          path: rencal
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - name: Install Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: rencal/.node-version
-          cache: pnpm
-          cache-dependency-path: rencal/pnpm-lock.yaml
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.rust-target }}
-
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rencal/src-tauri -> target
-
-      - name: Install Linux system dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            xdg-utils
-
-      - name: Install frontend dependencies
-        working-directory: rencal
-        run: pnpm install --frozen-lockfile
-
-      - name: Sync version into tauri.conf.json and Cargo.toml
-        working-directory: rencal
-        env:
-          VERSION: ${{ needs.check-version.outputs.version }}
-        run: |
-          jq ".version = \"$VERSION\"" src-tauri/tauri.conf.json > src-tauri/tauri.conf.json.tmp
-          mv src-tauri/tauri.conf.json.tmp src-tauri/tauri.conf.json
-          awk -v ver="$VERSION" '!done && /^version = / { sub(/version = ".*"/, "version = \"" ver "\""); done=1 } 1' \
-            src-tauri/Cargo.toml > src-tauri/Cargo.toml.tmp
-          mv src-tauri/Cargo.toml.tmp src-tauri/Cargo.toml
-
-      - name: Install caldir provider binaries
-        working-directory: rencal
-        env:
-          CALDIR_TARGET: ${{ matrix.caldir-target }}
-        run: scripts/install-caldir-providers.sh
-
-      - name: Import Apple signing certificate
-        if: runner.os == 'macOS'
-        uses: apple-actions/import-codesign-certs@v3
+      - uses: ./.github/actions/setup
+      - uses: apple-actions/import-codesign-certs@v3
         with:
           p12-file-base64: ${{ secrets.APPLE_CERTIFICATE }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-
-      - name: Pre-sign bundled provider binaries
-        if: runner.os == 'macOS'
-        working-directory: rencal
+      - run: just package-macos
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-        run: |
-          for bin in src-tauri/providers/caldir-provider-*; do
-            codesign --sign "$APPLE_SIGNING_IDENTITY" --timestamp --options runtime --force "$bin"
-          done
-
-      # Build the standalone reminder daemon so tauri-action can pick it up
-      # via bundle.linux.{deb,rpm}.files. Linux only — macOS/Windows run the
-      # reminder loop in-process via tauri-plugin-notification.
-      - name: Build rencal-notifierd
-        if: runner.os == 'Linux'
-        working-directory: rencal/src-tauri
-        run: cargo build --release -p rencal-notifierd
-
-      - name: Build and upload draft release
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          NO_STRIP: "true"
+      - uses: actions/upload-artifact@v4
         with:
-          projectPath: rencal
-          tagName: v${{ needs.check-version.outputs.version }}
-          releaseName: v${{ needs.check-version.outputs.version }}
-          releaseDraft: true
-          prerelease: false
-          args: ${{ matrix.tauri-args }}
+          name: renCal-macos
+          path: |
+            app/target/macos/bundle/dmg/
+            app/target/macos/bundle/update/
+          if-no-files-found: error
 
-  # check-bundled-providers.sh executes each packaged provider, so the packages
-  # for an architecture have to be checked on a runner of that architecture.
-  check-linux-packages:
-    needs: [check-version, build]
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-22.04
-            caldir-target: x86_64-unknown-linux-musl
-            appimage: "*_amd64.AppImage"
-            deb: "*_amd64.deb"
-            rpm: "*.x86_64.rpm"
-          - runner: ubuntu-22.04-arm
-            caldir-target: aarch64-unknown-linux-musl
-            appimage: "*_aarch64.AppImage"
-            deb: "*_arm64.deb"
-            rpm: "*.aarch64.rpm"
-    runs-on: ${{ matrix.runner }}
+  publish:
+    needs: [version, check, linux, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.new }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install package extraction tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libarchive-tools
-
-      - name: Install caldir provider binaries
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: bash .github/actions/setup/install-nsh.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: renCal-*
+          path: bundle
+          merge-multiple: true
+      - name: Sign updates for NSH and existing Tauri installations
         env:
-          CALDIR_TARGET: ${{ matrix.caldir-target }}
-        run: scripts/install-caldir-providers.sh
-
-      - name: Download draft Linux packages
+          NSH_UPDATE_KEY: ${{ secrets.NSH_UPDATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          scripts/write-update-manifests.sh bundle \
+            "bundle/update/renCal-$VERSION-linux-x86_64.tar.gz" \
+            "bundle/update/renCal-$VERSION-linux-aarch64.tar.gz" \
+            "bundle/update/renCal-$VERSION-macos-aarch64.tar.gz"
+      - name: Publish verified packages and both update manifests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v${{ needs.check-version.outputs.version }}
         run: |
-          mkdir -p /tmp/rencal-bundle/{appimage,deb,rpm}
-          gh release download "$RELEASE_TAG" --pattern '${{ matrix.appimage }}' --dir /tmp/rencal-bundle/appimage
-          gh release download "$RELEASE_TAG" --pattern '${{ matrix.deb }}' --dir /tmp/rencal-bundle/deb
-          gh release download "$RELEASE_TAG" --pattern '${{ matrix.rpm }}' --dir /tmp/rencal-bundle/rpm
-          chmod +x /tmp/rencal-bundle/appimage/*.AppImage
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --draft \
+            bundle/{appimage,deb,rpm,dmg,update}/* bundle/{latest.json,latest.json.sig,nsh-latest.json}
+          gh release edit "v$VERSION" --draft=false
 
-      - name: Check bundled providers
-        run: scripts/check-bundled-providers.sh /tmp/rencal-bundle
-
-  # Separate job so the release is published once, after every architecture passes.
-  publish-release:
-    needs: [check-version, check-linux-packages]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Publish verified release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v${{ needs.check-version.outputs.version }}
-        run: gh release edit "$RELEASE_TAG" --repo ${{ github.repository }} --draft=false
+  aur:
+    needs: [version, publish]
+    uses: ./.github/workflows/publish-aur.yml
+    with:
+      version: ${{ needs.version.outputs.new }}
+    secrets:
+      AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}

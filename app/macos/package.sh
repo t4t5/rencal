@@ -29,24 +29,21 @@ elif [[ "${SKIP_NOTARIZE:-}" != 1 ]]; then
 fi
 
 version="$(jq -er .version nsh.json)"
+export RENCAL_VERSION="$version"
 build="$PWD/target/macos"
 out="$build/bundle"
-icons=../src-tauri/icons
+icons=native/icons
 
-../scripts/install-caldir-providers.sh app/native
+../scripts/install-caldir-providers.sh
 if [[ "$(<native/providers/.caldir-version)" != "v"*' aarch64-apple-darwin' ]]; then
   echo "Release builds require the pinned macOS providers in app/native/providers." >&2
   exit 1
 fi
 
-# The Tauri icon set holds the macOS icon at 1024px, with its rounded backdrop.
-rm -rf "$build/icon.iconset"
 mkdir -p "$build"
-iconutil -c iconset "$icons/icon.icns" -o "$build/icon.iconset"
-
 rm -rf "$build/nsh"
 nsh package --target macos -v --arch arm64 --sign "$APPLE_SIGNING_IDENTITY" \
-  --icon "$build/icon.iconset/icon_512x512@2x.png" --out "$build/nsh"
+  --icon "$icons/mac.png" --out "$build/nsh"
 
 work="$(mktemp -d "$build/stage.XXXXXX")"
 trap 'rm -rf "$work"' EXIT

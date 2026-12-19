@@ -1,8 +1,6 @@
 //! renCal-specific user preferences at ~/.config/rencal/config.toml.
 //!
-//! Lives in its own workspace crate so both the Tauri app and the standalone
-//! `rencal-notifierd` daemon (via `reminder-core`) can read/write the same
-//! file without dragging Tauri/taurpc into a long-lived systemd service.
+//! Shared by the app and the standalone reminder daemon.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -148,10 +146,22 @@ impl Default for RencalConfig {
     }
 }
 
+/// The demo and headless tests use a private directory. macOS ignores XDG
+/// paths and would otherwise read the user's real calendars and settings.
+pub fn mock_root() -> Option<PathBuf> {
+    if cfg!(debug_assertions) {
+        std::env::var_os("RENCAL_MOCK_ROOT").map(PathBuf::from)
+    } else {
+        None
+    }
+}
+
 impl RencalConfig {
-    /// ~/.config/rencal
+    /// The app's preferences directory.
     pub fn config_dir() -> Result<PathBuf, ConfigError> {
-        dirs::config_dir()
+        mock_root()
+            .map(|dir| dir.join("xdg"))
+            .or_else(dirs::config_dir)
             .ok_or(ConfigError::PathResolution)
             .map(|d| d.join("rencal"))
     }

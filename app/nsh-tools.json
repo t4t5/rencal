@@ -1,0 +1,6 @@
+{
+  "version": "0.10.1",
+  "linux-x86_64": "2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6",
+  "linux-arm64": "5930aa77a4ad1d809f06dabf4dafd65f474e6ac0e751d51923c14e68a4e3acbf",
+  "macos-arm64": "cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678"
+}

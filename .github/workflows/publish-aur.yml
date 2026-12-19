@@ -1,39 +1,30 @@
 name: Publish to AUR
 
 on:
-  workflow_run:
-    workflows: ["Release"]
-    types: [completed]
-    branches: [main]
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    secrets:
+      AUR_SSH_PRIVATE_KEY:
+        required: true
 
 jobs:
   publish_aur_bin:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-
-      - name: Get version from latest GitHub release
-        id: version
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tag=$(gh release view --repo t4t5/rencal --json tagName -q .tagName)
-          version="${tag#v}"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "Publishing rencal-bin ${version} to AUR"
 
       - name: Generate PKGBUILD
         run: |
-          sed "s/VERSION_PLACEHOLDER/${{ steps.version.outputs.version }}/" \
+          sed "s/VERSION_PLACEHOLDER/${{ inputs.version }}/" \
               aur/PKGBUILD-bin.template > PKGBUILD
 
       - name: Fill in per-architecture checksums
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ inputs.version }}
         run: |
           # updpkgsums only regenerates the sums for the runner's own CARCH, which
           # would leave sha256sums_aarch64 as SKIP. Hash both release debs instead.
@@ -41,10 +32,6 @@ jobs:
           gh release download "v${VERSION}" --repo t4t5/rencal --dir "$tmp" \
             --pattern "renCal_${VERSION}_amd64.deb" \
             --pattern "renCal_${VERSION}_arm64.deb"
-          # The release workflow still builds Tauri until the NSH cutover.
-          if dpkg-deb -f "$tmp/renCal_${VERSION}_amd64.deb" Depends | grep -q libwebkit2gtk; then
-            sed -i "s/^depends=.*/depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'libnotify')/" PKGBUILD
-          fi
           amd64_sum="$(sha256sum "$tmp/renCal_${VERSION}_amd64.deb" | cut -d ' ' -f 1)"
           arm64_sum="$(sha256sum "$tmp/renCal_${VERSION}_arm64.deb" | cut -d ' ' -f 1)"
           sed -i \
@@ -65,4 +52,4 @@ jobs:
           commit_username: ${{ vars.AUR_USERNAME }}
           commit_email: ${{ vars.AUR_EMAIL }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          commit_message: "Update to v${{ steps.version.outputs.version }}"
+          commit_message: "Update to v${{ inputs.version }}"

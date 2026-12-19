@@ -19,8 +19,6 @@ const prompt = signal(false)
 
 export const availableUpdate = () => update()
 export const updatePhase = () => phase()
-/** The download's share done, 0 to 1; null while its size isn't known. */
-export const updateProgress = () => progress()
 export const updateError = () => error()
 export const updatePromptOpen = () => prompt()
 

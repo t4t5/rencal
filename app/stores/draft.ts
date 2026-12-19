@@ -110,7 +110,6 @@ export const holdDraft = () =>
   held.set({ event: untracked(draft), reminders: untracked(reminders) })
 export const releaseDraft = () => held.set(null)
 
-export const setDraftEvent = (next: DraftEvent) => draft.set(next)
 export const setDraftReminders = (next: number[]) => reminders.set(next)
 export const updateDraft = (change: Partial<DraftEvent>) =>
   draft.update((current) => ({ ...current, ...change }))

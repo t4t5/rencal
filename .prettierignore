@@ -1,4 +1,6 @@
-src/rpc/bindings.ts
-src/rpc/events.generated.ts
 pnpm-lock.yaml
+website/pnpm-lock.yaml
 packages/sdk/runtime/
+app/.nsh/
+app/linux/runner-deps.json
+**/target/

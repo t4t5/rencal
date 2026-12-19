@@ -22,7 +22,6 @@ const defaultReminderList = signal<number[]>([])
 const autoSync = signal(true)
 const notifications = signal(true)
 const calendarDirValue = signal("")
-const loaded = signal(false)
 
 export const firstDayOfWeek = () => firstDay()
 export const timeFormat = () => timeFormatValue()
@@ -32,7 +31,6 @@ export const storedTimeZones = () => storedZones()
 /** The extra zones to show: a zone the viewer is in has nothing to add next to their own. */
 export const extraTimeZones = computed(() => storedZones().filter((tzid) => tzid !== viewerTzid()))
 export const groups = () => calendarGroups()
-export const settingsLoaded = () => loaded()
 export const defaultCalendar = () => defaultCalendarSlug()
 export const defaultReminders = () => defaultReminderList()
 export const autoSyncEnabled = () => autoSync()
@@ -74,7 +72,6 @@ export async function reloadSettings() {
 export async function loadSettings() {
   const [caldir] = await Promise.all([api.settings.getCaldirSettings(), refreshConfig()])
   applyCaldirSettings(caldir)
-  loaded.set(true)
 
   api.notifications.listen("rencal-config-changed", () => void refreshConfig())
   api.notifications.listen("caldir-config-changed", applyCaldirSettings)

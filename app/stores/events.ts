@@ -41,8 +41,6 @@ export const activeEvent = computed(() => {
 })
 
 export const setActiveEventKey = (key: string | null) => activeEventKey.set(key)
-export const toggleActiveEventKey = (key: string) =>
-  activeEventKey.update((current) => (current === key ? null : key))
 
 export const setCalendarEvents = (update: (events: CalendarEvent[]) => CalendarEvent[]) =>
   loadedEvents.update(update)

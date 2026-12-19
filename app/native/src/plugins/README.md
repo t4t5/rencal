@@ -1,6 +1,6 @@
 # Plugins
 
-renCal plugins contribute CSS themes, calendar providers and views. Themes are data. A provider is a program: renCal downloads a `caldir-provider-<slug>` binary from the plugin's GitHub release and runs it to sync accounts, with the user's permissions. A view runs inside its own NSH engine on Linux. The host sends calendar data and handles requests for events, navigation and popovers.
+renCal plugins contribute CSS themes, calendar providers and views. Themes are data. A provider is a program: renCal downloads a `caldir-provider-<slug>` binary from the plugin's GitHub release and runs it to sync accounts, with the user's permissions. A view runs inside its own NSH engine on Linux and macOS. The host sends calendar data and handles requests for events, navigation and popovers.
 
 A plugin is a GitHub repository with a `rencal-plugin.toml` manifest and its contributed files:
 
@@ -80,7 +80,7 @@ The catalog only lists a provider when its release has at least one matching ass
 
 See the [NSH view SDK](../../../../packages/sdk/README.md) for a complete example. `just sdk` assembles the runtime from `app/sdk/index.tsx` and its imports. `pnpm pack` in `packages/sdk` runs that step too. `just test-sdk` checks the tarball in a temporary project. After the first compatible app release, `just publish-sdk` tests and publishes it. Use SDK 0.4.0 for React views on Tauri.
 
-A view needs a `bundle` for the Linux NSH host. During migration one view can also declare a Tauri `script` and optional `css`. The same `<plugin-id>/<view-id>` continues to work in the view switcher, key bindings and saved settings.
+A view needs a `bundle` for the NSH host. During migration one view can also declare a Tauri `script` and optional `css`. The same `<plugin-id>/<view-id>` continues to work in the view switcher, key bindings and saved settings.
 
 ```toml
 [[contributes.views]]

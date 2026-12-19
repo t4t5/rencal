@@ -1,14 +1,12 @@
 //! Shared manifest contract for renCal plugins.
 //!
-//! This crate intentionally has no Tauri dependency so both the app and the
-//! repository indexer validate packages with the same rules.
+//! The app and the repository indexer validate packages with the same rules.
 
 use std::collections::HashSet;
 use std::fmt;
 
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use specta::Type;
 
 pub const MANIFEST_FILE: &str = "rencal-plugin.toml";
 pub const MAX_NAME_LENGTH: usize = 100;
@@ -19,7 +17,7 @@ pub const MAX_FONT_FACES: usize = 8;
 pub const PROVIDER_ASSET_TARGET: &str = "{target}";
 const RESERVED_PROVIDER_SLUGS: [&str; 5] = ["google", "icloud", "outlook", "caldav", "webcal"];
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Appearance {
     Light,
@@ -34,7 +32,7 @@ pub struct ThemeContribution {
     pub appearance: Appearance,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize, Type)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FontStyle {
     #[default]
@@ -119,7 +117,7 @@ pub fn is_sha256_hex(value: &str) -> bool {
 
 /// What a plugin adds to renCal, as the plugin catalog lists it. Fonts count
 /// as part of a theme.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ContributionKind {
     Theme,

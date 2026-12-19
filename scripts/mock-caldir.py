@@ -1,10 +1,11 @@
-"""Write a mock caldir with realistic events for marketing screenshots.
+"""Write a mock caldir with realistic events for tests, demos and screenshots.
 
-Usage: mock-caldir.py <calendar_dir> [YYYY-MM-DD]
+Called by nsh-sandbox.sh with an optional YYYY-MM-DD.
 
 Events are laid out around the week containing the given date (default:
 today), in the system timezone. The directory is wiped and rewritten.
 """
+import os
 import re
 import shutil
 import sys
@@ -12,8 +13,8 @@ import uuid
 from datetime import date, timedelta
 from pathlib import Path
 
-ROOT = Path(sys.argv[1])
-anchor = date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date.today()
+ROOT = Path(os.environ["RENCAL_MOCK_ROOT"]) / "caldir"
+anchor = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else date.today()
 MON = anchor - timedelta(days=anchor.weekday())
 
 

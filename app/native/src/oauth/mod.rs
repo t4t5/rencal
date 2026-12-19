@@ -41,7 +41,9 @@ mod tests {
     use tokio::time::timeout;
 
     async fn has_ended(token: &mut watch::Receiver<u64>) -> bool {
-        timeout(Duration::from_millis(50), ended(token)).await.is_ok()
+        timeout(Duration::from_millis(50), ended(token))
+            .await
+            .is_ok()
     }
 
     #[tokio::test]

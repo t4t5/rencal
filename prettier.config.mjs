@@ -9,11 +9,7 @@ const config = {
   importOrder: [
     "(.*)\\.(css)$",
     "^@/components/(.*)$",
-    "^@/rpc/?(.*)$",
-    "^@/contexts/?(.*)$",
-    "^@/(hooks|lib)/(.*)$",
-    "^@/db/(.*)$",
-    "^@/assets/(.*)$",
+    "^@/lib/(.*)$",
     "^@/(.*)$",
     "(.*)\\.(svg)$",
     "(.*)\\.(png|jpg|jpeg|gif|webp)$",

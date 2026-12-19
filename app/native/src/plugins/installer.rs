@@ -16,11 +16,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::StreamExt;
+use nsh_core::element::JsObject;
 use reqwest::{StatusCode, Url};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use nsh_core::element::JsObject;
 use tokio::sync::Mutex;
 
 #[cfg(unix)]

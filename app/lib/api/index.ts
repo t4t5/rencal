@@ -51,7 +51,7 @@ export type {
   IcsSourceCalendar,
 } from "@/lib/api/ics-files"
 export type { KeyEdit, KeysSnapshot, UserKeyBinding } from "@/lib/api/keys"
-export { getErrorMessage, isRenCalError, type RenCalError } from "@/lib/api/errors"
+export { getErrorMessage, type RenCalError } from "@/lib/api/errors"
 export type { NotificationSubscription } from "@/lib/api/notifications"
 export type {
   ContributionKind,

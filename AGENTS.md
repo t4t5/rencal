@@ -1,19 +1,19 @@
 # renCal Agent Guide
 
-renCal is a Tauri v2 calendar app for Omarchy. Rust backend in `src-tauri/src/`, React frontend in `src/`, website and public docs in `website/`. Each of those directories has its own `AGENTS.md` with local conventions; procedures live in `.agents/skills/`.
+renCal is a desktop calendar built with NSH. The TSX app is in `app/` and its Rust workspace is in `app/native/`. Read `app/AGENTS.md` for the app conventions. The Astro site and public docs have their own guide in `website/AGENTS.md`. Procedures live in `.agents/skills/`.
 
 ## Commands
 
-- `just typecheck`: frontend tsc + eslint + unused-export check
-- `just check`: Rust check + clippy, then `just typecheck`
-- `just test`: frontend + Rust tests, verifies `src/rpc/bindings.ts` is up to date
-- `just gen-types`: regenerate TypeScript taurpc bindings from Rust
-- `just debug [flags]`: run the app with `VITE_RENCAL_DEBUG` enabled
-- `just fixtures [scenario] [week]`: seed local-only `fixtures-*` calendars in the active caldir with edge-case events (`scripts/seed-fixtures.sh`)
-
-`.agents/hooks/post-edit.sh` runs tsc/eslint or `cargo check` for an edited file (wired up as a post-edit hook where the agent supports it). Run `just check` before handing work over.
+- `just install` installs dependencies with pnpm.
+- `just demo` runs the app against mock calendars. Use this for interactive testing. `just dev` uses the user's real calendars.
+- `just check` runs workspace Clippy, generates native declarations with `nsh check`, type checks the frontend, then runs ESLint and Knip. Run it before handing work over.
+- `just test [filter]` runs Rust and TS tests in isolation. Never run bare `nsh test` here. Event tests create and delete data.
+- `just build` builds the app bundle. `just package-linux` and `just package-macos` build and verify platform packages.
+- `just test-sdk` packs the view SDK and builds a standalone plugin.
+- `just fixtures [scenario] [week]` replaces local `fixtures-*` calendars in the active caldir. Use only when requested.
 
 ## Conventions
 
-- Use pnpm for dependencies.
-- Frontend imports are absolute (`@/`); relative only for same-directory siblings. No `any`. Both are enforced by eslint.
+Use pnpm. Import app modules through `@/` and use relative paths only for siblings. ESLint enforces the import rules and prohibits explicit `any`. The post-edit hook in `.agents/hooks/post-edit.sh` checks edited TSX and Rust files where supported.
+
+Keep the app version in `app/nsh.json`. Use `just bump-caldir <tag>` to update caldir-core, provider checksums and the Nix input together. Never edit provider checksums by hand.

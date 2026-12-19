@@ -1,6 +1,6 @@
 # renCal on NSH
 
-The NSH port of renCal: a mixed app (TSX screens on QuickJS, a Rust crate in `native/`). The original app (`../src`, `../src-tauri`) stays as the reference for behaviour and look; port from them, don't reinvent. Read the NSH skill (`skills/nsh` in `longbridge/nsh`) before using an API you haven't used here.
+renCal uses TSX screens on QuickJS and a Rust crate in `native/`. Read the NSH skill (`skills/nsh` in `longbridge/nsh`) before using an API you haven't used here.
 
 ## Commands
 
@@ -8,8 +8,8 @@ Run from `app/`, with `~/.local/bin` on `PATH`. The `nsh` CLI must match the ver
 
 - `nsh check`: `cargo check`, then `tsc`. The only type check.
 - `nsh build`: read every warning; it reports unknown classes.
-- `just nsh-test [filter]`: the Rust and TS tests (only those whose name contains `filter`), against a mock caldir on the week they pin. Never a bare `nsh test .`: the flow tests write events to whatever caldir is active, real calendars included.
-- `just nsh-demo`: the app on this week's mock data, TSX hot, Rust restarts. Use it, not a bare `nsh run .`; `just nsh-dev` is the user's, against their real calendars. Both `nsh-demo` and `nsh-test` go through `../scripts/nsh-sandbox.sh`, which moves only the XDG config, data and state dirs.
+- `just test [filter]`: the Rust and TS tests (only those whose name contains `filter`), against a mock caldir on the week they pin. Never a bare `nsh test .`: the flow tests write events to whatever caldir is active, real calendars included.
+- `just demo`: the app on this week's mock data, TSX hot, Rust restarts. Use it, not a bare `nsh run .`; `just dev` is the user's, against their real calendars. Both `demo` and `test` use `../scripts/nsh-sandbox.sh` for private calendar, config, plugin and socket paths.
 - `RENCAL_ANNOTATE=1 nsh run .`: annotate mode (`mod+shift+a`), for the user's feedback. It copies a Markdown prompt of pinned notes, with where each points and the app's state, for the user to paste; the screenshot it links goes in `../.agents/feedback/`. Views name themselves to it with `ref={inspectable(...)}` (`lib/inspect.ts`).
 
 ## Fast feedback
@@ -18,15 +18,15 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 
 - After an edit, the post-edit hook type checks it: nsh's `tsc` for TSX (under a second), `cargo check` for `native/`. Don't run `nsh check` or tests on top of that per edit.
 - Looks and layout: read the code, change the TSX, and let the user's running `nsh run` hot-reload it. Don't build or test to look at a change.
-- Logic (`lib/`, `stores/`, `native/`): one `just nsh-test <filter>` for the area you touched. The whole suite only before handing over, and only when asked.
+- Logic (`lib/`, `stores/`, `native/`): one `just test <filter>` for the area you touched. The whole suite only before handing over, and only when asked.
 - Never change `HOME`, `CARGO_HOME`, `RUSTUP_HOME` or `XDG_CACHE_HOME` for an nsh command: the registry path is in every crate's fingerprint, so it rebuilds everything, and does again when it's put back. `../scripts/nsh-sandbox.sh` isolates what needs it.
 - One build at a time: `app/target` is shared with the user's `nsh run`. Never wrap a build in a `timeout`; run a long one in the background and wait for it.
 
 ## Layout
 
-- `native/`: the backend, a workspace of its own: `crates/` holds the config, reminder and plugin-contract crates and the `rencal-notifierd` daemon (symlinks into `../src-tauri` for now, as are `caldir-providers.sha256` and the icon; they move here when that directory goes); `providers/` is where `just nsh-providers` puts caldir's provider binaries. Each domain in `routes/` is a typed `#[module]` exported under `rencal/native` (DTOs derive `JsObject` / `PropEnum`, errors map `RpcError` to `JsError` carrying `.kind`, and `nsh check` generates `.nsh/types/rencal/native.d.ts` automatically). `host.rs` is how it reaches the UI: typed `AppEvent`s out via `Backend.onEvent`, URLs opened.
-- `lib/`: logic from `../src/lib`, unchanged wherever possible. Keep its tests passing.
-- `stores/`: module-level signals, in place of React contexts. One owner per piece of state; read through functions.
+- `native/`: the backend, a workspace of its own: `crates/` holds the config, reminder and plugin contract crates, the plugin indexer and the reminder daemon. `providers/` is where `just providers` puts caldir's provider binaries. Each domain in `routes/` is a typed `#[module]` exported under `rencal/native` (DTOs derive `JsObject` / `PropEnum`, errors map `RpcError` to `JsError` carrying `.kind`, and `nsh check` generates `.nsh/types/rencal/native.d.ts` automatically). `host.rs` is how it reaches the UI: typed `AppEvent`s out via `Backend.onEvent`, URLs opened.
+- `lib/`: shared calendar logic. Keep its tests passing.
+- `stores/`: module-level signals. One owner per piece of state; read through functions.
 - `components/`, `views/`: UI. `components/ui/` is the styled kit over `nsh/base`.
 - Updates: `nsh.json`'s `updater` reads `nsh-latest.json` from the latest GitHub release, `stores/update.ts` drives the check and install, and `../scripts/write-update-manifests.sh` writes that manifest for a release, with the `latest.json` that moves Tauri installs over. `macos/package.sh` builds, signs and notarizes the macOS app, DMG and update archive.
 - `themes/`, `theme.json`: tokens. `themes/index.ts` applies a theme at run time.

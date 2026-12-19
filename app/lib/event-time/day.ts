@@ -73,8 +73,3 @@ export function isoWeekNumber(date: Temporal.PlainDate, firstDay: FirstDayOfWeek
   const thursday = startOfWeek(date, firstDay).add({ days: firstDay === "sunday" ? 4 : 3 })
   return thursday.weekOfYear ?? 0
 }
-
-/** Parse the app's YYYY-MM-DD day-key representation. */
-export function dateKeyToPlainDate(key: string): Temporal.PlainDate {
-  return Temporal.PlainDate.from(key)
-}

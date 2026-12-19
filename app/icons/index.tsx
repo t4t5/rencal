@@ -1,4 +1,4 @@
-/* Generated once from `src/icons`; each SVG draws in one color, tinted to the text it sits with. */
+/* Each SVG draws in one color, tinted to the text it sits with. */
 import { Image, type ImageAsset, type JSX, token } from "nsh"
 
 import agentIconSvg from "./svg/agent.svg"
@@ -11,15 +11,12 @@ import chevronDownIconSvg from "./svg/chevron-down.svg"
 import chevronLeftIconSvg from "./svg/chevron-left.svg"
 import chevronRightIconSvg from "./svg/chevron-right.svg"
 import chevronUpIconSvg from "./svg/chevron-up.svg"
-import circleIconSvg from "./svg/circle.svg"
 import clockIconSvg from "./svg/clock.svg"
 import closeIconSvg from "./svg/close.svg"
 import cloudCheckIconSvg from "./svg/cloud-check.svg"
 import cloudOffIconSvg from "./svg/cloud-off.svg"
 import cloudWarningIconSvg from "./svg/cloud-warning.svg"
 import cloudIconSvg from "./svg/cloud.svg"
-import eyeClosedIconSvg from "./svg/eye-closed.svg"
-import eyeIconSvg from "./svg/eye.svg"
 import globeIconSvg from "./svg/globe.svg"
 import googleMeetIconSvg from "./svg/google-meet.svg"
 import keyboardIconSvg from "./svg/keyboard.svg"
@@ -66,15 +63,12 @@ export const ChevronDownIcon = icon(chevronDownIconSvg)
 export const ChevronLeftIcon = icon(chevronLeftIconSvg)
 export const ChevronRightIcon = icon(chevronRightIconSvg)
 export const ChevronUpIcon = icon(chevronUpIconSvg)
-export const CircleIcon = icon(circleIconSvg)
 export const ClockIcon = icon(clockIconSvg)
 export const CloseIcon = icon(closeIconSvg)
 export const CloudCheckIcon = icon(cloudCheckIconSvg)
 export const CloudOffIcon = icon(cloudOffIconSvg)
 export const CloudWarningIcon = icon(cloudWarningIconSvg)
 export const CloudIcon = icon(cloudIconSvg)
-export const EyeClosedIcon = icon(eyeClosedIconSvg)
-export const EyeIcon = icon(eyeIconSvg)
 export const GlobeIcon = icon(globeIconSvg)
 export const GoogleMeetIcon = icon(googleMeetIconSvg)
 export const KeyboardIcon = icon(keyboardIconSvg)

@@ -130,6 +130,9 @@ pub(crate) fn runtime_socket_path(name: &str) -> PathBuf {
         name.to_string()
     };
 
+    if let Some(root) = rencal_config::mock_root() {
+        return root.join("run").join(format!("{name}.sock"));
+    }
     if let Some(runtime) = dirs::runtime_dir() {
         // XDG_RUNTIME_DIR is already per-user (mode 0700, owned by the user),
         // so a bare filename is safe.
@@ -194,7 +197,6 @@ pub async fn serve(app: crate::host::AppHandle, state: Arc<crate::state::AppStat
         let Ok((stream, _)) = listener.accept().await else {
             continue;
         };
-        let app = app.clone();
         let state = state.clone();
         tokio::spawn(async move {
             if let Err(error) = handle(stream, &app, &state).await {

@@ -1,7 +1,5 @@
 import { type JSX, split, Text } from "nsh"
 import {
-  ContextMenu as BaseContextMenu,
-  type ContextMenuProps,
   Menu as BaseMenu,
   MenuItem as BaseMenuItem,
   type MenuProps,
@@ -27,20 +25,6 @@ export function Menu(props: MenuProps) {
       {...rest}
       popupClass={cn(POPUP, popTransition(props.placement), own.popupClass)}
       popupStartingClass={popStart(props.placement)}
-      popupEndingClass={POP_END}
-    />
-  )
-}
-
-/** A menu that the secondary button opens on `trigger`. */
-export function ContextMenu(props: ContextMenuProps) {
-  const [own, rest] = split(props, ["popupClass"])
-  return (
-    <BaseContextMenu
-      margin={8}
-      {...rest}
-      popupClass={cn(POPUP, popTransition(), own.popupClass)}
-      popupStartingClass={popStart()}
       popupEndingClass={POP_END}
     />
   )

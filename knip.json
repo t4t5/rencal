@@ -1,9 +1,5 @@
 {
   "ignoreExportsUsedInFile": true,
-  "entry": ["src/sdk/index.ts", "app/App.tsx", "app/sdk/index.tsx"],
-  "ignore": ["src/components/ui/**", "website/**", "scripts/**", "src/themes/*.css"],
-  "ignoreDependencies": ["prettier-plugin-astro"],
-  "ignoreIssues": {
-    "src/rpc/bindings.ts": ["types"]
-  }
+  "entry": ["app/App.tsx", "app/sdk/index.tsx", "app/**/*.test.{ts,tsx}"],
+  "project": ["app/**/*.{ts,tsx}", "!app/{.nsh,native,target}/**"]
 }

@@ -25,7 +25,6 @@ export {
 export { allDayDate, atTime, fromDate, nowZoned, today } from "./constructors"
 export {
   dateKeyFromEpochDay,
-  dateKeyToPlainDate,
   epochDay,
   isoWeekNumber,
   plainDateFromEpochDay,

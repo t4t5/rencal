@@ -47,7 +47,6 @@ pub use types::{
 use nsh_core::element::JsError;
 use nsh_core::prelude::*;
 
-use crate::host::AppHandle;
 use crate::state::ProviderInfo;
 use crate::{run_async, run_sync};
 
@@ -205,9 +204,9 @@ impl Caldir {
 
     /// Runs an OAuth connection flow for `provider_name` and returns added calendars.
     pub async fn connect_provider(provider_name: String) -> Result<Vec<Calendar>, JsError> {
-        run_async(move |svc| async move {
-            connect_provider::handler(&svc.state, AppHandle, provider_name).await
-        })
+        run_async(
+            move |svc| async move { connect_provider::handler(&svc.state, provider_name).await },
+        )
         .await
     }
 
@@ -226,13 +225,7 @@ impl Caldir {
         credentials: Vec<CredentialFieldInput>,
     ) -> Result<CredentialsConnectResult, JsError> {
         run_async(move |svc| async move {
-            connect_provider_with_credentials::handler(
-                &svc.state,
-                AppHandle,
-                provider_name,
-                credentials,
-            )
-            .await
+            connect_provider_with_credentials::handler(&svc.state, provider_name, credentials).await
         })
         .await
     }

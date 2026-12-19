@@ -111,7 +111,7 @@ fn components(components: &nsh_platform_macos::Components) {
 }
 
 /// Providers shipped with this build: next to the binary when packaged, where
-/// `just nsh-providers` downloads them in development.
+/// `just providers` downloads them in development.
 fn bundled_providers_dir() -> PathBuf {
     #[cfg(debug_assertions)]
     return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("providers");
@@ -267,7 +267,10 @@ impl Backend {
 
     /// The colors of theme file `json` by token, as `#rrggbbaa`: previews paint
     /// a theme that isn't the one drawn.
-    pub async fn theme_colors(json: String, dark: bool) -> Result<BTreeMap<String, String>, String> {
+    pub async fn theme_colors(
+        json: String,
+        dark: bool,
+    ) -> Result<BTreeMap<String, String>, String> {
         let tokens = nsh_base::tokens_of(Some(&json))?;
         let colors = tokens
             .colors()

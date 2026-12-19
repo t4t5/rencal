@@ -67,7 +67,7 @@ for archive in "${archives[@]}"; do
 
   : "${TAURI_SIGNING_PRIVATE_KEY:?Set TAURI_SIGNING_PRIVATE_KEY to sign $name for Tauri installs.}"
   cp "$archive" "$work/$name"
-  npx --yes @tauri-apps/cli@2 signer sign "$work/$name" >/dev/null
+  npx --yes @tauri-apps/cli@2.11.4 signer sign "$work/$name" >/dev/null
   platforms="$(
     jq --arg platform "$platform" \
       --arg url "$base_url/$name" \

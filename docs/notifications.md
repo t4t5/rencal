@@ -1,49 +1,22 @@
 # Notifications
 
-The reminder loop scans caldir for events with VALARMs whose trigger time (event start minus
-reminder minutes) falls in the catch-up window, records delivered reminder keys, and fires desktop
-notifications. The platform-agnostic logic lives in `src-tauri/reminder-core/`. There are two
-hosts:
+The reminder loop in `app/native/crates/reminder-core/` scans caldir for events with VALARMs, records delivered reminder keys and sends desktop notifications. Release builds start the loop in `app/native/src/lib.rs` unless the Linux systemd user service is already handling reminders. Development builds leave the installed service alone.
 
-- **macOS / Windows**: in-process tokio task spawned from `src-tauri/src/lib.rs::setup()`. macOS
-  posts through `UNUserNotificationCenter` (`src-tauri/src/macos_notifications.rs`); Windows uses
-  `tauri-plugin-notification`.
-- **Linux**: a separate `rencal-notifierd` binary autostarted as a systemd user service. The GUI
-  detects the daemon via `systemctl --user is-active` and skips its own loop when active. If the
-  daemon isn't installed, the GUI falls back to running the loop in-process and shelling out to
-  `notify-send`.
+- On macOS, the signed application posts through `UNUserNotificationCenter` in `app/native/src/macos_notifications.rs`.
+- On Linux, `rencal-notifierd` and the in-app fallback both use `notify-send`.
 
-Test with `just test-notification`.
+To exercise an installed build, `just test-notification` creates an event in the active calendar with a reminder due in one minute.
 
 ## Clicking a notification
 
-Every fired reminder carries a `rencal://event?uid=...` deep link, plus `recurrence-id` for a
-specific recurring occurrence. Clicking the notification opens and focuses rencal, then the
-normal event deep-link flow finds the local event and opens its details.
+Every reminder carries a `rencal://event?uid=...` link with a recurrence ID for individual occurrences. NSH handles opening and forwarding links to a running app.
 
-- **macOS** stores the deep link in the notification's `userInfo`. A `UNUserNotificationCenter`
-  delegate, registered once in `setup()`, receives the click, enqueues the deep link and focuses
-  the main window. Posting is fire-and-forget: no thread waits on a notification. Clicks in
-  Notification Center also work after renCal has quit, since macOS relaunches the app and hands
-  the response to the delegate; the deep-link inbox holds the URL until the webview drains it.
-  The request identifier is the event URL, so a second reminder for the same event replaces the
-  first. See "macOS notes" below.
-- **Linux** gives `notify-send` a FreeDesktop `default` action. On activation, the daemon (or GUI
-  fallback) opens the deep link with `gio open`, falling back to `xdg-open`. Older `notify-send`
-  versions without action support still receive the reminder, but cannot make it clickable.
+- On macOS the notification delegate receives the event URL from `userInfo` and queues it for the app. The URL also identifies the notification, so a later reminder for the same event replaces it.
+- On Linux the default action opens the URL with `gio open` or `xdg-open`. Older versions of `notify-send` without action support still display the reminder.
 
-### macOS notes
+### macOS testing
 
-- `UNUserNotificationCenter` only works from a `.app` bundle; outside one it raises an
-  Objective-C exception. Unbundled builds (`just dev`) detect this from the main bundle path and
-  only log reminders. The bundle must also be code-signed: an unsigned or linker-only ad-hoc
-  signed `.app` gets `UNErrorDomain error 1` (not allowed) from every call. Use
-  `just bundle-debug-macos`, which signs with `APPLE_SIGNING_IDENTITY` from `.env`.
-- renCal requests notification permission at launch, so first-run users see the system prompt
-  once. A denial is logged and reminders are silently dropped by macOS.
-- The delegate's `willPresent` callback asks for banner, list and sound, otherwise macOS hides
-  banners while renCal is the frontmost app.
-- Logs: `~/Library/Logs/org.ren.rencal/`.
+Notifications require a signed app bundle. With `APPLE_SIGNING_IDENTITY` set, run `SKIP_NOTARIZE=1 just package-macos` and launch `app/target/macos/bundle/macos/renCal.app`. Allow notifications when prompted.
 
 ## Why a daemon on Linux
 
@@ -59,11 +32,7 @@ logs into their graphical session and stops when they log out. Logs go to journa
 
 ### Install paths
 
-Package installs (`deb`, `rpm`, AUR `rencal-bin`) ship the daemon at
-`/usr/bin/rencal-notifierd` and its unit file at
-`/usr/lib/systemd/user/rencal-notifierd.service` (configured in
-`tauri.conf.json` → `bundle.linux.{deb,rpm}.files`; CI builds the daemon in
-`release.yml` before tauri-action so the file exists when the bundler runs).
+The deb, RPM and AUR packages install `/usr/bin/rencal-notifierd` and `/usr/lib/systemd/user/rencal-notifierd.service`. See `app/linux/package.sh`.
 
 Self-installs from a checkout use `just install-notifierd`, which writes to
 `~/.local/bin/rencal-notifierd` and `~/.config/systemd/user/...` instead. The
@@ -74,7 +43,7 @@ the path to `%h/.local/bin/rencal-notifierd` when installing for development.
 ### First-run enablement
 
 systemd user units in `/usr/lib/systemd/user/` are _available_ but each user
-still has to enable them. The rencal GUI's `setup` calls
+still has to enable them. The packaged app calls
 `enable_notifierd_if_needed()` on Linux — if the unit is visible but disabled,
 it runs `systemctl --user enable --now rencal-notifierd.service`. So a fresh
 package install + first launch of rencal is enough; users never need to touch
@@ -166,46 +135,6 @@ one with the latest trigger time fires. In steady state, reminders for the same 
 different ticks so this is a no-op; on catch-up it collapses a stale stack into one notification
 per event. The collapsed (latest) trigger is what gets recorded in the cache.
 
-## Single-instance guard (GUI)
-
-Only one rencal GUI process runs at a time. A second launch focuses the existing window instead of
-spawning a duplicate. Two GUI processes would each run their own in-process reminder loop (in the
-daemon-not-installed fallback path) and race over the same `delivered-reminders.json` cache. The
-per-reminder cache suppresses repeats after a successful write, but single-instance still matters:
-two processes could both read the cache before either writes and then both notify. The daemon is
-similarly single-by-construction (systemd unit).
-
-On macOS/Windows we use `tauri-plugin-single-instance` directly. On **Linux** we can't: the plugin
-uses `zbus::blocking` for D-Bus IPC, and `tauri-plugin-dialog`'s `xdg-portal` feature transitively
-turns on `zbus/tokio`. With Cargo feature unification that flips zbus's blocking layer over to a
-tokio-based executor that panics from inside `#[tokio::main]` ("Cannot start a runtime from within
-a runtime") — the same shape as the notification panic below, different culprit.
-
-So on Linux we use a tiny stand-in in `src-tauri/src/single_instance.rs`: a Unix domain socket at
-`$XDG_RUNTIME_DIR/rencal.sock` (or `/tmp/rencal-<uid>.sock` when `XDG_RUNTIME_DIR` is unset —
-UID-namespaced so two users on the same host don't collide on a shared `/tmp` path). On startup
-we try to connect — if it succeeds, another instance is alive and we send `focus\n` then exit.
-Otherwise we bind the socket and a background thread accepts connections, calling a handler that
-unminimizes/shows/focuses the main window.
-
-## Linux: notify-send instead of tauri-plugin-notification
-
-On Linux, `tauri-plugin-notification` → `notify-rust` (with default `z` feature) uses zbus on the
-async-io runtime. The plugin re-spawns the show call onto Tauri's tokio runtime (see
-`tauri-plugin-notification`'s `desktop.rs`, where `show()` calls `tauri::async_runtime::spawn`),
-and inside `notify_rust::show()` `zbus::block_on` panics with:
-
-```
-Cannot start a runtime from within a runtime. This happens because a function (like `block_on`)
-attempted to block the current thread while the thread is being used to drive asynchronous tasks.
-```
-
-…because the spawned thread already has a tokio context. We can't escape it from the call site
-because the plugin re-routes internally regardless of which thread we call from. So on Linux we
-shell out to `notify-send` instead (in both the daemon and the GUI's fallback path), which goes to
-the same D-Bus notification daemon (mako, dunst, etc.) with no async runtime involved.
-
 ## Logs for bug reports
 
-- **GUI**: `~/.local/share/org.ren.rencal/logs/renCal.log` (rotating, 5 × 1 MB).
-- **Daemon**: `journalctl --user -u rencal-notifierd.service` (or `just notifierd-logs`).
+Launch the GUI from a terminal for diagnostics. On Linux, `just notifierd-logs` follows the systemd user service journal.

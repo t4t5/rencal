@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Install the caldir provider binaries for the release pinned in a backend's Cargo.toml.
-# Usage: scripts/install-caldir-providers.sh [backend_dir]  (default: src-tauri; the NSH app's is app/native)
+# Install the caldir provider binaries for the release pinned in app/native/Cargo.toml.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly backend="${1:-src-tauri}"
+readonly backend=app/native
 readonly manifest="$backend/Cargo.toml"
 readonly checksums_file="$backend/caldir-providers.sha256"
 readonly providers_dir="$backend/providers"

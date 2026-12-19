@@ -73,16 +73,6 @@ export function SettingsRow(props: {
   )
 }
 
-/** A labelled control. */
-export function SettingsField(props: { label: string; class?: string; children?: JSX.Element }) {
-  return (
-    <View class={cn("gap-2", props.class)}>
-      <Text class={typography.body()}>{props.label}</Text>
-      {props.children}
-    </View>
-  )
-}
-
 export function ErrorText(props: { message: string | null | undefined; class?: string }) {
   return (
     <If when={props.message}>

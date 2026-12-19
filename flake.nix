@@ -14,129 +14,104 @@
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forAllSystems = f:
         nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      tools = builtins.fromJSON (builtins.readFile ./app/nsh-tools.json);
+      # NSH generates a second Cargo workspace when it packages the app.
+      # Vendor the union so both workspaces resolve in the offline builder.
+      extraCrates = builtins.fromJSON (builtins.readFile ./app/linux/runner-deps.json);
+      registryEntry = row: ''
+        [[package]]
+        name = "${builtins.elemAt row 0}"
+        version = "${builtins.elemAt row 1}"
+        checksum = "${builtins.elemAt row 2}"
+        source = "registry+https://github.com/rust-lang/crates.io-index"
+      '';
     in
     {
       packages = forAllSystems (pkgs:
         let
           system = pkgs.stdenv.hostPlatform.system;
-          caldirPkg = caldir.packages.${system}.caldir;
+          target = if system == "aarch64-linux" then "linux-arm64" else "linux-x86_64";
+          nsh = pkgs.stdenv.mkDerivation {
+            pname = "nsh";
+            inherit (tools) version;
+            src = pkgs.fetchurl {
+              url = "https://github.com/longbridge/nsh/releases/download/v${tools.version}/nsh-${target}.tar.gz";
+              sha256 = tools.${target};
+            };
+            nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+            buildInputs = [ pkgs.stdenv.cc.cc.lib pkgs.gtk4 ];
+            installPhase = ''
+              mkdir -p $out/bin
+              cp bin/nsh $out/bin/
+            '';
+          };
           rencal = pkgs.stdenv.mkDerivation (finalAttrs: {
             pname = "rencal";
-            version = (builtins.fromJSON (builtins.readFile ./package.json)).version;
-
-            src = pkgs.lib.cleanSourceWith {
-              src = ./.;
-              filter = path: type:
-                let
-                  baseName = builtins.baseNameOf path;
-                in
-                !(baseName == "target" ||
-                  baseName == "node_modules" ||
-                  baseName == "dist" ||
-                  baseName == ".git" ||
-                  baseName == "result" ||
-                  builtins.match ".*\\.log$" baseName != null);
+            version = (builtins.fromJSON (builtins.readFile ./app/nsh.json)).version;
+            src = pkgs.lib.fileset.toSource {
+              root = ./.;
+              fileset = pkgs.lib.fileset.unions [
+                ./app ./skills ./packages/sdk ./LICENSE
+                ./package.json ./pnpm-lock.yaml ./pnpm-workspace.yaml
+              ];
             };
 
             pnpmDeps = pkgs.fetchPnpmDeps {
               inherit (finalAttrs) pname version src;
-              hash = "sha256-Xq27Bsblz+mRK4RlXpCgXVLkS6Z2mU29qimRtwiLSSI=";
+              hash = "sha256-2YCOVDFgPkeb0mX6TuuXKm2TqeHpY90dnwnvcRr6ILU=";
               fetcherVersion = 4;
             };
-
-            cargoRoot = "src-tauri";
             cargoDeps = pkgs.rustPlatform.importCargoLock {
-              lockFile = ./src-tauri/Cargo.lock;
-              allowBuiltinFetchGit = true;
+              lockFileContents = builtins.readFile ./app/native/Cargo.lock
+                + pkgs.lib.concatMapStrings registryEntry extraCrates;
             };
 
             nativeBuildInputs = with pkgs; [
-              cargo
-              rustc
-              cargo-tauri
-              nodejs_26
-              pnpm
-              pnpmConfigHook
-              pkg-config
-              wrapGAppsHook3
-              makeWrapper
-              rustPlatform.cargoSetupHook
-              binutils
+              nsh cargo rustc pkg-config nodejs_26 pnpm pnpmConfigHook wrapGAppsHook4
             ];
-
-            buildInputs = with pkgs; [
-              webkitgtk_4_1
-              libsoup_3
-              openssl
-              librsvg
-              libayatana-appindicator
-              gtk3
-              glib
-              cairo
-              pango
-              gdk-pixbuf
-              atk
-              libnotify
-            ];
-
-            postPatch = ''
-              mkdir -p src-tauri/providers
-              cp ${caldirPkg}/bin/caldir-provider-* src-tauri/providers/
-              chmod +x src-tauri/providers/caldir-provider-*
-              substituteInPlace src-tauri/tauri.conf.json \
-                --replace-fail '"version": "0.0.1"' '"version": "${finalAttrs.version}"'
-            '';
-
+            buildInputs = with pkgs; [ gtk4 openssl ];
+            CARGO_NET_OFFLINE = "true";
+            RENCAL_VERSION = finalAttrs.version;
             buildPhase = ''
               runHook preBuild
-
-              cd src-tauri
-              cargo build --release -p rencal-notifierd
-              cd ..
-
-              cargo tauri build --bundles deb \
-                --config '{ "bundle": { "createUpdaterArtifacts": false } }'
-
+              # QuickJS copies its C sources with their permissions and patches
+              # the copies. Give it writable inputs outside the Nix store.
+              mkdir -p .cargo vendor
+              ln -s "$cargoDeps"/* vendor/
+              for crate in "$cargoDeps"/quickjs-jit-sys-*; do
+                unlink "vendor/$(basename "$crate")"
+                cp -rL "$crate" vendor/
+              done
+              chmod -R u+w vendor/quickjs-jit-sys-*
+              cat > .cargo/config.toml <<EOF
+              [source.crates-io]
+              replace-with = "vendor"
+              [source.vendor]
+              directory = "$PWD/vendor"
+              EOF
+              cd app
+              nsh package --target linux -v --icon native/icons/256x256.png --out target/linux/nsh
+              cargo build --locked --release --manifest-path native/Cargo.toml --target-dir target \
+                --workspace --bin rencal --bin rencal-notifierd
               runHook postBuild
             '';
 
             installPhase = ''
               runHook preInstall
-
-              mkdir -p $out
-              cd src-tauri/target/release/bundle/deb
-              ar x *.deb
-              mkdir -p extracted
-
-              if [ -f data.tar.zst ]; then
-                ${pkgs.zstd}/bin/zstd -d data.tar.zst
-                tar -xf data.tar -C extracted
-              elif [ -f data.tar.xz ]; then
-                tar -xf data.tar.xz -C extracted
-              elif [ -f data.tar.gz ]; then
-                tar -xf data.tar.gz -C extracted
-              else
-                tar -xf data.tar.* -C extracted
-              fi
-
-              cp -r extracted/usr/* $out/
-
-              if [ -f "$out/lib/systemd/user/rencal-notifierd.service" ]; then
-                substituteInPlace $out/lib/systemd/user/rencal-notifierd.service \
-                  --replace-fail "/usr/bin/rencal-notifierd" "$out/bin/rencal-notifierd"
-                sed -i "/^\\[Service\\]/a Environment=RENCAL_NOTIFIER_ICON=$out/share/icons/hicolor/128x128/apps/rencal.png" \
-                  $out/lib/systemd/user/rencal-notifierd.service
-              fi
-
+              mkdir -p native/providers
+              cp ${caldir.packages.${system}.caldir}/bin/caldir-provider-* native/providers/
+              bash linux/install.sh "$out"
+              install -m755 target/release/rencal-notifierd "$out/bin/"
+              service="$out/lib/systemd/user/rencal-notifierd.service"
+              install -Dm644 native/crates/notifierd/rencal-notifierd.service "$service"
+              substituteInPlace "$service" --replace-fail /usr/bin/rencal-notifierd "$out/bin/rencal-notifierd"
+              sed -i "/^\\[Service\\]/a Environment=RENCAL_NOTIFIER_ICON=$out/share/icons/hicolor/128x128/apps/rencal.png" "$service"
               runHook postInstall
             '';
 
             preFixup = ''
-              gappsWrapperArgs+=(
-                --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.libnotify pkgs.xdg-utils ]}
-              )
+              gappsWrapperArgs+=(--prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.libnotify pkgs.xdg-utils ]})
             '';
-
             meta = with pkgs.lib; {
               description = "A modern open-source calendar app";
               homepage = "https://github.com/t4t5/rencal";
@@ -148,7 +123,7 @@
         in
         {
           default = rencal;
-          inherit rencal;
+          inherit rencal nsh;
         });
 
       apps = forAllSystems (pkgs: {
@@ -160,34 +135,11 @@
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
-          buildInputs = with pkgs; [
-            cargo
-            rustc
-            clippy
-            rustfmt
-            rust-analyzer
-            nodejs_26
-            pnpm
-            pkg-config
-            webkitgtk_4_1
-            libsoup_3
-            openssl
-            librsvg
-            libayatana-appindicator
-            gtk3
-            glib
-            cairo
-            pango
-            gdk-pixbuf
-            atk
-            libnotify
-            just
-            cargo-tauri
+          inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.rencal ];
+          packages = with pkgs; [
+            clippy rustfmt rust-analyzer just python3 jq librsvg libnotify
+            libarchive desktop-file-utils
           ];
-
-          shellHook = ''
-            export WEBKIT_DISABLE_COMPOSITING_MODE=1
-          '';
         };
       });
 

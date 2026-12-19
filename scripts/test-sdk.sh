@@ -29,7 +29,7 @@ echo 'css = "dist/count.css"' >>rencal-plugin.toml
 echo 'react' >dist/count.js
 echo '.count {}' >dist/count.css
 cd nsh
-sed -i 's/{ activeDate,/{ ChevronLeftIcon, activeDate,/; s|<Text class|<ChevronLeftIcon /><Text class|' App.tsx
+sed -i.bak 's/{ activeDate,/{ ChevronLeftIcon, activeDate,/; s|<Text class|<ChevronLeftIcon /><Text class|' App.tsx
 ../node_modules/.bin/rencal-sdk init
 ../node_modules/.bin/rencal-sdk check
 ../node_modules/.bin/rencal-sdk build

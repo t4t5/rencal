@@ -1,6 +1,6 @@
 # renCal view SDK
 
-Build a calendar view for renCal on Linux with NSH 0.10, Node 22.12 or later and pnpm. SDK 0.5.0 targets renCal 0.11.0 and later. Use SDK 0.4.0 for React views on Tauri.
+Build a calendar view for renCal on Linux and macOS with NSH 0.10, Node 22.12 or later and pnpm. SDK 0.5.0 targets renCal 0.11.0 and later. Use SDK 0.4.0 for React views on Tauri.
 
 ## First view
 

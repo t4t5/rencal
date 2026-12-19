@@ -2,7 +2,7 @@
 # Drive a dev build of renCal on Hyprland for screenshots. See ../SKILL.md.
 #
 #   shots.sh setup [YYYY-MM-DD]     isolated config + mock caldir around that week
-#   shots.sh start                  run `pnpm tauri dev` against it (run in background)
+#   shots.sh start                  run the NSH app against it (run in background)
 #   shots.sh ready [WxH]            wait for the window, float/resize/center it, make it opaque
 #   shots.sh shot <name> [title]    capture a window (default "renCal") to $DIR/shots/<name>.png
 #   shots.sh key <wtype args...>    plain keys / text, e.g. `key w`, `key -k Escape`, `key lunch`
@@ -12,7 +12,8 @@
 #   shots.sh cleanup                quit the dev app and stop ydotool if we started it
 set -euo pipefail
 
-DIR="${RENCAL_SHOTS_DIR:-${XDG_RUNTIME_DIR:-/tmp}/rencal-shots}"
+export RENCAL_SHOTS_DIR="${RENCAL_SHOTS_DIR:-${XDG_RUNTIME_DIR:-/tmp}/rencal-shots}"
+DIR="$RENCAL_SHOTS_DIR"
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
 
@@ -24,8 +25,9 @@ die() {
 # The dev build's pid; the installed renCal (/usr/bin/rencal) may run alongside it.
 dev_pid() {
   local pid
-  for pid in $(hyprctl clients -j | jq -r '.[] | select(.class == "rencal") | .pid' | sort -u); do
-    if [[ "$(readlink "/proc/$pid/exe" 2>/dev/null)" == */target/debug/rencal ]]; then
+  for pid in $(hyprctl clients -j | jq -r '.[] | .pid' | sort -u); do
+    if [[ "$(readlink "/proc/$pid/exe" 2>/dev/null)" == "$REPO/app/target/debug/nsh-app-rencal-native-linux-host" ]] &&
+      grep -zFxq "RENCAL_MOCK_ROOT=$(realpath "$DIR")" "/proc/$pid/environ"; then
       echo "$pid"
       return
     fi
@@ -95,40 +97,16 @@ shift || true
 
 case "$cmd" in
   setup)
-    command -v caldir >/dev/null || die "caldir CLI not found"
-    mkdir -p "$DIR/xdg/caldir" "$DIR/xdg/rencal" "$DIR/shots"
-    # Keep fonts and GTK settings identical to the real session.
-    for d in fontconfig gtk-3.0 gtk-4.0; do
-      [[ -e "$HOME/.config/$d" ]] && ln -sfn "$HOME/.config/$d" "$DIR/xdg/$d"
-    done
-    printf 'calendar_dir = "%s"\ntime_format = "24h"\ndefault_reminders = []\n' "$DIR/caldir" \
-      >"$DIR/xdg/caldir/config.toml"
-    cat >"$DIR/xdg/rencal/config.toml" <<'EOF'
-notifications_enabled = false
-auto_sync_enabled = false
-first_day_of_week = "monday"
-
-[theme]
-mode = "single"
-single = "ren"
-light = "ren-light"
-dark = "ren"
-EOF
-    # Installed plugins live in the shared data dir; without a plugins list the
-    # Plugins tab shows an error banner.
-    if [[ -f "$HOME/.config/rencal/plugins.toml" ]]; then
-      cp "$HOME/.config/rencal/plugins.toml" "$DIR/xdg/rencal/plugins.toml"
-    else
-      echo 'plugins = []' >"$DIR/xdg/rencal/plugins.toml"
-    fi
-    python3 -I "$SKILL_DIR/mock-caldir.py" "$DIR/caldir" "$@"
+    mkdir -p "$DIR/shots"
+    "$REPO/scripts/nsh-sandbox.sh" setup "$@"
     echo "Shots go to $DIR/shots"
     ;;
 
   start)
     [[ -f "$DIR/xdg/caldir/config.toml" ]] || die "run \`shots.sh setup\` first"
     cd "$REPO"
-    XDG_CONFIG_HOME="$DIR/xdg" exec pnpm tauri dev
+    just providers
+    exec scripts/nsh-sandbox.sh start
     ;;
 
   ready)

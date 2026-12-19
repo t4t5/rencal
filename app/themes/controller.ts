@@ -43,7 +43,6 @@ const omarchy = signal<OmarchyColors | null>(null)
 const os = signal<Appearance>("dark")
 
 export const themeSettings = () => settingsValue()
-export const externalThemes = () => externalThemeList()
 export const externalThemeErrors = () => errors()
 
 /** Omarchy is installed, so syncing follows its theme. */

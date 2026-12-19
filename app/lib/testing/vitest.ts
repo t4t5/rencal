@@ -1,9 +1,9 @@
-/* `nsh.json` aliases vitest here, so the tests of `src/lib` run unchanged on QuickJS. */
+/* Test helpers for parameterized cases and a fixed Temporal.Now on QuickJS. */
 import { expect as nshExpect, test } from "nsh/test"
 
 import { setNow } from "@/lib/temporal"
 
-export { afterAll, afterEach, beforeAll, beforeEach, describe } from "nsh/test"
+export { afterEach, beforeEach, describe } from "nsh/test"
 
 /** vitest's second argument labels a failure; NSH's report has its own. */
 export const expect = (value: unknown, _message?: string) => nshExpect(value)

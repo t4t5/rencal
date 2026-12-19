@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use caldir_core::{Caldir, CaldirConfig, CaldirError, Event, ProviderRegistry};
-use parking_lot::{RwLock, RwLockReadGuard};
 use nsh_core::element::JsObject;
+use parking_lot::{RwLock, RwLockReadGuard};
 use tokio::sync::watch;
 
 use crate::control::PendingCommands;
@@ -144,11 +144,14 @@ impl AppState {
     /// Load from the system caldir config, overlaying `provider_dirs` on the
     /// providers found in `PATH`.
     pub fn load(provider_dirs: ProviderDirs) -> Result<Self, CaldirError> {
-        let config_path = CaldirConfig::default_system_config_path()?;
+        let config_path = match rencal_config::mock_root() {
+            Some(root) => root.join("xdg/caldir/config.toml"),
+            None => CaldirConfig::default_system_config_path()?,
+        };
         Self::load_from(config_path, provider_dirs)
     }
 
-    /// Like `load`, but with an explicit config path (tests, `gen_types`).
+    /// Like `load`, but with an explicit config path.
     pub fn load_from(
         config_path: PathBuf,
         provider_dirs: ProviderDirs,

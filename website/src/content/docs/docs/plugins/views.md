@@ -1,9 +1,9 @@
 ---
 title: View plugins
-description: Build a custom calendar view for renCal on Linux and ship it alongside a Tauri view.
+description: Build a custom calendar view for renCal on Linux and macOS and ship it alongside a Tauri view.
 ---
 
-View plugins add a calendar layout to the view switcher. The NSH app runs them on Linux. The older Tauri app loads React views.
+View plugins add a calendar layout to the view switcher. The NSH app runs them on Linux and macOS. The older Tauri app loads React views.
 
 ## Build a view
 

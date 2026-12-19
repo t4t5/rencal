@@ -21,24 +21,21 @@ pub fn spawn_all(
     state: &Arc<AppState>,
     plugin_manager: &crate::plugins::PluginManager,
 ) {
-    spawn_task("omarchy theme watcher", omarchy::run_watcher(app.clone()));
+    spawn_task("omarchy theme watcher", omarchy::run_watcher(*app));
     spawn_task(
         "external themes watcher",
-        external_themes::run_watcher(app.clone()),
+        external_themes::run_watcher(*app),
     );
     spawn_task("caldir watcher", caldir::run_watcher(state.clone()));
     spawn_task(
         "caldir config watcher",
         caldir_config::run_watcher(state.clone()),
     );
-    spawn_task(
-        "rencal config watcher",
-        rencal_config::run_watcher(app.clone()),
-    );
-    spawn_task("keys watcher", keys::run_watcher(app.clone()));
+    spawn_task("rencal config watcher", rencal_config::run_watcher(*app));
+    spawn_task("keys watcher", keys::run_watcher(*app));
     spawn_task(
         "plugin declarations watcher",
-        plugins::run_watcher(app.clone(), plugin_manager.clone(), state.clone()),
+        plugins::run_watcher(*app, plugin_manager.clone(), state.clone()),
     );
-    spawn_task("timezone watcher", tz::run_watcher(app.clone()));
+    spawn_task("timezone watcher", tz::run_watcher(*app));
 }

@@ -2,18 +2,13 @@ use super::helpers::{
     build_connect_options, credential_fields, provider, save_connected_calendars,
 };
 use super::types::{Calendar, CredentialsConnectResult};
-use crate::host::AppHandle;
 use crate::oauth;
 use crate::routes::RpcResult;
 use crate::routes::error::{RpcError, RpcErrorKind};
 use crate::state::AppState;
 use caldir_core::Provider;
 
-pub(super) async fn handler(
-    state: &AppState,
-    app: AppHandle,
-    provider_name: String,
-) -> RpcResult<Vec<Calendar>> {
+pub(super) async fn handler(state: &AppState, provider_name: String) -> RpcResult<Vec<Calendar>> {
     let provider = provider(state, &provider_name)?;
 
     // Bind callback listener first on port 0 so the OS picks a free port
@@ -36,7 +31,6 @@ pub(super) async fn handler(
 
     let result = run_with_data(
         state,
-        app,
         &provider,
         build_connect_options(true, &redirect_uri),
         serde_json::Map::new(),
@@ -53,7 +47,6 @@ pub(super) async fn handler(
 
 pub(super) async fn run_with_data(
     state: &AppState,
-    app: AppHandle,
     provider: &Provider,
     options: serde_json::Map<String, serde_json::Value>,
     initial_data: serde_json::Map<String, serde_json::Value>,

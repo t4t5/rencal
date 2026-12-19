@@ -100,7 +100,7 @@ impl NotificationDelegate {
 }
 
 /// `UNUserNotificationCenter` raises an Objective-C exception when the
-/// binary is not inside a `.app` (e.g. `just nsh-dev`), so check the bundle
+/// binary is not inside a `.app` (e.g. `just dev`), so check the bundle
 /// path rather than the bundle identifier.
 fn is_bundled() -> bool {
     static BUNDLED: OnceLock<bool> = OnceLock::new();

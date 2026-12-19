@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use nsh_core::element::PropEnum;
 pub use rencal_plugin_contract::{
     Contributions, FontContribution, MANIFEST_FILE, PluginError, PluginManifest,
-    ProviderContribution, ThemeContribution, ViewContribution, is_sha256_hex,
-    release_asset_sha256, validate_manifest, validate_manifest_owner, validate_package_id,
+    ProviderContribution, ThemeContribution, ViewContribution, is_sha256_hex, release_asset_sha256,
+    validate_manifest, validate_manifest_owner, validate_package_id,
 };
 
 /// Native bridge mirror of `rencal_plugin_contract::Appearance`.
@@ -518,19 +518,25 @@ fn validate_manifest_owner_for_id(id: &str, repository_owner: &str) -> Result<()
 }
 
 pub fn plugins_file_path() -> Result<PathBuf, PluginError> {
-    dirs::config_dir()
-        .map(|path| path.join("rencal/plugins.toml"))
-        .ok_or_else(|| PluginError::new("could not resolve user config directory"))
+    rencal_config::RencalConfig::config_dir()
+        .map(|path| path.join("plugins.toml"))
+        .map_err(|err| PluginError::new(err.to_string()))
+}
+
+fn plugin_data_dir() -> Option<PathBuf> {
+    rencal_config::mock_root()
+        .map(|dir| dir.join("data"))
+        .or_else(dirs::data_local_dir)
 }
 
 pub fn plugins_dir() -> Result<PathBuf, PluginError> {
-    dirs::data_local_dir()
+    plugin_data_dir()
         .map(|path| path.join("rencal/plugins"))
         .ok_or_else(|| PluginError::new("could not resolve user data directory"))
 }
 
 pub fn plugins_lock_path() -> Result<PathBuf, PluginError> {
-    dirs::data_local_dir()
+    plugin_data_dir()
         .map(|path| path.join("rencal/plugins.lock"))
         .ok_or_else(|| PluginError::new("could not resolve user data directory"))
 }

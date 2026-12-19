@@ -1,17 +1,12 @@
-/* The `.rc-scope` block mirrors renCal's theme system: the ren defaults from
- * the app's src/global.css `:root` block, plus its `[data-theme]` derivation.
- * Theme primitives are applied as inline styles on top of
- * this scope (the website equivalent of the app's `[data-theme]` wrapping),
- * so the derivations react to them exactly like in the app.
- * Keep the values in sync with src/global.css.
- */
+/* Browser equivalents of app/theme.json and app/themes/index.ts. Theme
+ * overrides are applied inline so the derived colors follow the active theme. */
 
 /* The app bundles only Geist Mono Regular (with font-synthesis off), so bold
    mono text renders regular there. Use the same file, not the website's
    variable Geist Mono, so the app window matches. */
 @font-face {
   font-family: "renCal Geist Mono";
-  src: url("../../../src/fonts/GeistMono-Regular.ttf") format("truetype");
+  src: url("../../../app/fonts/GeistMono-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -60,7 +55,7 @@
   --surface-tint: var(--foreground);
   --surface-tint-step: 5%;
 
-  /* Derived tokens — same formulas as the app's global.css `[data-theme]` block */
+  /* Derived tokens — see app/themes/index.ts */
   --hover: color-mix(in srgb, var(--surface-tint) var(--surface-tint-step), transparent);
   --secondary: var(--hover);
   --secondary-hover: color-mix(
