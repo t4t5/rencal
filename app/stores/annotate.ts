@@ -26,6 +26,7 @@ import { timeFormat } from "@/stores/settings"
 import { calendarView, settingsOpen, settingsTab, sidebarCollapsed } from "@/stores/view"
 import { activeAppearance } from "@/themes"
 import { activeTheme } from "@/themes/controller"
+import { resolveView } from "@/views/manifest"
 
 export type Pin = { id: number; x: number; y: number; note: string; context: string[] }
 
@@ -170,7 +171,7 @@ function appState(): string[] {
     shortcutsOpen() && "shortcuts sheet",
   ].filter(Boolean)
   return [
-    `View: ${calendarView()}, on ${activeDate().toString()}`,
+    `View: ${resolveView(calendarView()).id}, on ${activeDate().toString()}`,
     `Window: ${Math.round(size.width)}×${Math.round(size.height)}${sidebarCollapsed() ? ", sidebar collapsed" : ""}`,
     `Theme: ${activeTheme()} (${activeAppearance()})`,
     `Open: ${open.length ? open.join(", ") : "nothing"}`,

@@ -3,7 +3,7 @@ import { View } from "nsh"
 import { inspectable } from "@/lib/inspect"
 
 import { calendarView } from "@/stores/view"
-import { views } from "@/views/manifest"
+import { resolveView, views } from "@/views/manifest"
 
 import { MainHeader } from "./MainHeader"
 
@@ -13,7 +13,7 @@ export function Main() {
       <MainHeader />
       <Each of={views()} key={(view) => view.id}>
         {(view) => (
-          <If when={calendarView() === view().id}>
+          <If when={resolveView(calendarView()).id === view().id}>
             <View
               ref={inspectable(`${view().name} view`, `views/${view().id}/`)}
               class="flex-1 min-h-0"
