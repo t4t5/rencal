@@ -95,6 +95,10 @@ fn native(registry: &mut Registry) {
     registry.module::<Plugins>();
     registry.module::<Themes>();
     registry.module::<Views>();
+    // Here, on the main thread before launch, so a click that launches the
+    // app reaches the handler.
+    #[cfg(target_os = "macos")]
+    macos_notifications::install();
 }
 
 /// The crate's native components: `rencal.plugin-view` (`plugin_view.rs`).
@@ -141,7 +145,7 @@ fn load() -> Result<Arc<Services>, String> {
         // the macOS executable can also pass files and links on the command line.
         let args: Vec<String> = std::env::args().skip(1).collect();
         deep_links::enqueue_urls(&AppHandle, &state.deep_links, &launch_urls(&args));
-        macos_notifications::init(state.clone());
+        macos_notifications::start(state.clone());
     }
 
     // Development runs leave the user's installed notifier and skills alone.

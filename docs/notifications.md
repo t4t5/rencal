@@ -11,7 +11,7 @@ To exercise an installed build, `just test-notification` creates an event in the
 
 Every reminder carries a `rencal://event?uid=...` link with a recurrence ID for individual occurrences. NSH handles opening and forwarding links to a running app.
 
-- On macOS the notification delegate receives the event URL from `userInfo` and queues it for the app. The URL also identifies the notification, so a later reminder for the same event replaces it.
+- On macOS NSH owns the notification center's delegate. Reminders are not NSH's own notifications, so their clicks go to the foreign notification handler that `macos_notifications::install` registers from the native module's entry, on the main thread before launch. NSH holds a click that launched the app until the handler exists, and the handler holds the event URL until the backend has loaded, then queues it as a deep link. The URL also identifies the notification, so a later reminder for the same event replaces it.
 - On Linux the default action opens the URL with `gio open` or `xdg-open`. Older versions of `notify-send` without action support still display the reminder.
 
 ### macOS testing
