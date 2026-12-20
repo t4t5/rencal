@@ -1,4 +1,4 @@
-import { effect, signal, Text, token, View } from "nsh"
+import { cleanup, effect, signal, Text, token, View } from "nsh"
 
 import { MoreMenu } from "@/components/settings/MoreMenu"
 import {
@@ -29,6 +29,7 @@ import { typography } from "@/themes"
 import { AddAccountModal } from "./AddAccountModal"
 import { ProviderIcon } from "./ProviderIcon"
 import {
+  abandonConnection,
   beginProviderConnection,
   loadProviders,
   type ModalStep,
@@ -70,17 +71,31 @@ export function AccountsPage() {
 
   void loadProviders()
 
+  // Only a reconnect still starting is this page's: its modal owns it after that,
+  // and a connection started outside Settings mustn't be dropped as Settings closes.
+  let reconnecting = 0
+  let gone = false
+  cleanup(() => {
+    gone = true
+    if (reconnecting > 0) abandonConnection()
+  })
+
   function reconnect(provider: string | null) {
     if (provider == null) return
     reconnectError.set(null)
+    reconnecting += 1
     beginProviderConnection(provider, {
       onClose: () => reconnectStep.set(null),
       onSetStep: reconnectStep.set,
-    }).catch((error: unknown) => {
-      if (wasAbandoned(error)) return
-      reconnectError.set(getErrorMessage(error, "Failed to reconnect account"))
-      console.error("Failed to start provider reconnection", error)
     })
+      .catch((error: unknown) => {
+        if (wasAbandoned(error)) return
+        console.error("Failed to start provider reconnection", error)
+        if (!gone) reconnectError.set(getErrorMessage(error, "Failed to reconnect account"))
+      })
+      .finally(() => {
+        reconnecting -= 1
+      })
   }
 
   return (
@@ -229,6 +244,11 @@ function RemoveAccountDialog(props: {
 }) {
   const removing = signal(false)
   const error = signal<string | null>(null)
+  // The reload drops the account's row, and this dialog with it.
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
   const calendarsLabel = () =>
     props.calendarCount === 1 ? "its calendar" : `its ${props.calendarCount} calendars`
 
@@ -238,8 +258,9 @@ function RemoveAccountDialog(props: {
     try {
       await api.providers.removeAccount(props.provider, props.account)
       await reloadCalendars()
-      props.onClose()
+      if (!gone) props.onClose()
     } catch (e) {
+      if (gone) return
       error.set(getErrorMessage(e, "Failed to remove account"))
       removing.set(false)
     }

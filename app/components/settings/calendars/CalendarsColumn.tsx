@@ -1,4 +1,4 @@
-import { signal, Text, token, View } from "nsh"
+import { cleanup, signal, Text, token, View } from "nsh"
 
 import { pickIcsFile } from "@/components/ics-import/ics-import"
 import { MoreMenu } from "@/components/settings/MoreMenu"
@@ -230,6 +230,11 @@ function CalendarRow(props: {
 function DeleteCalendarDialog(props: { calendar: Calendar; onClose: () => void }) {
   const deleting = signal(false)
   const error = signal<string | null>(null)
+  // The reload drops the calendar's row, and this dialog with it.
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
   const calendarName = () => props.calendar.name || props.calendar.slug
   const isLocal = () => props.calendar.provider === null
 
@@ -239,8 +244,9 @@ function DeleteCalendarDialog(props: { calendar: Calendar; onClose: () => void }
     try {
       await api.calendars.delete(props.calendar.slug)
       await reloadCalendars()
-      props.onClose()
+      if (!gone) props.onClose()
     } catch (e) {
+      if (gone) return
       error.set(getErrorMessage(e, "Failed to delete calendar"))
       deleting.set(false)
     }

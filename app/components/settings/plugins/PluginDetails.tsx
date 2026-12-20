@@ -1,4 +1,4 @@
-import { openUrl, signal, Text, View } from "nsh"
+import { cleanup, openUrl, signal, Text, View } from "nsh"
 
 import { ErrorText } from "@/components/settings/SettingsContent"
 import { Button } from "@/components/ui/button"
@@ -18,17 +18,25 @@ type Action = "install" | "update" | "uninstall"
 export function createPluginAction(plugin: () => PluginListItem, onChanged: () => void) {
   const action = signal<Action | null>(null)
   const error = signal<string | null>(null)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
 
   async function run(next: Action, perform: () => Promise<unknown>) {
+    // Read before awaiting: the toast still shows if Settings closes meanwhile.
+    const name = plugin().name
     action.set(next)
     error.set(null)
     try {
       await perform()
-      if (next === "install") toast.success(`Installed ${plugin().name}`)
-      if (next === "uninstall") toast.success(`Uninstalled ${plugin().name}`)
+      if (next === "install") toast.success(`Installed ${name}`)
+      if (next === "uninstall") toast.success(`Uninstalled ${name}`)
+      if (gone) return
       action.set(null)
       onChanged()
     } catch (e) {
+      if (gone) return
       error.set(
         getErrorMessage(
           e,

@@ -41,6 +41,7 @@ export function PluginsPage() {
   const installedOnly = signal(false)
   const selection = signal<PluginSelection | null>(null)
   let latestList = 0
+  let gone = false
 
   const refreshInstalled = async () => {
     const request = ++latestList
@@ -60,16 +61,19 @@ export function PluginsPage() {
   const refreshCatalog = async () => {
     catalogLoading.set(true)
     try {
-      catalog.set(await api.plugins.catalog())
+      const next = await api.plugins.catalog()
+      if (gone) return
+      catalog.set(next)
       // The backend finds updates against the catalog it just fetched.
       void refreshInstalled()
     } catch (error) {
+      if (gone) return
       catalog.update((previous) => ({
         plugins: previous?.plugins ?? [],
         error: getErrorMessage(error, "Failed to load plugin catalog"),
       }))
     } finally {
-      catalogLoading.set(false)
+      if (!gone) catalogLoading.set(false)
     }
   }
 
@@ -77,6 +81,7 @@ export function PluginsPage() {
   void refreshCatalog()
   const changes = api.notifications.listen("external-themes-changed", () => void refreshInstalled())
   cleanup(() => {
+    gone = true
     latestList += 1
     changes.unlisten()
   })

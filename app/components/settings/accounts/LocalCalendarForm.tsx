@@ -1,4 +1,4 @@
-import { signal, View } from "nsh"
+import { cleanup, signal, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import { ErrorText } from "@/components/settings/SettingsContent"
@@ -28,6 +28,10 @@ export function LocalCalendarForm(props: { onClose: () => void }) {
   const color = signal(COLOR_PALETTE[0]!)
   const error = signal<string | null>(null)
   const creating = signal(false)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
 
   async function submit() {
     error.set(null)
@@ -40,9 +44,10 @@ export function LocalCalendarForm(props: { onClose: () => void }) {
     try {
       await api.calendars.create(trimmed, color())
       await reloadCalendars()
-      props.onClose()
+      if (!gone) props.onClose()
     } catch (e) {
       logger.error("Failed to create local calendar:", e)
+      if (gone) return
       error.set(getErrorMessage(e, "Failed to create calendar"))
       creating.set(false)
     }

@@ -387,6 +387,10 @@ function timeGridView(span: Span): JSX.Element {
   let days: ScrollRef | undefined
   let hours: ScrollRef | undefined
   let opened = false
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
 
   const laneStart = computed(() => Math.floor(track.first() / 7) * 7)
   const allDay = computed(() =>
@@ -470,7 +474,9 @@ function timeGridView(span: Span): JSX.Element {
     const index = epochDay(date) - epochDay(untracked(trackOrigin))
     if (index < 0 || index >= TRACK_DAYS) {
       centerTrack(date)
-      queueMicrotask(() => scrollToDay(firstVisibleIndex(date, span), false))
+      queueMicrotask(() => {
+        if (!gone) scrollToDay(firstVisibleIndex(date, span), false)
+      })
       return
     }
     const w = untracked(dayWidth)
@@ -497,7 +503,9 @@ function timeGridView(span: Span): JSX.Element {
     if (opened && keptWidth !== next) {
       const index = Math.round(offsetX / keptWidth)
       offsetX = index * next
-      queueMicrotask(() => scrollToDay(index, false))
+      queueMicrotask(() => {
+        if (!gone) scrollToDay(index, false)
+      })
       untracked(reportVisible)
     }
     keptWidth = next

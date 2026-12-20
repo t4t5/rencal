@@ -1,4 +1,4 @@
-import { computed, signal, Text, View } from "nsh"
+import { cleanup, computed, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import { MoreMenu } from "@/components/settings/MoreMenu"
@@ -32,10 +32,14 @@ export function GroupsColumn(props: {
 }) {
   const modal = signal<ModalState | null>(null)
   const allSlugs = () => calendars().map((calendar) => calendar.slug)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
 
   const createGroup = async (name: string) => {
     await setGroups({ ...calendarGroups(), [name]: allSlugs() })
-    props.onSelect(name)
+    if (!gone) props.onSelect(name)
   }
 
   const renameGroup = async (oldName: string, newName: string) => {
@@ -44,14 +48,14 @@ export function GroupsColumn(props: {
     delete next[oldName]
     next[newName] = slugs
     await setGroups(next)
-    if (props.selectedGroup === oldName) props.onSelect(newName)
+    if (!gone && props.selectedGroup === oldName) props.onSelect(newName)
   }
 
   const deleteGroup = async (group: string) => {
     const next = { ...calendarGroups() }
     delete next[group]
     await setGroups(next)
-    if (props.selectedGroup === group) props.onSelect(DEFAULT_GROUP)
+    if (!gone && props.selectedGroup === group) props.onSelect(DEFAULT_GROUP)
   }
 
   return (
@@ -144,6 +148,10 @@ function GroupModal(props: {
 }) {
   const name = signal(props.initialName)
   const saving = signal(false)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
   const trimmed = () => name().trim()
   const existing = computed(() => {
     const initial = props.initialName.trim().toLowerCase()
@@ -157,9 +165,9 @@ function GroupModal(props: {
     saving.set(true)
     try {
       await props.onSubmit(trimmed())
-      props.onClose()
+      if (!gone) props.onClose()
     } catch (e) {
-      saving.set(false)
+      if (!gone) saving.set(false)
       throw e
     }
   }
@@ -169,7 +177,7 @@ function GroupModal(props: {
       open
       class="w-[425px]"
       onOpenChange={(open) => {
-        if (!open) props.onClose()
+        if (!open && !saving()) props.onClose()
       }}
     >
       <DialogHeader>

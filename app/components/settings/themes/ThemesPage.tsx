@@ -1,4 +1,4 @@
-import { computed, effect, signal, Text, View } from "nsh"
+import { cleanup, computed, effect, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import {
@@ -103,13 +103,17 @@ function ThemeGrid(props: {
   onSelect: (id: string) => void
 }) {
   const palettes = signal<Record<string, Vars>>({})
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
 
   // A palette per theme, so a tile looks the same active or not.
   effect(() => {
     for (const theme of props.themes) {
-      void themeColors(themeVars(theme.id), theme.appearance).then((colors) =>
-        palettes.update((all) => ({ ...all, [theme.id]: colors })),
-      )
+      void themeColors(themeVars(theme.id), theme.appearance).then((colors) => {
+        if (!gone) palettes.update((all) => ({ ...all, [theme.id]: colors }))
+      })
     }
   })
 

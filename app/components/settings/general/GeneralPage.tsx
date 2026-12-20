@@ -1,4 +1,4 @@
-import { signal } from "nsh"
+import { cleanup, signal } from "nsh"
 
 import {
   ErrorText,
@@ -112,6 +112,10 @@ export function GeneralPage() {
 
 function DataDirectoryRow() {
   const error = signal<string | null>(null)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
 
   const change = async () => {
     error.set(null)
@@ -119,7 +123,7 @@ function DataDirectoryRow() {
       const picked = await pickPath(true, "Choose the data directory", [])
       if (picked) await setCalendarDir(picked)
     } catch (e) {
-      error.set(getErrorMessage(e, "Failed to change the data directory"))
+      if (!gone) error.set(getErrorMessage(e, "Failed to change the data directory"))
     }
   }
 

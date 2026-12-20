@@ -1,4 +1,4 @@
-import { signal, View } from "nsh"
+import { cleanup, signal, View } from "nsh"
 
 import { ErrorText } from "@/components/settings/SettingsContent"
 import { Button } from "@/components/ui/button"
@@ -21,6 +21,10 @@ export function RenameCalendarModal(props: {
   const name = signal(props.calendar.name ?? props.calendar.slug)
   const error = signal<string | null>(null)
   const saving = signal(false)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
   const trimmed = () => name().trim()
 
   const submit = async () => {
@@ -29,8 +33,9 @@ export function RenameCalendarModal(props: {
     saving.set(true)
     try {
       await props.onSubmit(trimmed())
-      props.onClose()
+      if (!gone) props.onClose()
     } catch (e) {
+      if (gone) return
       error.set(getErrorMessage(e, "Failed to rename calendar"))
       saving.set(false)
     }
@@ -41,7 +46,7 @@ export function RenameCalendarModal(props: {
       open
       class="w-[425px]"
       onOpenChange={(open) => {
-        if (!open) props.onClose()
+        if (!open && !saving()) props.onClose()
       }}
     >
       <DialogHeader>
