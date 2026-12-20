@@ -1,13 +1,10 @@
-import { open, test } from "nsh/test"
+import { type App, expect, open, test } from "nsh/test"
+import { Caldir, type UpdateEventInput } from "rencal/native"
 
 import { formatMonth, formatShortDate } from "@/lib/event-time"
 import { Temporal } from "@/lib/temporal"
 
 const TITLE = "Datepicker lunch"
-
-const openApp = () => open("../../App.tsx", { width: 1400, height: 900 })
-
-type App = Awaited<ReturnType<typeof openApp>>
 
 async function tap(app: App, selector: string) {
   await app.waitFor(selector)
@@ -16,7 +13,25 @@ async function tap(app: App, selector: string) {
 
 // Reads the app's mock caldir: the event it makes is gone at its end.
 test("picks a date from another month through the month select", async () => {
-  const app = await openApp()
+  // Closing the editor saves edits. Confirming a deletion must skip that save.
+  let saved = false
+  let deleted = false
+  const app = await open("../../App.tsx", {
+    width: 1400,
+    height: 900,
+    modules: {
+      "rencal/native": {
+        "Caldir.updateEvent": (input: UpdateEventInput) => {
+          saved = true
+          return Caldir.updateEvent(input)
+        },
+        "Caldir.deleteEvent": async (slug: string, id: string) => {
+          await Caldir.deleteEvent(slug, id)
+          deleted = true
+        },
+      },
+    },
+  })
   await tap(app, "id:compose-event")
   await app.waitFor("text:Meeting at 3pm")
   await app.type("id:compose-input", `${TITLE} tomorrow at 1pm`)
@@ -43,6 +58,15 @@ test("picks a date from another month through the month select", async () => {
 
   await tap(app, "label:More options")
   await tap(app, "text:Delete event")
+  await app.waitFor("text:DELETE")
+  await app.keyboard.press("escape")
+  await app.waitUntil(() => app.count("text:DELETE") === 0)
+  await app.waitFor(`text:${formatShortDate(target)}`)
+
+  await tap(app, "label:More options")
+  await tap(app, "text:Delete event")
   await tap(app, "text:DELETE")
   await app.waitUntil(() => app.count("label:More options") === 0)
+  await app.waitUntil(() => deleted)
+  expect(saved).toBe(false)
 })

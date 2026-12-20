@@ -17,13 +17,15 @@ export function BlurOnPressOutside(props: {
 }) {
   // Mounted for as long as the field, not just while `when`: an overlay mounted
   // beside a field as it takes the focus replaces the field's native view, and
-  // the focus drops (Tab into an `InputGroup` field, on Linux).
+  // the focus drops (Tab into an `InputGroup` field, on Linux). Mark the overlay
+  // as closing while idle so it doesn't intercept right-clicks on the calendar.
   return (
     <If when={props.anchor}>
       {/* Draws nothing: it's how to hear a press outside the field. */}
       <Overlay
         anchor={props.anchor}
         class="size-0"
+        closing={!props.when}
         onPressOutside={() => props.when && props.blur()}
       />
     </If>
