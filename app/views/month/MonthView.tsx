@@ -17,6 +17,7 @@ import { Temporal } from "@/lib/temporal"
 import { cn } from "@/lib/utils"
 
 import { activeDate, onNavigate } from "@/stores/calendar"
+import { draftCardOpen } from "@/stores/draft"
 import { createDragHandlers, setDragScroller } from "@/stores/drag"
 import { firstDayOfWeek } from "@/stores/settings"
 import { typography } from "@/themes"
@@ -54,7 +55,11 @@ function WeekDayLabels() {
             )}
           >
             <Text
-              class={cn(typography.numericalSm(), "text-muted-foreground font-medium uppercase")}
+              class={cn(
+                typography.numericalSm(),
+                "text-muted-foreground font-medium uppercase",
+                draftCardOpen() && "opacity-50",
+              )}
             >
               {label()}
             </Text>

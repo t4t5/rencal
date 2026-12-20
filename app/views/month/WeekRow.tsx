@@ -8,6 +8,7 @@ import { cn, FOCUS_RING } from "@/lib/utils"
 
 import { activeDate, navigateToDate } from "@/stores/calendar"
 import { currentDay } from "@/stores/clock"
+import { draftCardOpen } from "@/stores/draft"
 import { createEventAt, createSelection } from "@/stores/drag"
 import { firstDayOfWeek, showWeekNumbers } from "@/stores/settings"
 import { typography } from "@/themes"
@@ -68,6 +69,7 @@ function Day(props: {
         <View
           class={cn(
             "size-5 items-center justify-center rounded-(--radius-circle)",
+            draftCardOpen() && "opacity-50",
             isToday() && "bg-today",
             selected() && !isToday() && "bg-selected",
           )}

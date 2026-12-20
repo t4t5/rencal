@@ -15,7 +15,7 @@ import {
 } from "@/sdk/protocol"
 import { activeDate, calendars, navigateToDate, onNavigate, visibleSlugs } from "@/stores/calendar"
 import { currentDay, viewerTzid } from "@/stores/clock"
-import { draftText, isDrafting } from "@/stores/draft"
+import { draftCardOpen } from "@/stores/draft"
 import { displayedEvents } from "@/stores/drag"
 import { holdRange } from "@/stores/events"
 import { pluginSession, savePluginSession } from "@/stores/plugin-views"
@@ -65,7 +65,7 @@ export function PluginView(props: { view: ExternalView & { bundle: string } }) {
       calendars: calendars().map((calendar) =>
         toWireCalendar(calendar, visible.has(calendar.slug)),
       ),
-      dimmed: isDrafting() && draftText() !== "",
+      dimmed: draftCardOpen(),
     }
   })
 

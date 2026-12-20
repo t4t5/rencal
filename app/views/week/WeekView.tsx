@@ -32,6 +32,7 @@ import { cn, FOCUS_RING } from "@/lib/utils"
 
 import { activeDate, navigateToDate, onNavigate } from "@/stores/calendar"
 import { currentDay, now, viewerTzid } from "@/stores/clock"
+import { draftCardOpen } from "@/stores/draft"
 import {
   createDragHandlers,
   createEventAt,
@@ -326,6 +327,7 @@ function DayHeader(props: {
         <View
           class={cn(
             "size-7 items-center justify-center rounded-(--radius-circle)",
+            draftCardOpen() && "opacity-50",
             isToday() && "bg-today",
           )}
         >

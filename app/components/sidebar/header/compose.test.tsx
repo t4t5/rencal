@@ -32,6 +32,43 @@ test("compose: typing after C goes on past the first letter", async () => {
   await leave(app)
 })
 
+test("compose: clearing and retyping during collapse keeps the new card open", async () => {
+  const app = await openApp()
+  const saved = "id:event:Team lunch"
+  await app.waitFor(saved)
+  await compose(app, "a")
+  await app.waitFor("id:event-summary")
+  expect(app.viewStyle(saved)?.opacity).toBe(0.5)
+  await app.keyboard.press("escape")
+  expect(app.viewStyle(saved)?.opacity).toBe(1)
+  await app.keyboard.press("b")
+  await app.wait(300)
+  expect(app.value("id:event-summary")).toBe("b")
+  expect(app.layout("id:event-summary")?.clipped).toBe(false)
+  await leave(app)
+  await app.waitFor("id:compose-event")
+  await app.waitUntil(() => !app.shows("id:event-summary"))
+})
+
+test("compose: in a narrow window the expanded field stays inside the toolbar", async () => {
+  const app = await open("../../../App.tsx", {
+    width: 400,
+    height: 800,
+    platform: "linux",
+    reducedMotion: true,
+  })
+  await app.waitFor("id:compose-event")
+  const left = app.layout("id:compose-event")?.x
+  await app.press("id:compose-event")
+  await app.waitFor("text:Meeting at 3pm")
+  expect(app.layout("id:compose-input")?.x).toBe(left)
+  await app.keyboard.press("a")
+  await app.waitFor("id:event-summary")
+  await leave(app)
+  await app.waitFor("id:compose-event")
+  expect(app.shows("id:event-summary")).toBe(false)
+})
+
 test("compose: Tab moves between the field and the draft card's title", async () => {
   const app = await openApp()
   await compose(app, "lunch")

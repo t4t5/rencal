@@ -39,8 +39,6 @@ import { mainDialogOpen } from "@/stores/dialogs"
 import {
   canCreate,
   draftPopoverOpen,
-  draftText,
-  isDrafting,
   openDraftPopover,
   promptToConnect,
   startDrafting,
@@ -148,9 +146,6 @@ export const currentValues = computed(
 )
 
 export const eventOpen = () => !!activeEvent() || draftPopoverOpen()
-
-/** The sidebar's draft card is out, its form under the compose field. */
-export const draftCardOpen = () => isDrafting() && draftText() !== ""
 
 /** Something modal covers the calendar, or Settings has the keyboard: only keys that work anywhere reach it. */
 export const calendarCovered = () =>

@@ -11,7 +11,7 @@ import { getUserResponseStatus, isEventReadonly } from "@/lib/event-utils"
 import { selectedItem } from "@/stores/agenda"
 import { calendarOf, calendars } from "@/stores/calendar"
 import { triggerDelete } from "@/stores/delete"
-import { canCreate } from "@/stores/draft"
+import { canCreate, draftCardOpen } from "@/stores/draft"
 import { createEventAt, dragRole } from "@/stores/drag"
 import { triggerDuplicate } from "@/stores/duplicate"
 import { activeEvent, setActiveEventKey } from "@/stores/events"
@@ -39,6 +39,15 @@ export const isDeclined = (event: CalendarEvent) =>
   getUserResponseStatus(event, calendars()) === "declined"
 
 export { isDraftEvent }
+
+/** Leave the draft and drag preview at full strength while composing. */
+export function blockOpacity(event: CalendarEvent) {
+  const role = dragRole(event)
+  if (role === "source") return "opacity-40"
+  if (isTentative(event) || (draftCardOpen() && !isDraftEvent(event) && role !== "preview")) {
+    return "opacity-50"
+  }
+}
 
 /** A filled block's surface, whatever state the event is in. */
 export function blockStyle(event: CalendarEvent) {
