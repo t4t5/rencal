@@ -2,6 +2,7 @@ import {
   cleanup,
   createMotion,
   type LayoutAnimationAnimation,
+  type MotionOptions,
   type MotionSpec,
   type OverlayPosition,
   type Placement,
@@ -34,39 +35,69 @@ export const DIALOG_POP: MotionSpec = {
   keyframes: { scale: [0.95, 1] },
 }
 
-export function popIn(side: Placement): MotionSpec {
+/** Where `popIn(side)` starts. */
+export function popFrom(side: Placement) {
   const { x, y } = from[side]
+  return { opacity: 0, scale: 0.95, translateX: x, translateY: y }
+}
+
+export function popIn(side: Placement): MotionSpec {
+  const start = popFrom(side)
   return {
     duration: 150,
     easing: "ease",
-    keyframes: { opacity: [0, 1], scale: [0.95, 1], translateX: [x, 0], translateY: [y, 0] },
+    keyframes: {
+      opacity: [start.opacity, 1],
+      scale: [start.scale, 1],
+      translateX: [start.translateX, 0],
+      translateY: [start.translateY, 0],
+    },
+  }
+}
+
+// A played motion leaves an identity transform behind, and on macOS NSH hosts a
+// field's editor outside its view under any transform: the app's keys (Tab,
+// Backspace, Escape) don't reach a field there. So the style is bound only
+// until the latest play has finished.
+export function createSettlingMotion(initial?: MotionOptions["initial"]) {
+  const motion = createMotion({ initial })
+  const settled = signal(false)
+  let gone = false
+  let plays = 0
+  cleanup(() => {
+    gone = true
+  })
+  return {
+    motion,
+    settled: () => settled(),
+    get style() {
+      return settled() ? {} : motion.style
+    },
+    play(spec: MotionSpec) {
+      const play = ++plays
+      settled.set(false)
+      return motion.play(spec).then((result) => {
+        if (!gone && play === plays) settled.set(true)
+        return result
+      })
+    },
   }
 }
 
 // Raw overlays have no starting class. Wait for their actual side, then play
 // once: editing a field can resize or reposition an already open popup.
 export function createOverlayPop() {
-  const motion = createMotion({ initial: { opacity: 0 } })
+  const pop = createSettlingMotion({ opacity: 0 })
   const origin = signal<string | null>(null)
-  // The animation leaves an identity transform behind, and on macOS NSH hosts a
-  // field's editor outside its view under any transform: the app's keys (Tab,
-  // Escape) don't reach a field there. So its style goes once it has played.
-  const played = signal(false)
-  let gone = false
-  cleanup(() => {
-    gone = true
-  })
   return {
     origin,
     get style() {
-      return played() ? {} : motion.style
+      return pop.style
     },
     onPosition({ placement }: OverlayPosition) {
       if (origin()) return
       origin.set(from[placement].origin)
-      void motion.play(popIn(placement)).then(() => {
-        if (!gone) played.set(true)
-      })
+      void pop.play(popIn(placement))
     },
   }
 }

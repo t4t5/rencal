@@ -36,7 +36,7 @@ import {
   stopAnnotate,
 } from "@/stores/annotate"
 import { typography } from "@/themes"
-import { popIn } from "@/themes/motion"
+import { createSettlingMotion, popFrom, popIn } from "@/themes/motion"
 
 const KEY = "mod+shift+a"
 const EDITOR_WIDTH = 288
@@ -98,7 +98,8 @@ function PinMarker(props: { pin: () => Pin; index: () => number }) {
 }
 
 function NoteEditor(props: { pin: () => Pin; index: () => number }) {
-  const pop = createMotion({ enter: popIn("right") })
+  const pop = createSettlingMotion(popFrom("right"))
+  void pop.play(popIn("right"))
   const text = signal(props.pin().note)
   const left = () =>
     Math.max(8, Math.min(props.pin().x + PIN_SIZE, windowSize().width - EDITOR_WIDTH - 8))

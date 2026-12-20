@@ -30,7 +30,8 @@ function DraftCard(props: { onLayout: () => void }) {
 
   return (
     <View class="relative z-20 pt-4" onLayout={props.onLayout}>
-      <View ref={card} class="rounded-(--radius-xl) bg-card" style={motion.style}>
+      {/* Bound only for the flight: see createSettlingMotion. */}
+      <View ref={card} class="rounded-(--radius-xl) bg-card" style={isFlying() ? motion.style : {}}>
         <ComposeEventInner onBeforeCreate={startFlight} onCreated={stopDrafting} />
       </View>
     </View>
