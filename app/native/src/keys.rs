@@ -115,7 +115,8 @@ fn edit_at(path: &Path, edits: &[KeyEdit]) -> Result<KeysSnapshot, String> {
     let updated = apply_edits(&source, edits).map_err(|error| {
         format!("{KEYS_FILE} has an error, so it wasn't changed; fix it first. {error}")
     })?;
-    crate::atomic_write::write_atomic(path, updated.as_bytes(), KEYS_FILE, true, 0o644)?;
+    rencal_config::write_atomic(path, updated.as_bytes(), KEYS_FILE, true, 0o644)
+        .map_err(|error| error.to_string())?;
     Ok(load_from(path))
 }
 

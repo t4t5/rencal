@@ -8,3 +8,4 @@ dirs = "5"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
 thiserror = "2"
+tempfile = "3"
