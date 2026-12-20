@@ -91,6 +91,7 @@ The demo generates mock calendars. Use `just dev` to open your own calendars. Bo
 | Command              | Purpose                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------- |
 | `just check`         | Check Rust, native bindings, TypeScript, lint and unused exports                                        |
+| `just test-rust`     | Run backend unit tests against a private calendar without the headless app runner                       |
 | `just test`          | Run the Rust and TS suites against a private calendar                                                   |
 | `just test 'flow:'`  | Run only the event editing flows                                                                        |
 | `just build`         | Compile the app bundle into `app/.nsh/out/`                                                             |
@@ -98,7 +99,9 @@ The demo generates mock calendars. Use `just dev` to open your own calendars. Bo
 | `just package-macos` | Sign and notarize the macOS app, DMG and update archive using [Apple credentials](app/macos/package.sh) |
 | `just test-sdk`      | Pack and test the [view SDK](packages/sdk/README.md)                                                    |
 
-Always use `just test` for app tests. Running `nsh test` directly can write to your real calendars.
+Use `just test` or `just test-rust` for app tests. Running `nsh test` directly can write to your real calendars. Filter backend tests with `just test-rust control::`. For CLI or sibling crate tests, pass the target after the filter, as in `just test-rust no_arguments rencal` or `just test-rust theme rencal-config`.
+
+In linked worktrees outside CI, checks and tests default to two Cargo build jobs, two Rust test threads and two NSH test workers. Set `CARGO_BUILD_JOBS` for builds or `RENCAL_TEST_JOBS` for tests. Rust also respects `RUST_TEST_THREADS`.
 
 ## Releases
 

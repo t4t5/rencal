@@ -18,7 +18,8 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 
 - After an edit, the post-edit hook type checks it: nsh's `tsc` for TSX (under a second), `cargo check` for `native/`. Don't run `nsh check` or tests on top of that per edit.
 - Looks and layout: read the code, change the TSX, and let the user's running `nsh run` hot-reload it. Don't build or test to look at a change.
-- Logic (`lib/`, `stores/`, `native/`): one `just test <filter>` for the area you touched. The whole suite only before handing over, and only when asked.
+- For Rust logic run `just test-rust <filter>` from the repo root. Append `rencal` for the CLI or the package name for a sibling crate. Check that the filter matched the expected tests.
+- For TypeScript or cross-boundary changes run `just test <filter>`. Run the whole suite only when asked. Reserve release builds for changes that require the packaged app or an explicit request.
 - Never change `HOME`, `CARGO_HOME`, `RUSTUP_HOME` or `XDG_CACHE_HOME` for an nsh command: the registry path is in every crate's fingerprint, so it rebuilds everything, and does again when it's put back. `../scripts/nsh-sandbox.sh` isolates what needs it.
 - One build at a time: `app/target` is shared with the user's `nsh run`. Never wrap a build in a `timeout`; run a long one in the background and wait for it.
 

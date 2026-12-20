@@ -22,6 +22,9 @@ build: providers
 
 # Check native modules, generated TypeScript declarations and app code
 check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source scripts/local-jobs.sh
     cargo clippy --workspace --locked --manifest-path app/native/Cargo.toml -- -D warnings
     pnpm typecheck
     pnpm lint
@@ -30,6 +33,10 @@ check:
 # Run Rust and TS tests against an isolated calendar
 test filter="":
     scripts/nsh-sandbox.sh test {{quote(filter)}}
+
+# Test the backend, the rencal CLI or a sibling crate without building NSH hosts
+test-rust filter="" target="rencal-native":
+    scripts/nsh-sandbox.sh test-rust {{quote(filter)}} {{quote(target)}}
 
 format:
     cargo fmt --all --manifest-path app/native/Cargo.toml

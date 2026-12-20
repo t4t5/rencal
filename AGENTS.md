@@ -7,6 +7,7 @@ renCal is a desktop calendar built with NSH. The TSX app is in `app/` and its Ru
 - `just install` installs dependencies with pnpm.
 - `just demo` runs the app against mock calendars. Use this for interactive testing. `just dev` uses the user's real calendars.
 - `just check` runs workspace Clippy, generates native declarations with `nsh check`, type checks the frontend, then runs ESLint and Knip. Run it before handing work over.
+- Use `just test-rust <filter>` for backend tests or `just test-rust <filter> rencal` for the CLI. Both use a private calendar and skip the UI runner.
 - `just test [filter]` runs Rust and TS tests in isolation. Never run bare `nsh test` here. Event tests create and delete data.
 - `just build` builds the app bundle. `just package-linux` and `just package-macos` build and verify platform packages.
 - `just test-sdk` packs the view SDK and builds a standalone plugin.
