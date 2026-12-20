@@ -8,6 +8,10 @@
   "appearance": "dark",
   "window": {
     "title": "renCal",
+    "defaultSize": {
+      "width": 1200,
+      "height": 800
+    },
     "minSize": {
       "width": 300,
       "height": 600
