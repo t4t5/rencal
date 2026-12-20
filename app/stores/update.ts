@@ -1,7 +1,7 @@
 /*
  * App updates: a check at launch, then the download and the swap when the user
  * agrees. Where the app can't replace itself (a system package), the update
- * opens its download instead.
+ * opens the download page instead.
  */
 import { openUrl, signal, untracked } from "nsh"
 import { type AppUpdate, checkForUpdate, downloadUpdate, installAndRestart } from "nsh/updater"
@@ -32,13 +32,23 @@ export function updateActionLabel(idle: string) {
 
 export const closeUpdatePrompt = () => prompt.set(false)
 
-/** Downloads the update and restarts into it, or opens its download. */
+/** Covers every install method: AUR, deb, rpm, AppImage, Homebrew and dmg. */
+export const DOWNLOAD_PAGE_URL = "https://rencal.org/download/"
+
+/**
+ * Where to send the user for an update the app can't install itself, or null
+ * when it can. The manifest's `url` is the updater's raw archive, not a package.
+ */
+export const manualUpdateUrl = (found: AppUpdate) => (found.canInstall ? null : DOWNLOAD_PAGE_URL)
+
+/** Downloads the update and restarts into it, or opens the download page. */
 export async function installUpdate() {
   const found = untracked(update)
   if (!found || untracked(phase) !== "idle") return
-  if (!found.canInstall) {
+  const manualUrl = manualUpdateUrl(found)
+  if (manualUrl) {
     prompt.set(false)
-    await openUrl(found.url)
+    await openUrl(manualUrl)
     return
   }
   error.set(null)
