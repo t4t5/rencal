@@ -26,6 +26,8 @@ export function EventPopup(props: {
   /** Its name and file, for annotate mode. */
   name: string
   source: string
+  /** Put the focus on the title as it opens (a new event's); else Tab gets there first. */
+  focusTitle?: boolean
   onDismiss: (reason: "pressOutside" | "cancel") => void
   children?: JSX.Element
 }) {
@@ -45,14 +47,14 @@ export function EventPopup(props: {
   })
   effect(() => {
     const title = stops().find((entry) => entry.place === STOP_PLACE.title)
-    if (!isMacOS || entered || !placed() || !title) return
+    if (!props.focusTitle || !isMacOS || entered || !placed() || !title) return
     entered = true
     requestAnimationFrame(() => {
       if (!gone) title.stop.focus()
     })
   })
-  // The title has the focus from the start, and a field keeps the first Escape to
-  // let go of it: closing must still take one press.
+  // A focused title keeps the first Escape to let go of it: closing must still
+  // take one press.
   effect(() => {
     if (focused() !== STOP_PLACE.title || calendarCovered() || annotating()) return
     cleanup(keymap.bind("escape", () => props.onDismiss("cancel"), { when: "always" }))
@@ -128,7 +130,7 @@ function EditPopup(props: { event: () => CalendarEvent }) {
         setActiveEventKey(null)
       }}
     >
-      <EditEvent autoFocusSummary={!isMacOS} event={props.event()} onRequestSave={requestSave} />
+      <EditEvent event={props.event()} onRequestSave={requestSave} />
     </EventPopup>
   )
 }

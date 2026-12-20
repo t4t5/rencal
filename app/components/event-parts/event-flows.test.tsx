@@ -68,6 +68,25 @@ test("flow: composes, edits, duplicates and deletes an event", async () => {
   }
 })
 
+test("flow: an opened event focuses nothing until Tab reaches its title", async () => {
+  const app = await openApp()
+  await compose(app, `${TITLE} tomorrow at 3pm`, TITLE)
+
+  await tap(app, `text:${TITLE}`)
+  await app.waitFor("label:More options")
+  await app.keyboard.press("z")
+  expect(app.value("id:event-summary")).toBe(TITLE)
+  await app.keyboard.press("tab")
+  await app.keyboard.press("z")
+  await app.waitUntil(() => app.value("id:event-summary") === `${TITLE}z`)
+  await app.keyboard.press("escape")
+  await gone(app, "label:More options")
+  await settled(app)
+
+  await deleteFromPopover(app, `text:${TITLE}z`, "text:DELETE")
+  await gone(app, `text:${TITLE}z`)
+})
+
 test("flow: the form's fields reach the event", async () => {
   const app = await openApp()
   await compose(app, `${TITLE} tomorrow at 2pm`, TITLE)

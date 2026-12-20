@@ -68,7 +68,6 @@ function OverflowMenu(props: { onDuplicate: () => void; onDelete: () => void }) 
  */
 export function EditEvent(props: {
   event: CalendarEvent
-  autoFocusSummary?: boolean
   onRequestSave: (current: CalendarEvent, original: CalendarEvent) => void
   children?: JSX.Element
 }) {
@@ -151,7 +150,6 @@ export function EditEvent(props: {
 
       <EventInfo
         readonly={isReadonly()}
-        autoFocusSummary={props.autoFocusSummary}
         summary={dirty().summary}
         onChangeSummary={(summary) => update({ summary })}
         description={dirty().description}

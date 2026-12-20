@@ -18,6 +18,7 @@ function NewEventPopup() {
     <EventPopup
       name="New event popover"
       source="components/event-parts/PopoverNewEvent.tsx"
+      focusTitle
       onDismiss={closeDraftPopover}
     >
       <ComposeEventInner autoFocusSummary={!isMacOS} onCreated={closeDraftPopover} />
