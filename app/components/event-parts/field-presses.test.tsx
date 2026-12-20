@@ -119,3 +119,21 @@ native("one click on the draft card's reminders opens the list", async (app) => 
   expect(await typesInto(app, REMINDERS)).toBe(true)
   await leave(app)
 })
+
+// On macOS the panel focuses "More options" as it opens from the keyboard, and
+// its own Tab from there left the popover for the agenda, which scrolled to it.
+native("tab from an event opened by key goes from More options to the title", async (app) => {
+  await app.waitFor("id:agenda")
+  await app.keyboard.press("tab")
+  await app.keyboard.press("enter")
+  await app.waitFor("label:More options")
+  await app.wait(600)
+  const agenda = app.texts().join("|")
+  await app.keyboard.press("tab")
+  expect(await typesInto(app, "id:event-summary")).toBe(true)
+  expect(app.texts().join("|")).toBe(agenda)
+  await app.keyboard.press("shift+tab")
+  await app.keyboard.press("enter")
+  await app.waitFor("text:Duplicate event", { timeout: 1500 })
+  await leave(app)
+})

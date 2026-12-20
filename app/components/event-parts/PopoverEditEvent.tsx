@@ -62,14 +62,17 @@ export function EventPopup(props: {
   // The desktop's Tab order doesn't put the popover after the calendar's focus
   // (GTK's also reaches "More options" before the title), and leaves the popover
   // at either end: Tab from outside goes to the title, Shift+Tab to the end, and
-  // both wrap round.
+  // both wrap round. On macOS the panel also puts "More options" after the title
+  // and Tab there leaves it for the calendar, so it steps between the two here.
   effect(() => {
     const list = stops()
     const first = list[0]
     const last = list[list.length - 1]
     if (!first || !last || calendarCovered()) return
+    const title = list.find((entry) => entry.place === STOP_PLACE.title)
+    const menu = list.find((entry) => entry.place === STOP_PLACE.menu)
     if (!overlaysFocused()) {
-      const entry = list.find((entry) => entry.place === STOP_PLACE.title) ?? first
+      const entry = title ?? first
       cleanup(
         keymap.bind(
           { tab: () => entry.stop.focus(), "shift+tab": () => last.stop.focus() },
@@ -82,6 +85,8 @@ export function EventPopup(props: {
     const keys: Record<string, () => void> = {}
     if (at === first.place) keys["shift+tab"] = () => last.stop.focus()
     if (at === last.place) keys.tab = () => first.stop.focus()
+    if (menu && title && at === menu.place) keys.tab = () => title.stop.focus()
+    if (menu && title && at === title.place) keys["shift+tab"] = () => menu.stop.focus()
     if (Object.keys(keys).length) cleanup(keymap.bind(keys, { when: "always" }))
   })
   return (
