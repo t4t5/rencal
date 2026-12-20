@@ -84,9 +84,10 @@ export function EditEvent(props: {
 
   const isReadonly = () => isEventReadonly(dirty(), calendars())
 
-  // By default this stays out of the way of a focused field, which deletes text.
+  // Delete the stored event even if the draft changed calendar or recurrence.
+  // A focused field keeps Delete and Backspace for editing text.
   const pressDelete = () => {
-    if (!isReadonly()) triggerDelete(dirty())
+    if (!isReadonly()) triggerDelete(original)
   }
   keymap.bind({ delete: pressDelete, backspace: pressDelete }, { when: "notEditing" })
 
@@ -144,10 +145,7 @@ export function EditEvent(props: {
       <View class="flex-row justify-end pb-1">
         {props.children}
         <If when={!isReadonly()}>
-          <OverflowMenu
-            onDuplicate={() => triggerDuplicate(dirty())}
-            onDelete={() => triggerDelete(dirty())}
-          />
+          <OverflowMenu onDuplicate={() => triggerDuplicate(dirty())} onDelete={pressDelete} />
         </If>
       </View>
 

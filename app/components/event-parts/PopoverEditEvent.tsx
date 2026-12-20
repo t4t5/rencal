@@ -9,6 +9,7 @@ import { cn, isMacOS } from "@/lib/utils"
 
 import { annotating } from "@/stores/annotate"
 import { calendarCovered } from "@/stores/commands"
+import { mainDialogOpen } from "@/stores/dialogs"
 import { activeEvent, setActiveEventKey } from "@/stores/events"
 import { noteDismissed, overlaysFocused, popoverAnchor } from "@/stores/popover"
 import { requestSave } from "@/stores/recurrence"
@@ -28,6 +29,9 @@ export function EventPopup(props: {
   onDismiss: (reason: "pressOutside" | "cancel") => void
   children?: JSX.Element
 }) {
+  // Presses and Escape reach the popover through a dialog. Dismissing it
+  // here would save the edit before the dialog can delete the event.
+  const canDismiss = () => !annotating() && !mainDialogOpen()
   const pop = createOverlayPop()
   const { registry, stops, focused } = createPopupStops()
   // NSH on macOS moves the popover to a panel of its own as it shows, and a field
@@ -92,9 +96,8 @@ export function EventPopup(props: {
       }}
       class={cn(POPUP_SURFACE, pop.origin(), "overflow-hidden shadow-2xl")}
       style={{ width: EVENT_POPOVER_WIDTH, maxHeight: windowSize().height * 0.8, ...pop.style }}
-      // Annotate mode's layer is above it: its presses and Escape aren't leaving.
-      onPressOutside={() => !annotating() && props.onDismiss("pressOutside")}
-      onCancel={() => !annotating() && props.onDismiss("cancel")}
+      onPressOutside={() => canDismiss() && props.onDismiss("pressOutside")}
+      onCancel={() => canDismiss() && props.onDismiss("cancel")}
     >
       <Scroll class="min-h-0 shrink" scrollbar={false}>
         <PopupStops.Provider value={registry}>{props.children}</PopupStops.Provider>
