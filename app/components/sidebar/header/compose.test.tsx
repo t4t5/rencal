@@ -1,6 +1,13 @@
 import { expect, open, test } from "nsh/test"
 
-const openApp = () => open("../../../App.tsx", { width: 1400, height: 900, platform: "macos" })
+// Keep the default one-hour draft on one day so it has a single date picker.
+const openApp = () =>
+  open("../../../App.tsx", {
+    width: 1400,
+    height: 900,
+    platform: "macos",
+    clock: { time: new Date(2026, 10, 6, 10) },
+  })
 
 type App = Awaited<ReturnType<typeof openApp>>
 
@@ -42,6 +49,11 @@ test("compose: Tab moves between the field and the draft card's title", async ()
   await leave(app)
 })
 
+// Compose, title, location, start and end times, date, timezone, All-day, Repeat,
+// participant, link, reminders, calendar, Busy and notes. Local calendars have no
+// Google Meet or event color control.
+const draftStops = 15
+
 // Past the fields there are controls (the date, the selects): Tab is the app's
 // "next event" key once one has the focus, unless the open card keeps it off.
 test("compose: Tab goes down the whole card and round to the field", async () => {
@@ -49,10 +61,7 @@ test("compose: Tab goes down the whole card and round to the field", async () =>
   await compose(app, "lunch")
   await app.waitFor("id:event-summary")
   await app.wait(500)
-  await app.keyboard.press("tab")
-  // Location, the times, the date, the time zone, All-day, Repeat, Meet, a
-  // participant, a link, reminders, the calendar, its color, Busy, the notes.
-  for (let i = 0; i < 16; i++) await app.keyboard.press("tab")
+  for (let i = 0; i < draftStops; i++) await app.keyboard.press("tab")
   await app.keyboard.press("y")
   expect(app.value("id:compose-input")).toBe("lunchy")
   await leave(app)
@@ -64,7 +73,7 @@ test("compose: Shift+Tab goes up from the field through the card and round", asy
   await app.waitFor("id:event-summary")
   await app.wait(500)
   // The notes first, then up the card the way Tab came down, to the title and back.
-  for (let i = 0; i < 17; i++) await app.keyboard.press("shift+tab")
+  for (let i = 0; i < draftStops; i++) await app.keyboard.press("shift+tab")
   await app.keyboard.press("y")
   expect(app.value("id:compose-input")).toBe("lunchy")
   await leave(app)

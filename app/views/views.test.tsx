@@ -1,6 +1,8 @@
 import { expect, open, test } from "nsh/test"
 
-const desktop = { width: 1400, height: 860, platform: "linux" } as const
+// Keep the mock calendar's "Drinks at The Albion" in view, even outside November.
+const now = new Date(2026, 10, 6, 10, 37)
+const desktop = { width: 1400, height: 860, platform: "linux", clock: { time: now } } as const
 
 const openView = async (view: string) => {
   const app = await open("../App.tsx", { ...desktop, storage: { calendarView: view } })
@@ -10,7 +12,7 @@ const openView = async (view: string) => {
 
 test("the view switcher lists the views and switches between them", async () => {
   const app = await openView("month")
-  await app.press("Month")
+  await app.press("text:MONTH")
   await app.waitFor("Week")
   expect(app.shows("Year")).toBe(true)
   await app.press("Week")
@@ -22,17 +24,13 @@ test("the view switcher lists the views and switches between them", async () => 
 test("the week view shows today's week, with today marked by the current time", async () => {
   const app = await openView("week")
   await app.waitUntil(() => app.count("id:week-day") >= 7)
-  const now = new Date()
-  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`
-  expect(app.texts().join(" ").replace(/\s/g, "")).toContain(time)
+  expect(app.texts().join(" ").replace(/\s/g, "")).toContain("10:37")
 })
 
 test("the day view shows the active day alone, with a + to add a time zone", async () => {
   const app = await openView("day")
   await app.waitFor("12:00")
-  const now = new Date()
-  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`
-  expect(app.texts().join(" ").replace(/\s/g, "")).toContain(time)
+  expect(app.texts().join(" ").replace(/\s/g, "")).toContain("10:37")
   expect(app.count("id:week-time-zone")).toBe(1)
   expect(app.count("id:time-zone-add")).toBe(1)
 })
@@ -41,7 +39,7 @@ test("with the sidebar hidden, the toolbar's + opens a new event on the selected
   // From the week view: the day view mounts before the week view's cleanup.
   const app = await openView("week")
   await app.waitFor("12:00")
-  await app.press("Week")
+  await app.press("text:WEEK")
   await app.press("Day")
   await app.wait(100)
   expect(app.count("id:toolbar-new-event")).toBe(0)
@@ -54,7 +52,7 @@ test("with the sidebar hidden, the toolbar's + opens a new event on the selected
 
 test("the year view shows twelve months and moves a year at a time", async () => {
   const app = await openView("year")
-  const year = new Date().getFullYear()
+  const year = now.getFullYear()
   await app.waitFor(String(year))
   expect(app.shows("January")).toBe(true)
   expect(app.shows("December")).toBe(true)
