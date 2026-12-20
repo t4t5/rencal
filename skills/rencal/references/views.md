@@ -45,7 +45,7 @@ mountView(Count)
 
 ## Design and data
 
-Read [this version's SDK](https://github.com/t4t5/rencal/tree/main/app/sdk) for the exact exports and event types. The CLI also puts them in `.nsh/sdk/sdk/index.tsx`. Import only from `@rencomputer/rencal-sdk`, `nsh` and your own modules. The host supplies calendar context, theme, time zones and the clipboard. Avoid browser APIs, React, CSS files and direct access to the backend.
+Read [this version's SDK](https://github.com/t4t5/rencal/tree/main/app/sdk) for the exact exports and event types. The CLI also puts them in `.nsh/sdk/sdk/index.tsx`. Import only from `@rencomputer/rencal-sdk`, `nsh` and your own modules. The host supplies calendar context, theme and time zones. Avoid browser APIs, React, CSS files and direct access to the backend.
 
 - NSH components run once. Read accessors inside JSX, closures and `computed`. Use `<If>` for conditional subtrees and `<Each of={events()} key={event => event.key}>` for lists. Its child receives an accessor, so read `event().summary`. Put text inside `<Text>`.
 - Call `eventsInRange(start, end)` once in the mounted view. Both arguments are accessors returning SDK `Temporal.PlainDate` values. The end is exclusive. Events overlap the range, including events starting earlier. The returned accessor follows visible calendars, edits and selection.

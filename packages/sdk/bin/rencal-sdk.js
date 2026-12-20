@@ -20,7 +20,7 @@ function init() {
       version: "1.0.0",
       build: 1,
       theme: "./.nsh/sdk/theme.json",
-      capabilities: { host: ["rencal.*"], clipboard: true },
+      capabilities: { host: ["rencal.*"] },
       resolve: {
         alias: {
           "@rencomputer/rencal-sdk": "./.nsh/sdk/sdk/index.tsx",

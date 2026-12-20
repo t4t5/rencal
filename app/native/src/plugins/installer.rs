@@ -37,7 +37,7 @@ use super::{
 const RELEASE_RESPONSE_LIMIT: usize = 1024 * 1024;
 const MANIFEST_LIMIT: usize = 128 * 1024;
 const CSS_FILE_LIMIT: usize = 1024 * 1024;
-const SCRIPT_FILE_LIMIT: usize = 2 * 1024 * 1024;
+pub(crate) const SCRIPT_FILE_LIMIT: usize = 2 * 1024 * 1024;
 pub(crate) const FONT_FILE_LIMIT: usize = 1024 * 1024;
 pub(super) const ICON_FILE_LIMIT: usize = 64 * 1024;
 /// Local previews travel inline on every plugin list, so stay well below the catalog's 10 MiB.

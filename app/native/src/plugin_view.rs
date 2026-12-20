@@ -14,14 +14,18 @@
 //! comes back as an `onRequest` event with `{ name, data }`. `../sdk` is the
 //! plugin's side of this, and `../sdk/protocol.ts` what crosses.
 
+use std::collections::BTreeMap;
+use std::io::Read;
+use std::path::Path;
 use std::rc::Rc;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use nsh_core::JsonValue;
 use nsh_core::access::Capabilities;
 use nsh_core::element::Registry;
 use nsh_core::host_channel::ModuleFake;
-use nsh_engine::Policy;
+use nsh_core::storage::StorageChange;
+use nsh_engine::{Policy, StorageBackend};
 #[cfg(target_os = "linux")]
 use nsh_platform_linux as platform;
 #[cfg(target_os = "macos")]
@@ -44,10 +48,42 @@ const PLUGIN_EXPORTS: &[&str] = &["Zones"];
 const REQUESTS: &[&str] = &["goToDate", "openEvent", "holdRange", "saveSession"];
 
 /// A view plugin's sandbox, whatever its bundle declares: renCal's host calls
-/// and the clipboard; no network, files, processes or windows.
+/// only; no network, clipboard, files, processes or windows.
 fn plugin_capabilities() -> Capabilities {
-    Capabilities::from_json(&json!({ "host": ["rencal.*"], "clipboard": true }))
+    Capabilities::from_json(&json!({ "host": ["rencal.*"] }))
         .expect("the plugin capabilities are valid")
+}
+
+/// Keeps `nsh/storage` off disk for view plugins; session state goes through
+/// `saveSession` in memory.
+struct RefusedStorage;
+
+impl StorageBackend for RefusedStorage {
+    fn load(&self) -> Result<BTreeMap<String, String>, String> {
+        Ok(BTreeMap::new())
+    }
+
+    fn write(&self, _change: StorageChange) -> Result<(), String> {
+        Err("storage is not available to view plugins".to_owned())
+    }
+}
+
+/// Reads a plugin bundle up to [`crate::plugins::installer::SCRIPT_FILE_LIMIT`].
+fn read_bundle(path: &Path) -> Result<String, String> {
+    let limit = crate::plugins::installer::SCRIPT_FILE_LIMIT;
+    let file = std::fs::File::open(path).map_err(|err| err.to_string())?;
+    let metadata = file.metadata().map_err(|err| err.to_string())?;
+    if !metadata.is_file() {
+        return Err("bundle is not a regular file".to_owned());
+    }
+    let mut bytes = Vec::new();
+    file.take((limit + 1) as u64)
+        .read_to_end(&mut bytes)
+        .map_err(|err| err.to_string())?;
+    if bytes.len() > limit {
+        return Err(format!("bundle exceeds the {limit} byte limit"));
+    }
+    String::from_utf8(bytes).map_err(|err| err.to_string())
 }
 
 /// The exports of `registry` a JS engine serves, by name: as `nsh-js` lists
@@ -132,13 +168,17 @@ struct PluginView {
 
 impl PluginView {
     fn new(context: ComponentContext) -> Self {
+        let options = AppOptions {
+            storage: Some(Arc::new(RefusedStorage)),
+            ..AppOptions::default()
+        };
         #[cfg(target_os = "linux")]
-        let view = AppView::new(AppOptions::default());
+        let view = AppView::new(options);
         #[cfg(target_os = "macos")]
         let view = AppView::new(
             platform::objc2::MainThreadMarker::new()
                 .expect("components are made on the main thread"),
-            AppOptions::default(),
+            options,
         );
         // Every `AppView` gets the app's components, this one's included.
         view.register_component(
@@ -186,7 +226,7 @@ impl PluginView {
                 return;
             }
         };
-        let code = match std::fs::read_to_string(&path) {
+        let code = match read_bundle(&path) {
             Ok(code) => code,
             Err(err) => {
                 log::warn!("{COMPONENT}: could not read {bundle}: {err}");
@@ -313,5 +353,36 @@ mod tests {
             assert!(blocked.contains(&name), "{name}");
         }
         assert_eq!(blocked.len() + PLUGIN_EXPORTS.len(), all.len());
+    }
+
+    #[test]
+    fn plugin_sandbox_denies_clipboard_and_persistent_storage() {
+        let caps = plugin_capabilities();
+        assert!(!caps.clipboard);
+        assert!(caps.host.iter().any(|pattern| pattern == "rencal.*"));
+
+        let storage = RefusedStorage;
+        assert!(storage.load().unwrap().is_empty());
+        assert!(
+            storage
+                .write(StorageChange::Set("k".into(), "v".into()))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn read_bundle_enforces_script_size_limit() {
+        let temp = tempfile::tempdir().unwrap();
+        let ok = temp.path().join("ok.js");
+        std::fs::write(&ok, "mount(() => null)").unwrap();
+        assert_eq!(read_bundle(&ok).unwrap(), "mount(() => null)");
+
+        let huge = temp.path().join("huge.js");
+        std::fs::write(
+            &huge,
+            vec![b'a'; crate::plugins::installer::SCRIPT_FILE_LIMIT + 1],
+        )
+        .unwrap();
+        assert!(read_bundle(&huge).is_err());
     }
 }

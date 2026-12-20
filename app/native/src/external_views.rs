@@ -84,7 +84,18 @@ fn installed_bundle_in(
             "no installed view of {plugin_id:?} has the bundle {bundle}"
         ));
     }
-    Ok(path.to_path_buf())
+    // Canonicalize relative to the package root: linked local checkouts keep
+    // working, while symlinks inside the package cannot escape it.
+    let package = std::fs::canonicalize(plugins_dir.join(plugin_id))
+        .map_err(|err| format!("could not resolve plugin {plugin_id:?}'s package: {err}"))?;
+    let canonical = std::fs::canonicalize(path)
+        .map_err(|err| format!("could not resolve bundle {bundle}: {err}"))?;
+    if !canonical.starts_with(&package) {
+        return Err(format!(
+            "{bundle} resolves outside plugin {plugin_id:?}'s package"
+        ));
+    }
+    Ok(canonical)
 }
 
 #[cfg(test)]
@@ -160,7 +171,10 @@ bundle = "dist/board.nsh.js"
         let bundle = path(&package.join("dist/board.nsh.js"));
 
         let found = installed_bundle_in(temp.path(), "alice.board", &bundle).unwrap();
-        assert_eq!(found, package.join("dist/board.nsh.js"));
+        assert_eq!(
+            found,
+            std::fs::canonicalize(package.join("dist/board.nsh.js")).unwrap()
+        );
 
         // Undeclared, under another plugin's id, outside, or climbing out.
         let refused = [
@@ -178,5 +192,52 @@ bundle = "dist/board.nsh.js"
                 "{plugin_id} {bundle}"
             );
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_bundle_symlinks_escaping_the_package_but_allows_linked_packages() {
+        use std::os::unix::fs::symlink;
+
+        let temp = tempfile::tempdir().unwrap();
+        let plugins_dir = temp.path().join("plugins");
+        std::fs::create_dir_all(&plugins_dir).unwrap();
+
+        let outside = temp.path().join("outside.js");
+        std::fs::write(&outside, "mount(() => null)").unwrap();
+
+        // A symlinked bundle inside the package pointing outside is refused.
+        let escaped = plugins_dir.join("alice.board");
+        std::fs::create_dir_all(escaped.join("dist")).unwrap();
+        std::fs::write(escaped.join("rencal-plugin.toml"), MANIFEST).unwrap();
+        symlink(&outside, escaped.join("dist/board.nsh.js")).unwrap();
+        let escaped_bundle = escaped.join("dist/board.nsh.js");
+        assert!(
+            installed_bundle_in(
+                &plugins_dir,
+                "alice.board",
+                escaped_bundle.to_str().unwrap()
+            )
+            .is_err()
+        );
+
+        // A linked local checkout (package directory itself is a symlink) works.
+        let checkout = temp.path().join("local-checkout");
+        std::fs::create_dir_all(checkout.join("dist")).unwrap();
+        std::fs::write(
+            checkout.join("rencal-plugin.toml"),
+            MANIFEST.replace("alice.board", "bob.board"),
+        )
+        .unwrap();
+        std::fs::write(checkout.join("dist/board.nsh.js"), "mount(() => null)").unwrap();
+        let linked = plugins_dir.join("bob.board");
+        symlink(&checkout, &linked).unwrap();
+        let linked_bundle = linked.join("dist/board.nsh.js");
+        let found = installed_bundle_in(&plugins_dir, "bob.board", linked_bundle.to_str().unwrap())
+            .unwrap();
+        assert_eq!(
+            found,
+            std::fs::canonicalize(checkout.join("dist/board.nsh.js")).unwrap()
+        );
     }
 }

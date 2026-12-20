@@ -1,8 +1,7 @@
-import { cleanup, computed, nativeComponent, signal, View, type ViewRef } from "nsh"
+import { cleanup, computed, nativeComponent, signal, untracked, View, type ViewRef } from "nsh"
 
 import type { ExternalView } from "@/lib/api"
 import { logger } from "@/lib/logger"
-import { Temporal } from "@/lib/temporal"
 import type { DateRange } from "@/lib/types"
 
 import {
@@ -22,7 +21,14 @@ import { pluginSession, savePluginSession } from "@/stores/plugin-views"
 import { pressEventAt } from "@/stores/popover"
 import { extraTimeZones, firstDayOfWeek, showWeekNumbers, timeFormat } from "@/stores/settings"
 import { appliedTheme } from "@/themes"
-import { eventsInRange, toWireCalendar } from "@/views/plugin-wire"
+import {
+  eventsInRange,
+  parsePluginDate,
+  parsePluginHoldRange,
+  parsePluginOpenEvent,
+  parsePluginSessionValue,
+  toWireCalendar,
+} from "@/views/plugin-wire"
 
 type HostProps = {
   source: { bundle: string; pluginId: string }
@@ -82,25 +88,27 @@ export function PluginView(props: { view: ExternalView & { bundle: string } }) {
   async function request(message: PluginRequest) {
     switch (message.name) {
       case "saveSession":
-        savePluginSession(props.view.id, message.data.value)
+        savePluginSession(props.view.id, parsePluginSessionValue(message.data))
         return
       case "goToDate":
-        navigateToDate(Temporal.PlainDate.from(message.data.date))
+        navigateToDate(parsePluginDate((message.data as { date?: unknown } | null)?.date))
         return
       case "holdRange": {
-        const range = {
-          start: Temporal.PlainDate.from(message.data.start),
-          end: Temporal.PlainDate.from(message.data.end),
-        }
+        const range = parsePluginHoldRange(message.data)
         release?.()
-        release = holdRange(range)
+        release = range ? holdRange(range) : undefined
         held.set(range)
         return
       }
       case "openEvent": {
+        const { key, bounds } = parsePluginOpenEvent(message.data)
+        const visible = untracked(events)?.events.some(
+          (event) => event.key === key && !event.transient,
+        )
+        if (!visible) return
         const origin = (await area?.measure())?.pagePosition ?? { x: 0, y: 0 }
-        const { x, y, width, height } = message.data.bounds
-        await pressEventAt(message.data.key, {
+        const { x, y, width, height } = bounds
+        await pressEventAt(key, {
           origin: { x: origin.x + x, y: origin.y + y },
           size: { width, height },
         })
