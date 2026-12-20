@@ -15,12 +15,11 @@ import {
   stepAgendaItem,
 } from "@/lib/agenda"
 import { eventKey, type CalendarEvent } from "@/lib/cal-events"
-import { draftToCalendarEvent } from "@/lib/draft-to-event"
 import { dateInViewerZone, epochDay, plainDateFromEpochDay } from "@/lib/event-time"
 import { Temporal } from "@/lib/temporal"
 
 import { activeDate, navigateToDate, setActiveDate } from "@/stores/calendar"
-import { draftEvent, draftPopoverOpen, draftText, isDrafting } from "@/stores/draft"
+import { draftCalEvent } from "@/stores/draft"
 import {
   agendaEvents,
   calendarEvents,
@@ -32,14 +31,6 @@ import { anchorPopover } from "@/stores/popover"
 
 const ghost = signal<number | null>(null)
 const selection = signal<AgendaItem | null>(null)
-
-/** The event being composed, as the agenda and the views show it. */
-export const draftCalEvent = computed(() => {
-  if (draftPopoverOpen() || (isDrafting() && draftText())) {
-    return draftToCalendarEvent(draftEvent())
-  }
-  return null
-})
 
 const listedEvents = computed(() => {
   const draft = draftCalEvent()

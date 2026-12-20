@@ -29,7 +29,7 @@ import {
 import { getLastEventEndTime } from "@/lib/active-day-draft"
 import { eventKey, withDates, type CalendarEvent } from "@/lib/cal-events"
 import { dayArea, dayAt, type DayArea, type Rect } from "@/lib/day-hits"
-import { draftToCalendarEvent, isDraftEvent } from "@/lib/draft-to-event"
+import { isDraftEvent } from "@/lib/draft-to-event"
 import {
   clampPointToRect,
   type CreateSelection,
@@ -69,13 +69,7 @@ import { withPendingEdits } from "@/lib/recurrence-edit"
 import type { Temporal } from "@/lib/temporal"
 
 import { calendars } from "@/stores/calendar"
-import {
-  defaultCalendarId,
-  draftEvent,
-  draftPopoverOpen,
-  isDrafting,
-  openDraftPopover,
-} from "@/stores/draft"
+import { defaultCalendarId, draftCalEvent, openDraftPopover } from "@/stores/draft"
 import { calendarEvents, setActiveEventKey } from "@/stores/events"
 import { anchorPopoverAt } from "@/stores/popover"
 import { pendingEdits, requestSave } from "@/stores/recurrence"
@@ -124,10 +118,6 @@ export const activeDrag = () => drag()
 export const dragPointer = () => pointer()
 export const createSelection = () => selection()
 
-const shownDraft = computed(() =>
-  isDrafting() || draftPopoverOpen() ? draftToCalendarEvent(draftEvent()) : null,
-)
-
 /**
  * The events to lay out: the loaded ones, the draft, and the preview of a drag.
  * When moving, the source stays (dimmed, see `dragRole`); when resizing, the
@@ -141,7 +131,7 @@ export const displayedEvents = computed(() => {
   if (current?.preview && current.resize) {
     events = events.filter((event) => eventKey(event) !== current.sourceKey)
   }
-  const extra = [shownDraft(), current?.preview].filter((event) => event != null)
+  const extra = [draftCalEvent(), current?.preview].filter((event) => event != null)
   return extra.length > 0 ? [...events, ...extra] : events
 })
 

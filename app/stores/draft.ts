@@ -1,12 +1,12 @@
 /*
  * The event being composed: from the sidebar's natural-language input or in the
- * new-event popover. Views show it through `draftEvent()` while `isDrafting()`
- * or `draftPopoverOpen()`. To open the popover from a view:
+ * new-event popover. Views show it through `draftCalEvent()` once the card
+ * or popover opens. To open the popover from a view:
  *
  *   await anchorPopover(cellRef, press)    // stores/popover.ts
  *   openDraftPopover({ start, end })
  */
-import { batch, computed, LayoutAnimation, signal, untracked } from "nsh"
+import { batch, computed, signal, untracked } from "nsh"
 
 import { api, getErrorMessage } from "@/lib/api"
 import {
@@ -18,6 +18,7 @@ import {
   rollbackOptimisticCreate,
 } from "@/lib/cal-events"
 import type { EventConference } from "@/lib/conference"
+import { draftToCalendarEvent } from "@/lib/draft-to-event"
 import {
   addMinutes,
   computeEventDateInfo,
@@ -104,6 +105,10 @@ export const draftPopoverOpen = () => popoverOpen()
 export const draftEvent = () => held()?.event ?? draft()
 export const draftReminders = () => held()?.reminders ?? reminders()
 export const draftText = () => typed()
+export const draftCardOpen = computed(() => isDrafting() && draftText() !== "")
+export const draftCalEvent = computed(() =>
+  draftCardOpen() || draftPopoverOpen() ? draftToCalendarEvent(draftEvent()) : null,
+)
 
 /** Keeps showing this draft after it's been created, for the fly animation. */
 export const holdDraft = () =>
@@ -146,16 +151,12 @@ export function resetDraft() {
   })
 }
 
-/** The "+" growing into the input and back. */
-export const COMPOSE_ANIMATION = LayoutAnimation.create(200, "easeOut", "opacity")
-
-/** Starts composing in the sidebar, the "+" growing into the input. */
+/** Starts composing in the sidebar. */
 export function startDrafting() {
   if (!untracked(canCreate)) {
     promptToConnect()
     return
   }
-  LayoutAnimation.configureNext(COMPOSE_ANIMATION)
   resetDraft()
   drafting.set(true)
 }

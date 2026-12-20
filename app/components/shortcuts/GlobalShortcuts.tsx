@@ -6,13 +6,13 @@ import { type Binding, toKeystroke } from "@/lib/key-bindings"
 import {
   bindings,
   calendarCovered,
-  draftCardOpen,
   eventOpen,
   listenForCommands,
   loadKeyBindings,
   runSafely,
   setKeystrokeErrors,
 } from "@/stores/commands"
+import { draftCardOpen } from "@/stores/draft"
 
 import { CommandPalette } from "./CommandPalette"
 import { ShortcutsOverlay } from "./ShortcutsOverlay"

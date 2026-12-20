@@ -1,11 +1,19 @@
 import {
   cleanup,
   createMotion,
+  type LayoutAnimationAnimation,
   type MotionSpec,
   type OverlayPosition,
   type Placement,
   signal,
 } from "nsh"
+
+// The compose field and the draft underneath it share Tailwind's ease-out curve.
+export const COMPOSE_ANIMATION = {
+  type: "bezier",
+  bezier: [0, 0, 0.2, 1],
+  duration: 200,
+} satisfies LayoutAnimationAnimation
 
 // Popups grow from the edge closest to the trigger.
 const from = {

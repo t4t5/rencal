@@ -12,6 +12,7 @@ import { activeDrag, dragRole, eventDragHandlers, isDraggable } from "@/stores/d
 import { timeFormat } from "@/stores/settings"
 import { typography } from "@/themes"
 import {
+  blockOpacity,
   blockStyle,
   isDeclined,
   isDraftEvent,
@@ -103,8 +104,7 @@ export function TimedEventBlock(props: {
         mode() === "xs" && "flex-row items-baseline gap-1 pt-px",
         mode() === "sm" && "pt-0.5",
         (mode() === "md" || mode() === "lg") && "py-1",
-        isTentative(event()) && "opacity-50",
-        role() === "source" && "opacity-40",
+        blockOpacity(event()),
       )}
       style={{
         top: box().top,
@@ -187,8 +187,7 @@ export function AllDayBarBlock(props: {
         class={cn(
           "justify-center px-(--event-padding-inline) py-px rounded-(--radius-xs) overflow-hidden",
           FOCUS_RING,
-          isTentative(event()) && "opacity-50",
-          role() === "source" && "opacity-40",
+          blockOpacity(event()),
         )}
         style={blockStyle(event())}
       >

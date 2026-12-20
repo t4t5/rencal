@@ -15,11 +15,11 @@ import { timeFormat } from "@/stores/settings"
 import { typography } from "@/themes"
 import { POP_END, popStart, popTransition } from "@/themes/motion"
 import {
+  blockOpacity,
   blockStyle,
   isDeclined,
   isDraftEvent,
   isSelected,
-  isTentative,
   openEventMenu,
   paintOf,
   pressBlock,
@@ -73,8 +73,7 @@ export function TimedEvent(props: { event: () => CalendarEvent }) {
         "flex-row gap-1 shrink-0 rounded-(--radius-xs) pr-1",
         FOCUS_RING,
         isSelected(props.event()) ? "bg-selected text-selected-foreground" : "hover:bg-hover",
-        isTentative(props.event()) && "opacity-50",
-        role() === "source" && "opacity-40",
+        blockOpacity(props.event()),
       )}
       style={
         role() === "preview" || isDraftEvent(props.event()) ? blockStyle(props.event()) : undefined
@@ -115,8 +114,7 @@ export function AllDayBarView(props: {
         FOCUS_RING,
         props.bar().isStart && "rounded-l-(--radius-xs)",
         props.bar().isEnd && "rounded-r-(--radius-xs)",
-        isTentative(event()) && "opacity-50",
-        role() === "source" && "opacity-40",
+        blockOpacity(event()),
       )}
       style={{
         ...barEdges(props.bar(), props.width(), props.inset),
