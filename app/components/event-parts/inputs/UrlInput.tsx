@@ -65,6 +65,7 @@ export function UrlInput(props: {
         <InputGroup>
           <LinkIcon color={token("muted-foreground")} />
           <InputInner
+            testID="event-url"
             placeholder="Add link"
             value={props.value ?? ""}
             keyboardType="url"
@@ -73,15 +74,21 @@ export function UrlInput(props: {
             onChange={({ value }) => props.onChange(value)}
             onSubmit={() => props.onClose?.()}
           />
-          <If when={url()}>
+          {/* Kept mounted: a sibling mounting next to the focused field steals its keys. */}
+          <View
+            class={cn(!url() && "opacity-0")}
+            style={{ pointerEvents: url() ? "auto" : "none" }}
+          >
             <Button
               variant="ghost"
               size="icon-xs"
+              disabled={!url()}
+              accessibilityLabel="Open link"
               onPress={() => void openUrl(toOpenableUrl(url()))}
             >
               <ArrowUpRightIcon color={token("muted-foreground")} />
             </Button>
-          </If>
+          </View>
         </InputGroup>
       </If>
     </>

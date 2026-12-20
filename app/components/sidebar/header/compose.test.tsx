@@ -32,6 +32,18 @@ test("compose: typing after C goes on past the first letter", async () => {
   await leave(app)
 })
 
+// The first character enables the link's open button: the keys after it must
+// still reach the field.
+test("compose: typing a link goes on past the first character", async () => {
+  const app = await openApp()
+  await compose(app, "lunch")
+  await app.waitFor("id:event-url")
+  await app.type("id:event-url", "h")
+  for (const key of "ttp") await app.keyboard.press(key)
+  expect(app.value("id:event-url")).toBe("http")
+  await leave(app)
+})
+
 test("compose: clearing and retyping during collapse keeps the new card open", async () => {
   const app = await openApp()
   const saved = "id:event:Team lunch"
