@@ -3,7 +3,7 @@
  * section for a day with no events. `Agenda.tsx` owns the list; everything else
  * that moves it comes through here.
  */
-import { computed, signal, untracked, type ViewRef } from "nsh"
+import { computed, linkedSignal, signal, untracked, type ViewRef } from "nsh"
 
 import {
   type AgendaItem,
@@ -18,7 +18,8 @@ import { eventKey, type CalendarEvent } from "@/lib/cal-events"
 import { dateInViewerZone, epochDay, plainDateFromEpochDay } from "@/lib/event-time"
 import { Temporal } from "@/lib/temporal"
 
-import { activeDate, navigateToDate, setActiveDate } from "@/stores/calendar"
+import { activeDate, activeGroup, navigateToDate, setActiveDate } from "@/stores/calendar"
+import { viewerTzid } from "@/stores/clock"
 import { draftCalEvent } from "@/stores/draft"
 import {
   agendaEvents,
@@ -29,7 +30,13 @@ import {
 } from "@/stores/events"
 import { anchorPopover } from "@/stores/popover"
 
-const ghost = signal<number | null>(null)
+// Keep a section for the day we jumped to, even when its events haven't
+// loaded. Regrouping starts at the current date. Scrolling doesn't move it.
+const jumpDay = linkedSignal<number | null>(() => {
+  activeGroup()
+  viewerTzid()
+  return epochDay(untracked(activeDate))
+})
 const selection = signal<AgendaItem | null>(null)
 
 const listedEvents = computed(() => {
@@ -40,7 +47,7 @@ const listedEvents = computed(() => {
 export const agendaHasEvents = () => listedEvents().length > 0
 
 export const agendaRows = computed<AgendaRow[]>((previous: AgendaRow[] | undefined) =>
-  keepUnchangedRows(previous ?? [], buildAgendaRows(listedEvents(), ghost())),
+  keepUnchangedRows(previous ?? [], buildAgendaRows(listedEvents(), jumpDay())),
 )
 
 export const stickyRows = computed(() =>
@@ -49,22 +56,14 @@ export const stickyRows = computed(() =>
 
 const items = computed(() => agendaItems(agendaRows()))
 
-export const ghostDay = () => ghost()
-export const showGhost = (date: Temporal.PlainDate) => ghost.set(epochDay(date))
-export const clearGhost = () => ghost.set(null)
+export const ghostDay = computed(
+  () => agendaRows().find((row) => row.kind === "empty")?.day ?? null,
+)
+export const setAgendaTarget = (date: Temporal.PlainDate) => jumpDay.set(epochDay(date))
+export const clearGhost = () => jumpDay.set(null)
 
 export const selectedItem = () => selection()
 export const clearAgendaSelection = () => selection.set(null)
-
-// A press selects a row only for as long as its event is open; the keyboard's stays.
-let pressed = false
-export const wasPressed = () => pressed
-
-export function selectAgendaItem(item: AgendaItem, by: "press" | "keyboard" = "keyboard") {
-  pressed = by === "press"
-  selection.set(item)
-  setActiveDate(plainDateFromEpochDay(item.day))
-}
 
 // The views of the rows on screen, by event and day: what a popover opens against.
 const rowViews = new Map<string, () => ViewRef | undefined>()
@@ -114,7 +113,8 @@ export function stepAgendaSelection(delta: 1 | -1) {
     epochDay(untracked(activeDate)),
   )
   if (!next) return
-  selectAgendaItem(next)
+  selection.set(next)
+  setActiveDate(plainDateFromEpochDay(next.day))
   revealRow(rowIndexOf(untracked(agendaRows), next), delta)
 }
 

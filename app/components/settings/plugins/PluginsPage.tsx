@@ -1,4 +1,4 @@
-import { computed, effect, cleanup, signal, Text, View } from "nsh"
+import { computed, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import { ErrorText, SettingsContent } from "@/components/settings/SettingsContent"
@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 
-import { api, getErrorMessage, type InstalledPlugins, type PluginCatalog } from "@/lib/api"
+import { getErrorMessage } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
 import { typography } from "@/themes"
@@ -24,7 +24,7 @@ import {
   resolveSelection,
   visiblePlugins,
 } from "./plugin-list"
-import { reportPluginUpdates } from "./plugin-updates"
+import { PluginData } from "./plugin-updates"
 
 const SORTS = [
   { value: "stars", title: "Most starred" },
@@ -32,63 +32,23 @@ const SORTS = [
 ]
 
 export function PluginsPage() {
-  const installed = signal<InstalledPlugins | null>(null)
-  const catalog = signal<PluginCatalog | null>(null)
-  const listError = signal<string | null>(null)
-  const catalogLoading = signal(false)
+  const { installed, catalog } = PluginData()!
+  const listError = () =>
+    installed.error()
+      ? getErrorMessage(installed.error(), "Failed to load installed plugins")
+      : null
+  const catalogError = () =>
+    catalog.error()
+      ? getErrorMessage(catalog.error(), "Failed to load plugin catalog")
+      : catalog()?.error
   const search = signal("")
   const sort = signal<PluginSort>("stars")
   const installedOnly = signal(false)
   const selection = signal<PluginSelection | null>(null)
-  let latestList = 0
-  let gone = false
-
-  const refreshInstalled = async () => {
-    const request = ++latestList
-    try {
-      const snapshot = await api.plugins.list()
-      if (request !== latestList) return
-      installed.set(snapshot)
-      reportPluginUpdates(snapshot)
-      listError.set(null)
-    } catch (error) {
-      if (request === latestList) {
-        listError.set(getErrorMessage(error, "Failed to load installed plugins"))
-      }
-    }
-  }
-
-  const refreshCatalog = async () => {
-    catalogLoading.set(true)
-    try {
-      const next = await api.plugins.catalog()
-      if (gone) return
-      catalog.set(next)
-      // The backend finds updates against the catalog it just fetched.
-      void refreshInstalled()
-    } catch (error) {
-      if (gone) return
-      catalog.update((previous) => ({
-        plugins: previous?.plugins ?? [],
-        error: getErrorMessage(error, "Failed to load plugin catalog"),
-      }))
-    } finally {
-      if (!gone) catalogLoading.set(false)
-    }
-  }
-
-  void refreshInstalled()
-  void refreshCatalog()
-  const changes = api.notifications.listen("external-themes-changed", () => void refreshInstalled())
-  cleanup(() => {
-    gone = true
-    latestList += 1
-    changes.unlisten()
-  })
 
   const plugins = computed(() => {
     const list = installed()
-    return list ? mergePlugins(list, catalog()) : []
+    return list ? mergePlugins(list, catalog() ?? null) : []
   })
   const visible = computed(() => visiblePlugins(plugins(), search(), installedOnly(), sort()))
   const selected = () => {
@@ -135,25 +95,25 @@ export function PluginsPage() {
         <If when={listError()}>
           <View class="flex-row items-center gap-2">
             <ErrorText message={listError()} />
-            <Button variant="ghost" label="Retry" onPress={() => void refreshInstalled()} />
+            <Button variant="ghost" label="Retry" onPress={installed.refetch} />
           </View>
         </If>
         <Each of={installed()?.errors ?? []}>{(error) => <ErrorText message={error()} />}</Each>
-        <If when={catalog()?.error}>
+        <If when={catalogError()}>
           <View class="flex-row items-center gap-2">
-            <ErrorText message={catalog()?.error} />
+            <ErrorText message={catalogError()} />
             <Button
               variant="ghost"
               label="Retry"
-              disabled={catalogLoading()}
-              onPress={() => void refreshCatalog()}
+              disabled={catalog.loading()}
+              onPress={catalog.refetch}
             />
           </View>
         </If>
         <If when={!installed() && !listError()}>
           <Text class={cn(typography.body(), "text-muted-foreground")}>Loading plugins…</Text>
         </If>
-        <If when={installed() && catalog() && !catalog()?.error && visible().length === 0}>
+        <If when={installed() && catalog() && !catalogError() && visible().length === 0}>
           <Text class={cn(typography.body(), "text-muted-foreground")}>{emptyMessage()}</Text>
         </If>
         <If when={visible().length > 0}>
@@ -176,7 +136,7 @@ export function PluginsPage() {
             onClose={() => selection.set(null)}
             onChanged={() => {
               selection.set(null)
-              void refreshInstalled()
+              installed.refetch()
             }}
           />
         )}

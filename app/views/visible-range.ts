@@ -1,4 +1,4 @@
-import { batch, cleanup } from "nsh"
+import { cleanup } from "nsh"
 
 import { plainDateFromEpochDay } from "@/lib/event-time"
 
@@ -24,13 +24,10 @@ export function holdVisibleDays(buffer: number, edge: number) {
       last: near ? Math.max(held!.last, last + buffer) : last + buffer,
     }
     held = next
-    batch(() => {
-      const previous = release
-      release = holdRange({
-        start: plainDateFromEpochDay(next.first),
-        end: plainDateFromEpochDay(next.last + 1),
-      })
-      previous()
+    release()
+    release = holdRange({
+      start: plainDateFromEpochDay(next.first),
+      end: plainDateFromEpochDay(next.last + 1),
     })
   }
 }

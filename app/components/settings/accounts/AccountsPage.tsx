@@ -1,4 +1,4 @@
-import { cleanup, effect, signal, Text, token, View } from "nsh"
+import { cleanup, resource, signal, Text, token, View } from "nsh"
 
 import { MoreMenu } from "@/components/settings/MoreMenu"
 import {
@@ -164,29 +164,15 @@ function Account(props: {
   onReconnect: () => void
 }) {
   const showRemove = signal(false)
-  const status = signal<AccountStatus>("pending")
-
-  effect(() => {
-    const { provider, account } = props
-    if (provider == null) {
-      status.set("disconnected")
-      return
-    }
-    let cancelled = false
-    status.set("pending")
-    api.providers
-      .checkConnection(provider, account)
-      .then(() => {
-        if (!cancelled) status.set("connected")
-      })
-      .catch((error: unknown) => {
-        console.error("Failed to check provider connection", error)
-        if (!cancelled) status.set("disconnected")
-      })
-    return () => {
-      cancelled = true
-    }
-  })
+  const connection = resource(
+    () => (props.provider ? { provider: props.provider, account: props.account } : null),
+    ({ provider, account }) => api.providers.checkConnection(provider, account),
+  )
+  const status = (): AccountStatus => {
+    if (props.provider == null) return "disconnected"
+    if (connection.loading()) return "pending"
+    return connection.state() === "ready" ? "connected" : "disconnected"
+  }
 
   return (
     <SettingsItem>

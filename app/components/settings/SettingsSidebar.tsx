@@ -6,7 +6,7 @@ import { AgentsPage } from "@/components/settings/agents/AgentsPage"
 import { CalendarsPage } from "@/components/settings/calendars/CalendarsPage"
 import { GeneralPage } from "@/components/settings/general/GeneralPage"
 import { PluginsPage } from "@/components/settings/plugins/PluginsPage"
-import { pluginUpdateCount } from "@/components/settings/plugins/plugin-updates"
+import { PluginData } from "@/components/settings/plugins/plugin-updates"
 import { RemindersPage } from "@/components/settings/reminders/RemindersPage"
 import { ShortcutsPage } from "@/components/settings/shortcuts/ShortcutsPage"
 import { ThemesPage } from "@/components/settings/themes/ThemesPage"
@@ -46,6 +46,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 /** `topInset` is the title bar's height, kept clear (and draggable) above the items. */
 export function SettingsSidebar(props: { topInset: number }) {
+  const { updateCount } = PluginData()!
   return (
     <View class="w-[200px] shrink-0 border-r border-border bg-sidebar">
       <If when={props.topInset > 0}>
@@ -55,7 +56,7 @@ export function SettingsSidebar(props: { topInset: number }) {
         <Each of={NAV_ITEMS} key={(item) => item.tab}>
           {(item) => {
             const active = () => settingsTab() === item().tab
-            const updates = () => (item().tab === "plugins" ? pluginUpdateCount() : 0)
+            const updates = () => (item().tab === "plugins" ? updateCount() : 0)
             return (
               <BaseButton
                 onPress={() => setSettingsTab(item().tab)}

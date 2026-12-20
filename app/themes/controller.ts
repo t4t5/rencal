@@ -2,7 +2,7 @@
  * Owns the theme settings and draws them. config.toml is canonical; omarchy and
  * external themes arrive as backend events, so switching any of them is live.
  */
-import { colorScheme, computed, effect, setColorScheme, signal } from "nsh"
+import { colorScheme, computed, effect, setColorScheme, signal, untracked } from "nsh"
 
 import {
   api,
@@ -40,7 +40,6 @@ const settingsValue = signal<ThemeSettings>(DEFAULT_THEME_SETTINGS)
 const externalThemeList = signal<ExternalTheme[]>([])
 const errors = signal<ExternalThemeError[]>([])
 const omarchy = signal<OmarchyColors | null>(null)
-const os = signal<Appearance>("dark")
 
 export const themeSettings = () => settingsValue()
 export const externalThemeErrors = () => errors()
@@ -64,6 +63,11 @@ const forcedAppearance = computed<Appearance | null>(() => {
   const id = forced()
   return id === null ? null : (getDeclaredAppearance(id, themeDescriptors()) ?? "dark")
 })
+
+// A forced window hides the OS appearance. Keep the last one we saw.
+const os = computed<Appearance>((previous: Appearance | undefined) =>
+  forcedAppearance() === null ? colorScheme() : (previous ?? "dark"),
+)
 
 export const activeTheme = computed(() => forced() ?? settingsValue()[os()])
 
@@ -144,10 +148,9 @@ export async function startThemes() {
     errors.set(snapshot.errors)
   })
 
-  // A forced window hides the OS appearance, so while forced `os` keeps the last one read.
-  effect(() => setColorScheme(forcedAppearance() ?? "system"))
   effect(() => {
-    if (forcedAppearance() === null) os.set(colorScheme())
+    const scheme = forcedAppearance() ?? "system"
+    untracked(() => setColorScheme(scheme))
   })
 
   effect(() => {
@@ -155,11 +158,15 @@ export async function startThemes() {
     if (external) void loadThemeFonts(external)
   })
 
-  await new Promise<void>((drawn) => {
-    effect(() => {
-      applyTheme(themeVars(activeTheme()), appearance())
-        .catch((error: unknown) => logger.error("Failed to draw the theme:", error))
-        .finally(drawn)
-    })
+  effect(() => {
+    const vars = themeVars(activeTheme())
+    const mode = appearance()
+    // Track the requested theme only. Installing it also changes NSH's
+    // reactive tokens, which are outputs of this operation.
+    try {
+      untracked(() => applyTheme(vars, mode))
+    } catch (error) {
+      logger.error("Failed to draw the theme:", error)
+    }
   })
 }

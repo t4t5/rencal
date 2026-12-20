@@ -6,7 +6,6 @@ import {
   signal,
   Text,
   token,
-  untracked,
   View,
   type ViewRef,
 } from "nsh"
@@ -15,13 +14,11 @@ import { popupStop, STOP_PLACE } from "@/components/event-parts/popup-stops"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-import { dateInViewerZone } from "@/lib/event-time"
 import { segmentEventText } from "@/lib/magic-parser"
 import { cn } from "@/lib/utils"
 
 import { CloseIcon } from "@/icons"
-import { navigateToDate } from "@/stores/calendar"
-import { createDraftEvent, draftEvent, draftText, isDrafting, setDraftText } from "@/stores/draft"
+import { createDraftEvent, draftText, isDrafting, setDraftText } from "@/stores/draft"
 import { typography } from "@/themes"
 
 import { flyingText, isFlying, startFlight } from "./FlyAnimation"
@@ -68,20 +65,6 @@ function MagicSegments(props: { text: string; caretIndex: number; caretX: number
 
 const TEXT_INSET = 9
 
-function useJumpToStartDate() {
-  let previous: string | null = null
-  effect(() => {
-    if (!isDrafting()) {
-      previous = null
-      return
-    }
-    const date = dateInViewerZone(draftEvent().start)
-    const key = date.toString()
-    if (previous !== null && previous !== key) untracked(() => navigateToDate(date))
-    previous = key
-  })
-}
-
 /** Mounted only while drafting, so a collapsed field doesn't take Escape or presses. */
 function ExitListeners(props: { field: ViewRef | undefined; onExit: () => void }) {
   // Once clears the text; again leaves compose mode.
@@ -127,8 +110,6 @@ export function ComposeEventInput(props: { onExit: () => void }) {
     if (isDrafting()) input?.focus()
     else input?.blur()
   })
-
-  useJumpToStartDate()
 
   return (
     <View ref={field} class="relative w-full">

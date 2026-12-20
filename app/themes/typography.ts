@@ -6,7 +6,7 @@
  * Unset, a role follows the primitive it stands for (`--text-caption` is
  * `--text-xs`), so a theme written for the Tailwind scale keeps its sizes.
  */
-import { signal } from "nsh"
+import { computed } from "nsh"
 
 import { cn } from "@/lib/utils"
 
@@ -110,22 +110,6 @@ export function boldableFaces(vars: Vars): Record<DrawnFace, boolean> {
   return boldable
 }
 
-const faces = signal<FaceClasses>(facesOf({}))
-const boldable = signal<Record<DrawnFace, boolean>>({
-  heading: false,
-  button: false,
-  numerical: false,
-})
-
-/** `vars` is the theme with its fonts resolved. */
-export const setFaces = (overrides: Vars, vars: Vars) => {
-  faces.set(facesOf(overrides))
-  boldable.set(boldableFaces(vars))
-}
-
-/** `weight` on `face`'s text, unless its font has no such weight: it keeps the face's own then. */
-export const emphasis = (face: DrawnFace, weight = "font-bold") => (boldable()[face] ? weight : "")
-
 // Static strings, one per role, so every size class is written out once.
 const SIZES: Record<Role, string> = {
   body: "text-(--text-body)/(--text-body--line-height)",
@@ -142,23 +126,31 @@ const SIZES: Record<Role, string> = {
   "numerical-lg": "text-(--text-numerical-lg)/(--text-numerical-lg--line-height)",
 }
 
-const role = (name: Role) => () => {
-  const face: Face = ROLES[name].face
-  return cn(face === "sans" ? "font-sans" : faces()[face], SIZES[name])
-}
+export function createTypography(overrides: () => Vars, resolved: () => Vars) {
+  const faces = computed(() => facesOf(overrides()))
+  const boldable = computed(() => boldableFaces(resolved()))
+  const emphasis = (face: DrawnFace, weight = "font-bold") => (boldable()[face] ? weight : "")
 
-/** A role's classes: its face's font, case and weight, and its size. */
-export const typography = {
-  body: role("body"),
-  bodyLg: role("body-lg"),
-  caption: role("caption"),
-  micro: role("micro"),
-  section: role("section"),
-  title: role("title"),
-  display: role("display"),
-  button: role("button"),
-  buttonSm: role("button-sm"),
-  numerical: role("numerical"),
-  numericalSm: role("numerical-sm"),
-  numericalLg: role("numerical-lg"),
+  const role = (name: Role) => () => {
+    const face: Face = ROLES[name].face
+    return cn(face === "sans" ? "font-sans" : faces()[face], SIZES[name])
+  }
+
+  /** A role's classes: its face's font, case and weight, and its size. */
+  const typography = {
+    body: role("body"),
+    bodyLg: role("body-lg"),
+    caption: role("caption"),
+    micro: role("micro"),
+    section: role("section"),
+    title: role("title"),
+    display: role("display"),
+    button: role("button"),
+    buttonSm: role("button-sm"),
+    numerical: role("numerical"),
+    numericalSm: role("numerical-sm"),
+    numericalLg: role("numerical-lg"),
+  }
+
+  return { typography, emphasis }
 }

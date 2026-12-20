@@ -1,4 +1,4 @@
-import { computed, effect, signal, View } from "nsh"
+import { computed, signal, View } from "nsh"
 
 import { groups } from "@/stores/settings"
 
@@ -12,18 +12,15 @@ export function CalendarsPage() {
       .filter((name) => name !== DEFAULT_GROUP)
       .sort(),
   ])
-  const selectedGroup = signal(DEFAULT_GROUP)
-
-  effect(() => {
-    if (!groupNames().includes(selectedGroup())) selectedGroup.set(DEFAULT_GROUP)
-  })
+  const selection = signal(DEFAULT_GROUP)
+  const selectedGroup = () => (groupNames().includes(selection()) ? selection() : DEFAULT_GROUP)
 
   return (
     <View class="min-h-0 min-w-0 flex-1 flex-row">
       <GroupsColumn
         groups={groupNames()}
         selectedGroup={selectedGroup()}
-        onSelect={(group) => selectedGroup.set(group)}
+        onSelect={selection.set}
       />
       <CalendarsColumn selectedGroup={selectedGroup()} />
     </View>

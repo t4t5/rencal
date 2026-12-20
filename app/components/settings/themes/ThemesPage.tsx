@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, signal, Text, View } from "nsh"
+import { computed, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import {
@@ -11,7 +11,7 @@ import { Segmented } from "@/components/ui/segmented"
 import type { ThemeMode } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
-import { themeColors, type Vars, typography } from "@/themes"
+import { themeColors, typography } from "@/themes"
 import {
   externalThemeErrors,
   onOmarchy,
@@ -102,28 +102,12 @@ function ThemeGrid(props: {
   selected: string
   onSelect: (id: string) => void
 }) {
-  const palettes = signal<Record<string, Vars>>({})
-  let gone = false
-  cleanup(() => {
-    gone = true
-  })
-
-  // A palette per theme, so a tile looks the same active or not.
-  effect(() => {
-    for (const theme of props.themes) {
-      void themeColors(themeVars(theme.id), theme.appearance).then((colors) => {
-        if (!gone) palettes.update((all) => ({ ...all, [theme.id]: colors }))
-      })
-    }
-  })
-
   return (
     <View class="grid max-w-[640px] grid-cols-3 gap-x-3 gap-y-4">
       <Each of={props.themes} key={(theme) => theme.id}>
         {(theme) => (
           <ThemeTile
             theme={theme()}
-            palette={palettes()[theme().id]}
             selected={theme().id === props.selected}
             onSelect={() => props.onSelect(theme().id)}
           />
@@ -133,12 +117,10 @@ function ThemeGrid(props: {
   )
 }
 
-function ThemeTile(props: {
-  theme: ThemeDescriptor
-  palette: Vars | undefined
-  selected: boolean
-  onSelect: () => void
-}) {
+function ThemeTile(props: { theme: ThemeDescriptor; selected: boolean; onSelect: () => void }) {
+  const colors = computed(async () =>
+    themeColors(themeVars(props.theme.id), props.theme.appearance),
+  )
   return (
     <BaseButton
       accessibilityLabel={props.theme.name}
@@ -153,7 +135,7 @@ function ThemeTile(props: {
             : "border-border group-hover:border-muted-foreground",
         )}
       >
-        <If when={props.palette}>{(palette) => <PreviewWindow palette={palette()} />}</If>
+        <If when={colors()}>{(palette) => <PreviewWindow palette={palette()} />}</If>
       </View>
       <Text
         class={cn(

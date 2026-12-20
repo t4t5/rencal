@@ -4,14 +4,14 @@
  * rule did. What CSS derived with calc() is derived here, and NSH's `setTheme`
  * swaps the tokens natively.
  */
-import { nativeModule, setTheme, signal, type Theme } from "nsh"
+import { computed, nativeModule, setTheme, signal, type Theme } from "nsh"
 
 import { cn } from "@/lib/utils"
 
 import baseline from "@/theme.json"
 
 import type { Appearance } from "./manifest"
-import { setFaces, typographyDefaults } from "./typography"
+import { createTypography, typographyDefaults } from "./typography"
 
 const BASE_STEP = 5
 const REM = 16
@@ -189,35 +189,24 @@ export function surfacesOf(overrides: Vars, mode: Appearance): Surfaces {
   }
 }
 
-const appearance = signal<Appearance>("dark")
-const paintVersion = signal(0)
-const surfaces = signal<Surfaces>({ button: "", control: "" })
-const applied = signal<{ overrides: Vars; mode: Appearance } | null>(null)
-
-/** A theme's button bevel, as classes ("" for none). */
-export const buttonSurface = () => surfaces().button
-
-/** A theme's field well, as classes ("" for none). */
-export const controlSurface = () => surfaces().control
-
-export const activeAppearance = () => appearance()
-
-/** Changes when the theme does, for colors computed from its tokens. */
-export const themeVersion = () => paintVersion()
-
-/** The theme drawn now, for engines of their own (view plugins) to apply too. */
+// Publish one snapshot after NSH accepts a theme. If setTheme throws, both
+// the native tokens and everything derived here keep the previous theme.
+type AppliedTheme = { overrides: Vars; mode: Appearance }
+const applied = signal<AppliedTheme | null>(null)
 export const appliedTheme = () => applied()
+export const activeAppearance = () => applied()?.mode ?? "dark"
+const overrides = () => applied()?.overrides ?? {}
+const surfaces = computed(() => surfacesOf(overrides(), activeAppearance()))
 
-export { emphasis, typography } from "./typography"
+export const buttonSurface = () => surfaces().button
+export const controlSurface = () => surfaces().control
+export const { typography, emphasis } = createTypography(overrides, () =>
+  allVars(overrides(), activeAppearance()),
+)
 
-export async function applyTheme(overrides: Vars, mode: Appearance): Promise<void> {
-  const file = themeFile(overrides, mode)
-  setTheme(file)
+export function applyTheme(overrides: Vars, mode: Appearance) {
+  setTheme(themeFile(overrides, mode))
   applied.set({ overrides, mode })
-  appearance.set(mode)
-  setFaces(overrides, allVars(overrides, mode))
-  surfaces.set(surfacesOf(overrides, mode))
-  paintVersion.update((version) => version + 1)
 }
 
 /** A theme's colors by token, for painting it without drawing the app with it. */

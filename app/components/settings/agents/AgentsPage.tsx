@@ -1,4 +1,4 @@
-import { cleanup, effect, lifecycle, openUrl, signal, Text, View } from "nsh"
+import { cleanup, lifecycle, openUrl, resource, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import {
@@ -10,7 +10,6 @@ import {
 import { Switch } from "@/components/ui/switch"
 
 import { api, getErrorMessage, type Skill, type SkillsStatus } from "@/lib/api"
-import { logger } from "@/lib/logger"
 import { cn } from "@/lib/utils"
 
 import { typography } from "@/themes"
@@ -39,25 +38,21 @@ export function joinNames(names: readonly string[]): string {
 }
 
 export function AgentsPage() {
-  const status = signal<SkillsStatus | null>(null)
-
-  // The caldir CLI or a new agent may have been installed while renCal was in the background.
-  effect(() => {
-    lifecycle()
-    let cancelled = false
-    api.agents
-      .skills()
-      .then((next) => {
-        if (!cancelled) status.set(next)
-      })
-      .catch((error: unknown) => logger.error("Failed to check agent skills", error))
-    return () => {
-      cancelled = true
-    }
-  })
-
+  // The CLI or a new agent may have been installed while renCal was in the background.
+  const status = resource(lifecycle, api.agents.skills)
   return (
-    <If when={status()}>
+    <If
+      when={status()}
+      else={
+        <If when={status.error()}>
+          {(error) => (
+            <SettingsContent>
+              <ErrorText message={getErrorMessage(error(), "Failed to check agent skills")} />
+            </SettingsContent>
+          )}
+        </If>
+      }
+    >
       {(current) => (
         <If
           when={current().supported}
@@ -86,7 +81,7 @@ export function AgentsPage() {
                         state={state()}
                         label={item().label}
                         description={item().description}
-                        onChange={(next) => status.set(next)}
+                        onChange={status.mutate}
                       />
                     )}
                   </If>

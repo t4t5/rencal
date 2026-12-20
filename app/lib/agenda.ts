@@ -25,7 +25,7 @@ export type AgendaRow = AgendaHeaderRow | AgendaAllDayRow | AgendaTimedRow | Age
 export type AgendaItem = { key: string; day: number; allDay: boolean; starts: boolean }
 
 /** The agenda item for `event`'s row on `day`. */
-export const agendaItem = (event: CalendarEvent, day: number, allDay: boolean): AgendaItem => ({
+const agendaItem = (event: CalendarEvent, day: number, allDay: boolean): AgendaItem => ({
   key: eventKey(event),
   day,
   allDay,

@@ -45,6 +45,9 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 ## NSH conventions
 
 - A component runs once. Read props and signals in JSX or closures, never destructure props or read them in the body. In `Each` and `List`, items are accessors: `row().title`.
+- Give state one owner. Derive values with accessors or `computed`, and use `linkedSignal` for an editable value that resets with its source. Change state in the action or event handler that caused it. Keep `effect` for work like focusing a field or binding keys, with cleanup when needed.
+- Use `resource` or an async `computed` for loads tied to reactive inputs. NSH drops superseded results and keeps the last value during a refresh or when the source is disabled. Check the source and load state before offering a result for selection.
+- Read the output of focused tests for signal writes in effects or component bodies. Trace the owner of the write. Avoid wrapping state synchronization in `untracked` to silence a warning.
 - `List` cells are recycled: no per-row signals, no `const x = row().y` at the top of the row.
 - `<If>` for branches with state, `<Each key=...>` for lists; `cond && <X/>` and `.map` rebuild.
 - All text goes in `<Text>`; a bare string or number in a `View` shows nothing and passes every tool.

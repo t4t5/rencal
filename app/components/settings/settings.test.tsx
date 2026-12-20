@@ -22,6 +22,7 @@ test("settings: opens in a window of its own, moves between pages, closes with E
     ["Themes", "Theme mode"],
     ["Shortcuts", "Display month view"],
     ["Plugins", "Installed only"],
+    ["Agents", "Skills"],
   ] as const) {
     await app.press(`text:${page}`)
     await app.waitUntil(() =>
@@ -105,4 +106,35 @@ test("themes: syncing follows the system's appearance, off Omarchy", async () =>
 
   await app.press("text:Single theme")
   await app.waitFor("label:Nord")
+})
+
+test("settings: the sidebar and Plugins page share one catalog across tab changes", async () => {
+  let catalogs = 0
+  const app = await open("../../App.tsx", {
+    ...desktop,
+    modules: {
+      "rencal/native": {
+        "Plugins.catalog": () => {
+          catalogs++
+          return { plugins: [] }
+        },
+        "Plugins.list": () => ({
+          plugins: [
+            { id: "test.view", name: "Test view", contributions: ["view"], updateVersion: "2" },
+          ],
+          errors: [],
+        }),
+      },
+    },
+  })
+  await app.waitFor("label:Settings")
+  await app.press("label:Settings")
+  await app.waitFor("label:1 plugin update available")
+  await app.press("text:Plugins")
+  await app.waitFor("text:Update available")
+  await app.press("text:General")
+  await app.waitFor("text:Time format")
+  await app.press("text:Plugins")
+  await app.waitFor("text:Update available")
+  expect(catalogs).toBe(1)
 })

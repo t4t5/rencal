@@ -3,9 +3,9 @@
  * derived with `oklch(from ...)` and `color-mix()`, which NSH's classes can't
  * take from a per-event value.
  */
-import { token } from "nsh"
+import { computed, token } from "nsh"
 
-import { activeAppearance, themeVersion } from "@/themes"
+import { activeAppearance, appliedTheme } from "@/themes"
 
 export type EventPaint = {
   /** The marker and dots. */
@@ -80,16 +80,14 @@ const themed = (name: string) => {
   return value === undefined ? null : parseHex(value)
 }
 
-const cache = new Map<string, EventPaint>()
-let cachedFor = -1
+const themeCache = computed(() => {
+  appliedTheme()
+  return new Map<string, EventPaint>()
+})
 
 /** The paint of events colored `color`; reading it follows the theme. */
 export function eventPaint(color: string | null | undefined): EventPaint {
-  const version = themeVersion()
-  if (version !== cachedFor) {
-    cache.clear()
-    cachedFor = version
-  }
+  const cache = themeCache()
   const key = color ?? ""
   const cached = cache.get(key)
   if (cached) return cached

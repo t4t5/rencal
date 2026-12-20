@@ -1,20 +1,22 @@
-/* Counts plugin updates for the Settings sidebar; the Plugins page reports newer lists. */
-import { signal } from "nsh"
+import { cleanup, computed, context, resource } from "nsh"
 
-import { api, type InstalledPlugins } from "@/lib/api"
+import { api } from "@/lib/api"
 
-const count = signal(0)
-
-export const pluginUpdateCount = () => count()
-
-export const reportPluginUpdates = (installed: InstalledPlugins) =>
-  count.set(installed.plugins.filter((plugin) => plugin.updateVersion).length)
-
-/** List after the catalog: the backend finds updates against the catalog it fetched. */
-export function checkPluginUpdates() {
-  api.plugins
-    .catalog()
-    .then(() => api.plugins.list())
-    .then(reportPluginUpdates)
-    .catch(() => {})
+/** One snapshot for the sidebar badge and the Plugins page, owned by the Settings window. */
+export function createPluginData() {
+  const catalog = resource(api.plugins.catalog)
+  // Show local plugins immediately. The backend checks for updates against
+  // the latest catalog, so read the list again when that arrives.
+  const installed = computed(async () => {
+    catalog()
+    return api.plugins.list()
+  })
+  const changes = api.notifications.listen("external-themes-changed", installed.refetch)
+  cleanup(() => changes.unlisten())
+  const updateCount = computed(
+    () => installed()?.plugins.filter((plugin) => plugin.updateVersion).length ?? 0,
+  )
+  return { catalog, installed, updateCount }
 }
+
+export const PluginData = context<ReturnType<typeof createPluginData> | null>(null)

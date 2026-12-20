@@ -98,7 +98,7 @@ function PinMarker(props: { pin: () => Pin; index: () => number }) {
 }
 
 function NoteEditor(props: { pin: () => Pin; index: () => number }) {
-  const pop = createSettlingMotion(popFrom("right"))
+  const pop = createSettlingMotion({ initial: popFrom("right") })
   void pop.play(popIn("right"))
   const text = signal(props.pin().note)
   const left = () =>

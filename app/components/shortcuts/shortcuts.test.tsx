@@ -89,3 +89,24 @@ test("shortcut rows join an action's keys and leave out hidden ones", () => {
   expect(rows.find((row) => row.action === "date.next:day")?.keys).toEqual(["right", "l"])
   expect(rows.find((row) => row.action === "search.open")?.keys).toEqual(["/"])
 })
+
+test("the palette resets the filter when changing pages and reopening", async () => {
+  const app = await opened()
+  await app.keyboard.press("mod+k")
+  await app.waitFor("Show keyboard shortcuts")
+  const field = "label:Search for a command to run"
+  await app.type(field, "go to date")
+  await app.keyboard.press("enter")
+  await app.waitFor(`e.g. "5 Sep", "next sunday"...`)
+  expect(app.value(field)).toBe("")
+  await app.keyboard.press("backspace")
+  await app.waitFor("Show keyboard shortcuts")
+  await app.type(field, "zzzz")
+  await app.waitFor("No commands found.")
+  // Close with text still in the field.
+  await app.keyboard.press("mod+k")
+  await app.waitUntil(() => !app.shows(field))
+  await app.keyboard.press("mod+k")
+  await app.waitFor("Show keyboard shortcuts")
+  expect(app.value(field)).toBe("")
+})

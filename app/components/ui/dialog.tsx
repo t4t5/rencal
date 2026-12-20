@@ -23,7 +23,7 @@ export function Dialog(props: {
   children?: JSX.Element
 }) {
   const win = currentWindow()
-  const pop = createSettlingMotion()
+  const pop = createSettlingMotion({ open: () => props.open })
   effect(() => {
     if (!props.open) return
     if (win.main) cleanup(noteMainDialogOpen())

@@ -22,6 +22,7 @@ import { draftToCalendarEvent } from "@/lib/draft-to-event"
 import {
   addMinutes,
   computeEventDateInfo,
+  dateInViewerZone,
   DEFAULT_DURATION_MINS,
   type EventTime,
   nowZoned,
@@ -30,8 +31,14 @@ import { logger } from "@/lib/logger"
 import { parseEventText } from "@/lib/magic-parser"
 import { toast } from "@/lib/toast"
 
-import { calendars } from "@/stores/calendar"
-import { reloadEvents, setActiveEventKey, setCalendarEvents, activeEvent } from "@/stores/events"
+import { calendars, navigateToDate } from "@/stores/calendar"
+import {
+  reloadEvents,
+  setActiveEventKey,
+  setCalendarEvents,
+  editDraft,
+  editingDraft,
+} from "@/stores/events"
 import { defaultCalendar, defaultReminders } from "@/stores/settings"
 import { requestSync } from "@/stores/sync"
 
@@ -94,14 +101,13 @@ function emptyDraft(): DraftEvent {
 }
 
 const drafting = signal(false)
-const popoverOpen = signal(false)
 const draft = signal<DraftEvent>(emptyDraft())
 const reminders = signal<number[]>([])
 const typed = signal("")
 const held = signal<{ event: DraftEvent; reminders: number[] } | null>(null)
 
 export const isDrafting = () => drafting()
-export const draftPopoverOpen = () => popoverOpen()
+export const draftPopoverOpen = editingDraft
 export const draftEvent = () => held()?.event ?? draft()
 export const draftReminders = () => held()?.reminders ?? reminders()
 export const draftText = () => typed()
@@ -116,8 +122,16 @@ export const holdDraft = () =>
 export const releaseDraft = () => held.set(null)
 
 export const setDraftReminders = (next: number[]) => reminders.set(next)
-export const updateDraft = (change: Partial<DraftEvent>) =>
+
+export function updateDraft(change: Partial<DraftEvent>) {
+  const previous = draft().start
   draft.update((current) => ({ ...current, ...change }))
+  // Follow a date edited in the sidebar, including one parsed from its text.
+  if (change.start && isDrafting()) {
+    const date = dateInViewerZone(change.start)
+    if (!date.equals(dateInViewerZone(previous))) navigateToDate(date)
+  }
+}
 
 let parseTimer: ReturnType<typeof setTimeout> | undefined
 let hasParsedTime = false
@@ -182,16 +196,16 @@ export function openDraftPopover(change: Partial<DraftEvent> = {}, withReminders
   }
   cancelParse()
   batch(() => {
-    if (untracked(activeEvent)) setActiveEventKey(null)
     drafting.set(false)
     draft.set({ ...emptyDraft(), ...change })
     reminders.set(withReminders ?? untracked(defaultReminders))
-    popoverOpen.set(true)
+    editDraft()
   })
 }
 
 export function closeDraftPopover() {
-  popoverOpen.set(false)
+  if (!untracked(editingDraft)) return
+  setActiveEventKey(null)
   resetDraft()
 }
 

@@ -44,7 +44,7 @@ import {
   startDrafting,
 } from "@/stores/draft"
 import { triggerDuplicate } from "@/stores/duplicate"
-import { activeEvent, calendarEvents, setActiveEventKey } from "@/stores/events"
+import { activeEvent, calendarEvents } from "@/stores/events"
 import { toggleInvites } from "@/stores/invites"
 import { anchorPopoverAt, clearPopoverAnchor } from "@/stores/popover"
 import { groups, setShowWeekNumbers, showWeekNumbers } from "@/stores/settings"
@@ -68,21 +68,20 @@ type CommandArgs = Partial<Record<string, string>>
 type CommandHandler = (args: CommandArgs, ctx: CommandContext) => unknown
 
 // "root", or the command whose missing argument is being asked for.
-export type PalettePage = "root" | CommandId
+type PalettePage = "root" | CommandId
 
-const paletteVisible = signal(false)
-const page = signal<PalettePage>("root")
+const page = signal<PalettePage | null>(null)
 const searchVisible = signal(false)
 const shortcutsVisible = signal(false)
 
-export const paletteOpen = () => paletteVisible()
-export const palettePage = () => page()
+export const paletteOpen = computed(() => page() !== null)
+export const palettePage = () => page() ?? "root"
 export const setPalettePage = (next: PalettePage) => page.set(next)
 export const searchOpen = () => searchVisible()
 export const shortcutsOpen = () => shortcutsVisible()
 export const setSearchOpen = (open: boolean) => searchVisible.set(open)
 export const setShortcutsOpen = (open: boolean) => shortcutsVisible.set(open)
-export const setPaletteOpen = (open: boolean) => paletteVisible.set(open)
+export const setPaletteOpen = (open: boolean) => page.set(open ? palettePage() : null)
 
 // keys.toml's entries as written, and why the file couldn't be read.
 const userEntries = signal<readonly UserKeyBinding[]>([])
@@ -149,12 +148,7 @@ export const eventOpen = () => !!activeEvent() || draftPopoverOpen()
 
 /** Something modal covers the calendar, or Settings has the keyboard: only keys that work anywhere reach it. */
 export const calendarCovered = () =>
-  paletteVisible() || searchVisible() || shortcutsVisible() || mainDialogOpen() || settingsFocused()
-
-function openPalette(next: PalettePage) {
-  page.set(next)
-  paletteVisible.set(true)
-}
+  paletteOpen() || searchVisible() || shortcutsVisible() || mainDialogOpen() || settingsFocused()
 
 function parseDateArg(text: string): Temporal.PlainDate {
   try {
@@ -198,7 +192,6 @@ function newEventOnDay() {
   }
   const hour = Temporal.Now.zonedDateTimeISO(getViewerTzid()).hour
   const start = getLastEventEndTime(date, untracked(calendarEvents)) ?? atTime(date, hour)
-  setActiveEventKey(null)
   clearPopoverAnchor()
   openDraftPopover({ start, end: addMinutes(start, DEFAULT_DURATION_MINS) })
 }
@@ -307,10 +300,7 @@ const handlers: Record<CommandId, CommandHandler> = {
   "theme.toggle": () => cycleTheme(),
   // `rencal do app.sync` waits for the sync to finish.
   "app.sync": () => syncNow(),
-  "app.palette": () => {
-    page.set("root")
-    paletteVisible.update((open) => !open)
-  },
+  "app.palette": () => setPaletteOpen(!paletteOpen()),
   "app.commands": listCommands,
 }
 
@@ -325,7 +315,7 @@ export function runCommand(invocation: Invocation, ctx: CommandContext): unknown
     if (ctx.source === "cli") {
       throw new CommandError(`${command.id} needs ${missing.name}: ${missing.description}`)
     }
-    openPalette(command.id)
+    setPalettePage(command.id)
     return undefined
   }
   return handlers[command.id](args, ctx)

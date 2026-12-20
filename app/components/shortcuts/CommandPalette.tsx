@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, keymap, signal, Text, untracked, View } from "nsh"
+import { cleanup, computed, effect, keymap, linkedSignal, Text, untracked, View } from "nsh"
 import type { CommandEntry, CommandItem } from "nsh/base"
 
 import { Command } from "@/components/ui/command"
@@ -27,7 +27,6 @@ import {
   currentValues,
   paletteOpen,
   palettePage,
-  type PalettePage,
   runSafely,
   setPaletteOpen,
   setPalettePage,
@@ -134,7 +133,11 @@ function PaletteRow(props: {
 }
 
 export function CommandPalette() {
-  const query = signal("")
+  // Each page starts with a fresh query, including after closing via a shortcut.
+  const query = linkedSignal(() => {
+    palettePage()
+    return ""
+  })
 
   const command = () => {
     const page = palettePage()
@@ -183,11 +186,6 @@ export function CommandPalette() {
 
   const close = () => setPaletteOpen(false)
 
-  const goToPage = (next: PalettePage) => {
-    query.set("")
-    setPalettePage(next)
-  }
-
   const run = (action: string) => {
     close()
     runSafely({ command: action }, "palette")
@@ -201,22 +199,14 @@ export function CommandPalette() {
       return
     }
     const entry = current ? undefined : untracked(rootEntries).find((e) => e.action === id)
-    if (entry?.prompt) goToPage(entry.prompt)
+    if (entry?.prompt) setPalettePage(entry.prompt)
     else run(id)
   }
-
-  // Reopened, it starts over; `palettePage` may already name what to ask.
-  effect(() => {
-    if (!paletteOpen()) {
-      query.set("")
-      setPalettePage("root")
-    }
-  })
 
   // Backspace on an empty query steps back out of a sub-page.
   effect(() => {
     if (!paletteOpen() || palettePage() === "root" || query() !== "") return
-    cleanup(keymap.bind("backspace", () => goToPage("root"), { when: "always" }))
+    cleanup(keymap.bind("backspace", () => setPalettePage("root"), { when: "always" }))
   })
 
   const placeholder = () => {
@@ -247,7 +237,7 @@ export function CommandPalette() {
         accessibilityLabel="Commands"
         searchAccessibilityLabel="Search for a command to run"
         // Esc steps back to the root page before it closes the palette.
-        onCancel={() => (palettePage() === "root" ? close() : goToPage("root"))}
+        onCancel={() => (palettePage() === "root" ? close() : setPalettePage("root"))}
         onSelect={(event) => select(event.id)}
         renderItem={(entry) => (
           <PaletteRow

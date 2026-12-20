@@ -155,7 +155,7 @@ function YearMonth(props: {
 
 export function YearView() {
   const width = signal(0)
-  const year = () => activeDate().year
+  const year = computed(() => activeDate().year)
   const firstDay = computed(() => Temporal.PlainDate.from({ year: year(), month: 1, day: 1 }))
   const nextYear = computed(() => firstDay().add({ years: 1 }))
   const dots = computed(() =>

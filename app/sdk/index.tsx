@@ -139,7 +139,7 @@ host.on<WireContext | null>("context", (next) => {
 
 // renCal's theme, applied here as renCal applies it: tokens, faces and surfaces.
 host.on<WireTheme | null>("theme", (theme) => {
-  if (theme) void applyTheme(theme.overrides, theme.mode)
+  if (theme) applyTheme(theme.overrides, theme.mode)
 })
 
 const held = signal<WireEvents | null>(null)

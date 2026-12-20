@@ -21,8 +21,10 @@ import type { DateRange } from "@/lib/types"
 import { activeDate, visibleSlugs } from "@/stores/calendar"
 
 const loadedEvents = signal<CalendarEvent[]>([])
-const activeEventKey = signal<string | null>(null)
-const heldRanges = signal<DateRange[]>([])
+// The sheet and popover show the same editor, for either a draft or one event.
+const DRAFT = Symbol("draft")
+const editor = signal<string | typeof DRAFT | null>(null)
+const heldRanges = new Set<DateRange>()
 // Follows `wantedRange` once its events are in, so the agenda never lists a gap.
 const activeRangeValue = signal<DateRange>(getStartRangeForDate(activeDate()))
 const ready = signal(false)
@@ -36,19 +38,27 @@ export const eventsReady = () => ready()
 export const eventLoadFailed = () => failed()
 
 export const activeEvent = computed(() => {
-  const key = activeEventKey()
-  return key ? (loadedEvents().find((event) => eventKey(event) === key) ?? null) : null
+  const key = editor()
+  return typeof key === "string"
+    ? (loadedEvents().find((event) => eventKey(event) === key) ?? null)
+    : null
 })
 
-export const setActiveEventKey = (key: string | null) => activeEventKey.set(key)
+export const setActiveEventKey = (key: string | null) => editor.set(key)
+export const editingDraft = computed(() => editor() === DRAFT)
+export const editDraft = () => editor.set(DRAFT)
 
 export const setCalendarEvents = (update: (events: CalendarEvent[]) => CalendarEvent[]) =>
   loadedEvents.update(update)
 
 /** Keeps `range` loaded until the returned function is called. */
 export function holdRange(range: DateRange) {
-  heldRanges.update((ranges) => [...ranges, range])
-  return () => heldRanges.update((ranges) => ranges.filter((held) => held !== range))
+  heldRanges.add(range)
+  void reloadEvents()
+  // Dropping a view needs no fetch. The next reload discards its events.
+  return () => {
+    heldRanges.delete(range)
+  }
 }
 
 let latestLoad = 0
@@ -63,14 +73,15 @@ const fetchRanges = async (ranges: readonly DateRange[], slugs: string[]) =>
 async function runReload(load: number) {
   const slugs = untracked(visibleSlugs)
   const wanted = wantedRange
-  const ranges = unionRanges([wanted, ...untracked(heldRanges)])
-  const events = slugs.length > 0 ? await fetchRanges(ranges, slugs) : []
+  const ranges = unionRanges([wanted, ...heldRanges])
+  const events = await fetchRanges(ranges, slugs)
   // A newer load has the fresher answer.
   if (load !== latestLoad) return
   const byKey = new Map(events.map((event) => [eventKey(event), event]))
   batch(() => {
     loadedEvents.set([...byKey.values()].sort((a, b) => a.dateInfo.startMs - b.dateInfo.startMs))
     activeRangeValue.set(wanted)
+    failed.set(false)
     ready.set(true)
   })
 }
@@ -93,7 +104,6 @@ const track = (load: Promise<void>) => {
 }
 
 export function reloadEvents() {
-  failed.set(false)
   return track(runReload(++latestLoad))
 }
 
@@ -116,7 +126,7 @@ export function extendActiveRange(update: (range: DateRange) => DateRange) {
   const load = latestLoad
   const fetchAdded = async () => {
     const slugs = untracked(visibleSlugs)
-    const events = slugs.length > 0 ? await fetchRanges(added, slugs) : []
+    const events = await fetchRanges(added, slugs)
     if (load !== latestLoad) return
     batch(() => {
       loadedEvents.update((current) => mergeEvents(current, events))
@@ -129,7 +139,6 @@ export function extendActiveRange(update: (range: DateRange) => DateRange) {
 export function startEventStore() {
   effect(() => {
     visibleSlugs()
-    heldRanges()
     void reloadEvents()
   })
   // A jump next to the active range extends it; a farther one moves it, so the months

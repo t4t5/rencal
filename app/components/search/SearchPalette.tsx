@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh"
+import { computed, linkedSignal, resource, Text, untracked, View } from "nsh"
 import type { CommandEntry, CommandItem } from "nsh/base"
 
 import { Command } from "@/components/ui/command"
@@ -9,7 +9,6 @@ import { eventKey, type CalendarEvent } from "@/lib/cal-events"
 import { eventPaint } from "@/lib/event-paint"
 import { formatShortDate, formatTime, isAllDay } from "@/lib/event-time"
 import { getUserResponseStatus } from "@/lib/event-utils"
-import { logger } from "@/lib/logger"
 import { prepareSearchResults } from "@/lib/search-results"
 import { cn } from "@/lib/utils"
 
@@ -56,45 +55,35 @@ function ResultRow(props: { event: CalendarEvent | undefined }) {
 }
 
 export function SearchPalette() {
-  const query = signal("")
-  const results = signal<CalendarEvent[]>([])
-  const searching = signal(false)
-  let latestSearch = 0
-  // A search still running when the palette goes must not land.
-  cleanup(() => {
-    latestSearch += 1
+  const query = linkedSignal(() => {
+    searchOpen()
+    return ""
   })
-
   const hasQuery = () => query().length >= MIN_QUERY_LENGTH
 
-  const search = async (id: number, text: string, slugs: string[]) => {
-    try {
-      const found = await api.events.search({ calendarSlugs: slugs, query: text })
-      if (id === latestSearch) results.set(prepareSearchResults(found))
-    } catch (error) {
-      logger.error("Event search failed:", error)
-      if (id === latestSearch) results.set([])
-    } finally {
-      if (id === latestSearch) searching.set(false)
-    }
-  }
-
-  effect(() => {
-    const id = ++latestSearch
-    const text = query()
-    const slugs = visibleSlugs()
-    const open = searchOpen()
-    results.set([])
-    const willSearch = open && text.length >= MIN_QUERY_LENGTH && slugs.length > 0
-    searching.set(willSearch)
-    if (!willSearch) return
-    const timer = setTimeout(() => void search(id, text, slugs), DEBOUNCE_MS)
-    return () => clearTimeout(timer)
+  const request = computed(() => {
+    if (!searchOpen() || !hasQuery()) return null
+    const calendarSlugs = visibleSlugs()
+    return calendarSlugs.length ? { query: query(), calendarSlugs } : null
   })
-
-  effect(() => {
-    if (!searchOpen()) query.set("")
+  const search = resource(request, async (params, { signal }) => {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, DEBOUNCE_MS)
+      signal.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(timer)
+          resolve()
+        },
+        { once: true },
+      )
+    })
+    if (signal.aborted) return []
+    return prepareSearchResults(await api.events.search(params))
   })
+  // A resource keeps its previous value during refresh. Only the current
+  // query's results should be selectable, even during the debounce.
+  const results = () => (request() && search.state() === "ready" ? (search() ?? []) : [])
 
   const items = computed((): CommandItem[] =>
     results().map((event) => ({ id: eventKey(event), label: event.summary ?? "" })),
@@ -120,19 +109,19 @@ export function SearchPalette() {
         query={query()}
         onQueryChange={(event) => query.set(event.query)}
         filterable={false}
-        loading={searching()}
+        loading={search.loading()}
         testID="search-events"
         placeholder="Search your events..."
         accessibilityLabel="Search events"
         searchAccessibilityLabel="Search visible calendars for an event"
-        searchBarClass={cn("h-12", (!hasQuery() || searching()) && "border-b-0")}
+        searchBarClass={cn("h-12", (!hasQuery() || search.loading()) && "border-b-0")}
         searchClass={typography.bodyLg()}
         listClass={cn("max-h-[400px] p-0", !hasQuery() && "max-h-0")}
         itemClass="rounded-none px-3 py-1.5"
         onCancel={() => setSearchOpen(false)}
         onSelect={(event) => select(event.id)}
         searchSuffix={
-          <If when={searching()}>
+          <If when={search.loading()}>
             <Text class={cn(typography.caption(), "text-muted-foreground")}>Searching…</Text>
           </If>
         }
@@ -140,7 +129,7 @@ export function SearchPalette() {
         empty={
           <If when={hasQuery()}>
             <Text class={cn(typography.body(), "py-6 text-center text-muted-foreground")}>
-              No events found.
+              {search.state() === "errored" ? "Couldn’t search events." : "No events found."}
             </Text>
           </If>
         }

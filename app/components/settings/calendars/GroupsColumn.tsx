@@ -44,18 +44,20 @@ export function GroupsColumn(props: {
 
   const renameGroup = async (oldName: string, newName: string) => {
     const next = { ...calendarGroups() }
+    const selected = props.selectedGroup === oldName
     const slugs = next[oldName] ?? allSlugs()
     delete next[oldName]
     next[newName] = slugs
     await setGroups(next)
-    if (!gone && props.selectedGroup === oldName) props.onSelect(newName)
+    if (!gone && selected) props.onSelect(newName)
   }
 
   const deleteGroup = async (group: string) => {
     const next = { ...calendarGroups() }
+    const selected = props.selectedGroup === group
     delete next[group]
     await setGroups(next)
-    if (!gone && props.selectedGroup === group) props.onSelect(DEFAULT_GROUP)
+    if (!gone && selected) props.onSelect(DEFAULT_GROUP)
   }
 
   return (

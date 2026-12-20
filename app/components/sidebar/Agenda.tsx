@@ -19,7 +19,7 @@ import { AddAccountModal } from "@/components/settings/accounts/AddAccountModal"
 import { Button } from "@/components/ui/button"
 
 import type { AgendaAllDayRow, AgendaRow, AgendaTimedRow } from "@/lib/agenda"
-import { agendaItem, headerIndexOf, timeLabelKind } from "@/lib/agenda"
+import { headerIndexOf, timeLabelKind } from "@/lib/agenda"
 import { eventKey, type CalendarEvent } from "@/lib/cal-events"
 import { MONTHS_TO_LOAD } from "@/lib/cal-events-range"
 import { getMeetingUrl, hasVideoMeeting, isWithinJoinWindow } from "@/lib/conference"
@@ -45,11 +45,9 @@ import {
   onRevealRow,
   openAgendaItem,
   registerRowView,
-  selectAgendaItem,
   selectedItem,
-  showGhost,
+  setAgendaTarget,
   stickyRows,
-  wasPressed,
 } from "@/stores/agenda"
 import {
   activeDate,
@@ -93,7 +91,7 @@ const isFaded = (event: CalendarEvent) => {
   return rsvp === "declined" || rsvp === "needs-action"
 }
 
-/** The row's state: open, or selected by the keyboard or a press. */
+/** The row's state: open or selected by the keyboard. */
 function isHighlighted(event: CalendarEvent, day: number) {
   const key = eventKey(event)
   const open = activeEvent()
@@ -104,15 +102,12 @@ function isHighlighted(event: CalendarEvent, day: number) {
   )
 }
 
-function pressRow(
-  event: CalendarEvent,
-  day: number,
-  allDay: boolean,
-  ref: ViewRef | undefined,
-  press: PressEvent,
-) {
+function pressRow(event: CalendarEvent, day: number, ref: ViewRef | undefined, press: PressEvent) {
   if (isDraftEvent(event)) return
-  selectAgendaItem(agendaItem(event, day, allDay), "press")
+  // A press is highlighted by the open editor. Only keyboard navigation
+  // keeps a selection after the editor closes.
+  clearAgendaSelection()
+  setActiveDate(plainDateFromEpochDay(day))
   void pressEvent(event, ref, press)
 }
 
@@ -157,7 +152,7 @@ function AllDayChip(props: { event: () => CalendarEvent; day: number }) {
     <View
       ref={chip}
       role="button"
-      onPress={(press) => pressRow(props.event(), props.day, true, chip, press)}
+      onPress={(press) => pressRow(props.event(), props.day, chip, press)}
       class={cn(
         "max-w-full rounded-(--radius-xs) px-(--event-padding-inline) py-px hover:opacity-90",
         FOCUS_RING,
@@ -232,7 +227,7 @@ function TimedRow(props: { row: () => AgendaTimedRow }) {
     <View
       ref={block}
       role="button"
-      onPress={(press) => pressRow(event(), props.row().day, false, block, press)}
+      onPress={(press) => pressRow(event(), props.row().day, block, press)}
       class={cn(
         "flex-row gap-3 px-(--layout-padding) py-1",
         FOCUS_RING,
@@ -351,11 +346,7 @@ function AgendaList() {
   const jump = (animated: boolean) => {
     navigating = true
     target = { animated }
-    const rows = untracked(agendaRows)
-    const date = untracked(activeDate)
     ghostSeen = false
-    if (headerIndexOf(rows, date) === -1) showGhost(date)
-    else if (untracked(ghostDay) !== null) clearGhost()
     scrollToTarget()
     clearTimeout(navigationTimer)
     void eventsSettled().then(() => {
@@ -364,15 +355,13 @@ function AgendaList() {
   }
 
   // The first scroll is `initialScrollIndex`.
-  if (headerIndexOf(untracked(agendaRows), untracked(activeDate)) === -1) {
-    showGhost(untracked(activeDate))
-  }
   const initialIndex = Math.max(0, headerIndexOf(untracked(agendaRows), untracked(activeDate)))
   settle()
 
   cleanup(
-    onNavigate(() => {
+    onNavigate((date) => {
       clearAgendaSelection()
+      setAgendaTarget(date)
       const at = Date.now()
       const rapid = at - lastJump < RAPID_NAV_MS
       lastJump = at
@@ -428,7 +417,8 @@ function AgendaList() {
       return
     }
     // A selected row is the source of truth for the active date.
-    if (navigating || untracked(selectedItem) || viewable.length === 0) return
+    if (navigating || untracked(selectedItem) || untracked(activeEvent) || viewable.length === 0)
+      return
     const top = viewable.reduce((a, b) => (b.index < a.index ? b : a))
     setActiveDate(plainDateFromEpochDay(top.item.day))
   }
@@ -508,14 +498,6 @@ function useSelectionKeys() {
         { when: "notEditing" },
       ),
     )
-  })
-
-  // The event a press opened has closed: the row lets go, and scrolling sets the date again.
-  let wasOpen = false
-  effect(() => {
-    const open = !!activeEvent()
-    if (wasOpen && !open && wasPressed()) clearAgendaSelection()
-    wasOpen = open
   })
 }
 

@@ -1,6 +1,7 @@
 import {
   cleanup,
   createMotion,
+  linkedSignal,
   type LayoutAnimationAnimation,
   type MotionOptions,
   type MotionSpec,
@@ -59,9 +60,17 @@ export function popIn(side: Placement): MotionSpec {
 // field's editor outside its view under any transform: the app's keys (Tab,
 // Backspace, Escape) don't reach a field there. So the style is bound only
 // until the latest play has finished.
-export function createSettlingMotion(initial?: MotionOptions["initial"]) {
-  const motion = createMotion({ initial })
-  const settled = signal(false)
+export function createSettlingMotion(options: {
+  initial?: MotionOptions["initial"]
+  open?: () => boolean
+}) {
+  const motion = createMotion({ initial: options.initial })
+  // Overlays mount once per entrance. A retained dialog reuses its motion
+  // and needs the transform attached again each time it opens.
+  const settled = linkedSignal(() => {
+    options.open?.()
+    return false
+  })
   let gone = false
   let plays = 0
   cleanup(() => {
@@ -75,7 +84,6 @@ export function createSettlingMotion(initial?: MotionOptions["initial"]) {
     },
     play(spec: MotionSpec) {
       const play = ++plays
-      settled.set(false)
       return motion.play(spec).then((result) => {
         if (!gone && play === plays) settled.set(true)
         return result
@@ -87,7 +95,7 @@ export function createSettlingMotion(initial?: MotionOptions["initial"]) {
 // Raw overlays have no starting class. Wait for their actual side, then play
 // once: editing a field can resize or reposition an already open popup.
 export function createOverlayPop() {
-  const pop = createSettlingMotion({ opacity: 0 })
+  const pop = createSettlingMotion({ initial: { opacity: 0 } })
   const origin = signal<string | null>(null)
   return {
     origin,
