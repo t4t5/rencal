@@ -2,6 +2,12 @@
 //! own (a nested `AppView`), so the plugin shares no module state, signals or
 //! globals with renCal and can only do what [`plugin_capabilities`] grants.
 //!
+//! NSH 0.10.1 serves every engine the process's UI sets and the app's native
+//! components, with no capability over them. So the plugin's engine gets
+//! `rencal/native` with every export but [`PLUGIN_EXPORTS`] in place of
+//! null, `rencal.plugin-view` refuses to nest, and `source` only loads the
+//! bundle of an installed view.
+//!
 //! The app talks to it through props and events. `source` loads the bundle,
 //! and every other prop goes to the plugin as a host event of its name
 //! (`host.on("context", ...)`). The plugin's `host.call("rencal.<name>", data)`
@@ -9,9 +15,12 @@
 //! plugin's side of this, and `../sdk/protocol.ts` what crosses.
 
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 use nsh_core::JsonValue;
 use nsh_core::access::Capabilities;
+use nsh_core::element::Registry;
+use nsh_core::host_channel::ModuleFake;
 use nsh_engine::Policy;
 #[cfg(target_os = "linux")]
 use nsh_platform_linux as platform;
@@ -24,6 +33,13 @@ use serde_json::json;
 
 const COMPONENT: &str = "rencal.plugin-view";
 
+/// renCal's UI set (`lib.rs`).
+const NATIVE: &str = "rencal/native";
+
+/// The exports of `rencal/native` a plugin's engine keeps: pure lookups the
+/// SDK's `lib/` runs on (`lib/native-zones.ts`).
+const PLUGIN_EXPORTS: &[&str] = &["Zones"];
+
 /// What the SDK asks of renCal; anything else is refused by the sandbox.
 const REQUESTS: &[&str] = &["goToDate", "openEvent", "holdRange", "saveSession"];
 
@@ -32,6 +48,69 @@ const REQUESTS: &[&str] = &["goToDate", "openEvent", "holdRange", "saveSession"]
 fn plugin_capabilities() -> Capabilities {
     Capabilities::from_json(&json!({ "host": ["rencal.*"], "clipboard": true }))
         .expect("the plugin capabilities are valid")
+}
+
+/// The exports of `registry` a JS engine serves, by name: as `nsh-js` lists
+/// them (`registry_exports`).
+fn exports(registry: &Registry) -> Vec<String> {
+    let modules = registry.module_specs();
+    let mut names: Vec<String> = registry
+        .specs()
+        .iter()
+        .map(|spec| spec.export.clone())
+        .collect();
+    for module in &modules {
+        if module.flat {
+            let functions = module.functions.iter().filter(|f| !f.getter);
+            names.extend(functions.map(|f| f.name.to_owned()));
+            names.extend(module.constants.iter().map(|c| c.name.to_owned()));
+        } else {
+            names.push(module.name.to_owned());
+        }
+        if module.default {
+            names.push("default".to_owned());
+        }
+    }
+    let classes = registry.class_specs();
+    names.extend(
+        classes
+            .iter()
+            .filter(|c| !c.def.interface)
+            .map(|c| c.name.to_owned()),
+    );
+    let (values, _) = registry.reexports();
+    names.extend(
+        values
+            .iter()
+            .chain(registry.native_value_names())
+            .map(|v| (*v).to_owned()),
+    );
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// The exports of `rencal/native` and its submodules a plugin's engine gets
+/// as null, by specifier: all but [`PLUGIN_EXPORTS`], so one added later is
+/// closed to plugins too.
+fn blocked_exports() -> &'static [(&'static str, String)] {
+    static BLOCKED: OnceLock<Vec<(&'static str, String)>> = OnceLock::new();
+    BLOCKED.get_or_init(|| {
+        let registry = crate::registry();
+        let mut blocked = Vec::new();
+        for set in registry.sets() {
+            let specifier = set.specifier().unwrap_or(NATIVE);
+            let kept =
+                |name: &String| specifier == NATIVE && PLUGIN_EXPORTS.contains(&name.as_str());
+            blocked.extend(
+                exports(set)
+                    .into_iter()
+                    .filter(|name| !kept(name))
+                    .map(|name| (specifier, name)),
+            );
+        }
+        blocked
+    })
 }
 
 /// Registers the component; `lib.rs`'s `#[native_components(..)]` calls it.
@@ -61,7 +140,19 @@ impl PluginView {
                 .expect("components are made on the main thread"),
             AppOptions::default(),
         );
+        // Every `AppView` gets the app's components, this one's included.
+        view.register_component(
+            COMPONENT,
+            Rc::new(|_| Box::new(Refused::new()) as Box<dyn NativeComponent>),
+        );
         let host = view.host();
+        for (specifier, export) in blocked_exports() {
+            host.fake_module_export(
+                *specifier,
+                export.clone(),
+                ModuleFake::Value(JsonValue::Null),
+            );
+        }
         for request in REQUESTS {
             let context = context.clone();
             host.handle(format!("rencal.{request}"), move |call| {
@@ -88,8 +179,14 @@ impl PluginView {
             log::warn!("{COMPONENT}: `source` needs `bundle` and `pluginId`");
             return;
         };
-        let path = std::path::Path::new(bundle);
-        let code = match std::fs::read_to_string(path) {
+        let path = match crate::external_views::installed_bundle(plugin_id, bundle) {
+            Ok(path) => path,
+            Err(err) => {
+                log::warn!("{COMPONENT}: refused `source`: {err}");
+                return;
+            }
+        };
+        let code = match std::fs::read_to_string(&path) {
             Ok(code) => code,
             Err(err) => {
                 log::warn!("{COMPONENT}: could not read {bundle}: {err}");
@@ -156,5 +253,65 @@ impl NativeComponent for PluginView {
 impl Drop for PluginView {
     fn drop(&mut self) {
         self.view.stop();
+    }
+}
+
+/// `rencal.plugin-view` inside a plugin's engine: an empty view.
+struct Refused {
+    #[cfg(target_os = "linux")]
+    widget: platform::gtk4::Widget,
+    #[cfg(target_os = "macos")]
+    view: platform::objc2::rc::Retained<platform::objc2_app_kit::NSView>,
+}
+
+impl Refused {
+    fn new() -> Self {
+        log::warn!("{COMPONENT}: a view plugin can't run another");
+        Self {
+            #[cfg(target_os = "linux")]
+            widget: platform::gtk4::Box::default().into(),
+            #[cfg(target_os = "macos")]
+            view: platform::objc2_app_kit::NSView::new(
+                platform::objc2::MainThreadMarker::new()
+                    .expect("components are made on the main thread"),
+            ),
+        }
+    }
+}
+
+impl NativeComponent for Refused {
+    #[cfg(target_os = "linux")]
+    fn widget(&self) -> platform::gtk4::Widget {
+        self.widget.clone()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn view(&self) -> platform::objc2::rc::Retained<platform::objc2_app_kit::NSView> {
+        self.view.clone()
+    }
+
+    fn set_prop(&mut self, _name: &str, _value: Option<&JsonValue>) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plugins_keep_only_the_zones_of_rencal_native() {
+        let all = exports(&crate::registry());
+        let blocked: Vec<&str> = blocked_exports()
+            .iter()
+            .filter(|(specifier, _)| *specifier == NATIVE)
+            .map(|(_, name)| name.as_str())
+            .collect();
+        assert!(all.iter().any(|name| name == "Zones"));
+        assert!(!blocked.contains(&"Zones"));
+        for name in [
+            "Backend", "Caldir", "Config", "Platform", "Plugins", "Themes", "Views",
+        ] {
+            assert!(blocked.contains(&name), "{name}");
+        }
+        assert_eq!(blocked.len() + PLUGIN_EXPORTS.len(), all.len());
     }
 }

@@ -223,7 +223,8 @@ export async function applyTheme(overrides: Vars, mode: Appearance): Promise<voi
 /** A theme's colors by token, for painting it without drawing the app with it. */
 export function themeColors(overrides: Vars, mode: Appearance): Promise<Vars> {
   const file = JSON.stringify(themeFile(overrides, mode))
-  // Looked up, not imported: view plugins' bundles can't import `rencal/native`.
+  // Looked up, not imported: the SDK bundles this file. Settings only; view
+  // plugins' engines have no `Backend` (`plugin_view.rs`).
   const { Backend } = nativeModule<{
     Backend: { themeColors(json: string, dark: boolean): Promise<Vars> }
   }>("rencal/native")

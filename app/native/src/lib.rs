@@ -95,6 +95,7 @@ fn native(registry: &mut Registry) {
     registry.module::<Plugins>();
     registry.module::<Themes>();
     registry.module::<Views>();
+    registry.module::<Zones>();
 }
 
 /// The crate's native components: `rencal.plugin-view` (`plugin_view.rs`).
@@ -221,21 +222,13 @@ where
         .map_err(Into::into)
 }
 
-/// renCal's host utilities: events, time zones, theme painting, dialogs, launch args.
+/// Time zone data (jiff): pure lookups, and all of `rencal/native` that view
+/// plugins' engines keep (`plugin_view.rs`).
 #[module]
-pub struct Backend;
+pub struct Zones;
 
 #[module]
-impl Backend {
-    /// Calls `listener` with each `AppEvent` for the app's life: the promise
-    /// resolves only if the backend goes away.
-    pub async fn on_event(#[args(event)] listener: Callback<AppEvent>) {
-        let mut events = host::subscribe();
-        while let Some(event) = next_event(&mut events).await {
-            listener.post(event);
-        }
-    }
-
+impl Zones {
     /// The offset from UTC of the IANA zone `tz` at `epoch_ms`, in
     /// milliseconds; `null` for an unknown zone.
     pub fn zone_offset_ms(tz: String, epoch_ms: f64) -> Option<f64> {
@@ -263,6 +256,22 @@ impl Backend {
     /// offset where it has none ("+0530"); `null` for an unknown zone.
     pub fn zone_abbreviation(tz: String, epoch_ms: f64) -> Option<String> {
         time_zone::abbreviation(&tz, epoch_ms)
+    }
+}
+
+/// renCal's host utilities: events, theme painting, dialogs, launch args.
+#[module]
+pub struct Backend;
+
+#[module]
+impl Backend {
+    /// Calls `listener` with each `AppEvent` for the app's life: the promise
+    /// resolves only if the backend goes away.
+    pub async fn on_event(#[args(event)] listener: Callback<AppEvent>) {
+        let mut events = host::subscribe();
+        while let Some(event) = next_event(&mut events).await {
+            listener.post(event);
+        }
     }
 
     /// The colors of theme file `json` by token, as `#rrggbbaa`: previews paint

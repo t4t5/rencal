@@ -1,6 +1,6 @@
 import { nativeModule } from "nsh"
 
-/** The zone data `Backend` in `rencal/native` has (jiff). */
+/** The zone data `Zones` in `rencal/native` has (jiff). */
 interface NativeZones {
   zoneOffsetMs(tz: string, epochMs: number): number | null
   zoneInstantsMs(tz: string, localMs: number): number[]
@@ -9,12 +9,12 @@ interface NativeZones {
   zoneAbbreviation(tz: string, epochMs: number): string | null
 }
 
-let backend: NativeZones | undefined
+let zones: NativeZones | undefined
 
 /**
- * `Backend`'s zone functions, looked up rather than imported: view plugins'
- * engines get renCal's crate too, but their bundles can't import
- * `rencal/native`, so the SDK runs `lib/temporal.ts` and `lib/event-time` on this.
+ * `Zones`, looked up rather than imported: the SDK runs `lib/temporal.ts` and
+ * `lib/event-time` on it, and plugin bundles can't import `rencal/native`.
+ * It's the one export of it view plugins' engines keep (`plugin_view.rs`).
  */
 export const nativeZones = (): NativeZones =>
-  (backend ??= nativeModule<{ Backend: NativeZones }>("rencal/native").Backend)
+  (zones ??= nativeModule<{ Zones: NativeZones }>("rencal/native").Zones)
