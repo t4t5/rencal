@@ -21,6 +21,12 @@ test("the view switcher lists the views and switches between them", async () => 
   expect(app.storage().calendarView).toBe("week")
 })
 
+test("a saved view from a missing plugin falls back to the month view", async () => {
+  const app = await openView("uninstalled-plugin/board")
+  await app.waitUntil(() => app.count("id:day") > 0)
+  expect(app.shows("text:MONTH")).toBe(true)
+})
+
 test("the week view shows today's week, with today marked by the current time", async () => {
   const app = await openView("week")
   await app.waitUntil(() => app.count("id:week-day") >= 7)
