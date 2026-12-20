@@ -89,6 +89,14 @@ impl From<ThemeSettings> for rencal_config::ThemeConfig {
     }
 }
 
+/// Changes `config.toml` through `RencalConfig::update`, one change at a time,
+/// so rapid toggles don't overwrite each other.
+async fn update_config(
+    change: impl FnOnce(&mut RencalConfig) + Send + 'static,
+) -> Result<(), JsError> {
+    run_sync(move |_| RencalConfig::update(change).map_err(RpcError::from)).await
+}
+
 /// renCal preferences stored in `config.toml`.
 #[module]
 pub struct Config;
@@ -102,12 +110,7 @@ impl Config {
 
     /// Saves the configured theme settings.
     pub async fn set_theme(settings: ThemeSettings) -> Result<(), JsError> {
-        run_sync(move |_| {
-            let mut config = RencalConfig::load()?;
-            config.theme = settings.into();
-            config.save().map_err(RpcError::from)
-        })
-        .await
+        update_config(move |config| config.theme = settings.into()).await
     }
 
     /// Whether desktop reminder notifications are enabled.
@@ -117,12 +120,7 @@ impl Config {
 
     /// Enables or disables desktop reminder notifications.
     pub async fn set_notifications_enabled(enabled: bool) -> Result<(), JsError> {
-        run_sync(move |_| {
-            let mut config = RencalConfig::load()?;
-            config.notifications_enabled = enabled;
-            config.save().map_err(RpcError::from)
-        })
-        .await
+        update_config(move |config| config.notifications_enabled = enabled).await
     }
 
     /// Whether automatic background calendar sync is enabled.
@@ -132,12 +130,7 @@ impl Config {
 
     /// Enables or disables automatic background calendar sync.
     pub async fn set_auto_sync_enabled(enabled: bool) -> Result<(), JsError> {
-        run_sync(move |_| {
-            let mut config = RencalConfig::load()?;
-            config.auto_sync_enabled = enabled;
-            config.save().map_err(RpcError::from)
-        })
-        .await
+        update_config(move |config| config.auto_sync_enabled = enabled).await
     }
 
     /// First day of the week (`"monday"` or `"sunday"`).
@@ -147,12 +140,7 @@ impl Config {
 
     /// Sets the first day of the week.
     pub async fn set_first_day_of_week(day: FirstDayOfWeek) -> Result<(), JsError> {
-        run_sync(move |_| {
-            let mut config = RencalConfig::load()?;
-            config.first_day_of_week = day.into();
-            config.save().map_err(RpcError::from)
-        })
-        .await
+        update_config(move |config| config.first_day_of_week = day.into()).await
     }
 
     /// Whether ISO week numbers are shown.
@@ -162,12 +150,7 @@ impl Config {
 
     /// Sets whether ISO week numbers are shown.
     pub async fn set_show_week_numbers(show: bool) -> Result<(), JsError> {
-        run_sync(move |_| {
-            let mut config = RencalConfig::load()?;
-            config.show_week_numbers = show;
-            config.save().map_err(RpcError::from)
-        })
-        .await
+        update_config(move |config| config.show_week_numbers = show).await
     }
 
     /// Additional IANA time zones shown in the week/day gutter.
@@ -177,11 +160,9 @@ impl Config {
 
     /// Saves the additional IANA time zones shown in the gutter.
     pub async fn set_extra_time_zones(mut zones: Vec<String>) -> Result<(), JsError> {
-        run_sync(move |_| {
+        update_config(move |config| {
             zones.truncate(MAX_EXTRA_TIME_ZONES);
-            let mut config = RencalConfig::load()?;
             config.extra_time_zones = zones;
-            config.save().map_err(RpcError::from)
         })
         .await
     }
@@ -193,11 +174,6 @@ impl Config {
 
     /// Saves named calendar groups to `config.toml`.
     pub async fn set_groups(groups: BTreeMap<String, Vec<String>>) -> Result<(), JsError> {
-        run_sync(move |_| {
-            let mut config = RencalConfig::load()?;
-            config.groups = groups;
-            config.save().map_err(RpcError::from)
-        })
-        .await
+        update_config(move |config| config.groups = groups).await
     }
 }

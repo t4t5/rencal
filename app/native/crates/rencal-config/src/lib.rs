@@ -4,9 +4,13 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+
+mod atomic_write;
+pub use atomic_write::write_atomic;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -181,18 +185,39 @@ impl RencalConfig {
         load_toml(path)
     }
 
+    /// Replaces config.toml atomically, so the reminder daemon and the
+    /// watcher never read half a file, and a dotfiles symlink keeps pointing
+    /// at its target. Use `update` to change a loaded config.
     pub fn save(&self) -> Result<(), ConfigError> {
-        let path = Self::config_path()?;
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|source| ConfigError::Write {
-                path: parent.to_owned(),
-                source,
-            })?;
-        }
+        self.save_to_path(&Self::config_path()?)
+    }
+
+    fn save_to_path(&self, path: &Path) -> Result<(), ConfigError> {
         let contents = toml::to_string_pretty(self).map_err(ConfigError::Serialize)?;
-        std::fs::write(&path, contents).map_err(|source| ConfigError::Write { path, source })
+        write_atomic(path, contents.as_bytes(), "config.toml", true, 0o644).map_err(|source| {
+            ConfigError::Write {
+                path: path.to_owned(),
+                source,
+            }
+        })
+    }
+
+    /// Loads the config, applies `change` and saves it. Updates in this
+    /// process run one at a time, so concurrent changes aren't lost.
+    pub fn update(change: impl FnOnce(&mut Self)) -> Result<(), ConfigError> {
+        Self::update_at(&Self::config_path()?, change)
+    }
+
+    fn update_at(path: &Path, change: impl FnOnce(&mut Self)) -> Result<(), ConfigError> {
+        let _guard = UPDATE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut config = Self::load_from_path(path)?;
+        change(&mut config);
+        config.save_to_path(path)
     }
 }
+
+/// Serializes `RencalConfig::update`'s read-modify-write of config.toml.
+static UPDATE_LOCK: Mutex<()> = Mutex::new(());
 
 /// The part of the config the reminder loop reads. Other keys are ignored, so
 /// a daemon left running across an upgrade still parses a newer app's config.
@@ -396,6 +421,101 @@ mod tests {
         }
         let settings: ReminderSettings = toml::from_str("").expect("parse");
         assert!(settings.notifications_enabled);
+    }
+
+    #[test]
+    fn save_replaces_the_file_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("rencal").join("config.toml");
+        let config = RencalConfig {
+            show_week_numbers: true,
+            ..Default::default()
+        };
+
+        config.save_to_path(&path).expect("save");
+
+        assert!(
+            RencalConfig::load_from_path(&path)
+                .unwrap()
+                .show_week_numbers
+        );
+        let entries: Vec<_> = std::fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(entries, ["config.toml"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_keeps_a_dotfiles_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        let dotfiles = dir.path().join("dotfiles");
+        std::fs::create_dir(&dotfiles).unwrap();
+        let target = dotfiles.join("config.toml");
+        std::fs::write(&target, "show_week_numbers = false\n").unwrap();
+        let link = dir.path().join("config.toml");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+
+        RencalConfig::update_at(&link, |config| config.show_week_numbers = true).expect("update");
+
+        assert!(
+            std::fs::symlink_metadata(&link)
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        assert_eq!(std::fs::read_link(&link).unwrap(), target);
+        assert!(
+            RencalConfig::load_from_path(&target)
+                .unwrap()
+                .show_week_numbers
+        );
+    }
+
+    #[test]
+    fn update_keeps_a_broken_config_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(&path, "theme = [not valid TOML").unwrap();
+
+        let error = RencalConfig::update_at(&path, |config| config.show_week_numbers = true)
+            .err()
+            .expect("broken config is not overwritten");
+
+        assert!(matches!(error, ConfigError::Parse { .. }));
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "theme = [not valid TOML"
+        );
+    }
+
+    #[test]
+    fn concurrent_updates_are_all_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let writers = 16;
+        let barrier = std::sync::Barrier::new(writers);
+
+        std::thread::scope(|scope| {
+            for writer in 0..writers {
+                let (path, barrier) = (&path, &barrier);
+                scope.spawn(move || {
+                    barrier.wait();
+                    for round in 0..4 {
+                        RencalConfig::update_at(path, |config| {
+                            config
+                                .groups
+                                .insert(format!("group-{writer}-{round}"), vec![]);
+                        })
+                        .expect("update");
+                    }
+                });
+            }
+        });
+
+        let config = RencalConfig::load_from_path(&path).unwrap();
+        assert_eq!(config.groups.len(), writers * 4);
     }
 
     #[test]

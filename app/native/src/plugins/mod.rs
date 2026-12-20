@@ -300,8 +300,8 @@ fn write_atomic(
     follow_symlink: bool,
     new_file_mode: u32,
 ) -> Result<(), PluginError> {
-    crate::atomic_write::write_atomic(path, contents, label, follow_symlink, new_file_mode)
-        .map_err(PluginError::new)
+    rencal_config::write_atomic(path, contents, label, follow_symlink, new_file_mode)
+        .map_err(|error| PluginError::new(error.to_string()))
 }
 
 fn validate_plugin_lock_file(file: &PluginLockFile) -> Result<(), PluginError> {
