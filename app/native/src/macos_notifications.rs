@@ -1,22 +1,25 @@
 //! Reminder notifications on macOS via `UNUserNotificationCenter`.
 //!
-//! One delegate, registered at startup, receives clicks as callbacks, so
-//! posting a notification is fire-and-forget and no thread waits on it.
+//! NSH owns the center's delegate. renCal's reminders are not NSH's own
+//! notifications, so their clicks reach the foreign handler set in
+//! [`install`]. Calls to the center run on the main queue, as NSH's do.
 //! See `docs/notifications.md`.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Once, OnceLock};
 
 use block2::RcBlock;
-use objc2::rc::Retained;
-use objc2::runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject};
-use objc2::{AllocAnyThread, DefinedClass, define_class, msg_send};
+use dispatch2::DispatchQueue;
+use nsh_platform_apple::notifications::{
+    ForeignNotification, ForeignNotificationHandler, set_foreign_handler,
+};
+use objc2::MainThreadMarker;
+use objc2::runtime::Bool;
 use objc2_foundation::{NSBundle, NSDictionary, NSError, NSString};
 use objc2_user_notifications::{
-    UNAuthorizationOptions, UNMutableNotificationContent, UNNotification,
-    UNNotificationDefaultActionIdentifier, UNNotificationPresentationOptions,
-    UNNotificationRequest, UNNotificationResponse, UNNotificationSound, UNUserNotificationCenter,
-    UNUserNotificationCenterDelegate,
+    UNAuthorizationOptions, UNMutableNotificationContent, UNNotificationRequest,
+    UNNotificationSound, UNUserNotificationCenter,
 };
+use parking_lot::Mutex;
 use reminder_core::ReminderNotification;
 
 use crate::events::AppEvent;
@@ -25,78 +28,72 @@ use crate::state::AppState;
 
 const EVENT_URL_KEY: &str = "event_url";
 
-/// The center holds its delegate weakly, so this keeps it alive for the
-/// lifetime of the process.
-static DELEGATE: OnceLock<Retained<NotificationDelegate>> = OnceLock::new();
-
-struct DelegateIvars {
-    state: Arc<AppState>,
+/// Where clicked event URLs go: held until `load` has the state.
+enum Clicks {
+    Waiting(Vec<String>),
+    Ready(Arc<AppState>),
 }
 
-define_class!(
-    // SAFETY:
-    // - NSObject has no subclassing requirements.
-    // - `NotificationDelegate` does not implement `Drop`.
-    #[unsafe(super(NSObject))]
-    #[name = "RencalNotificationDelegate"]
-    #[ivars = DelegateIvars]
-    struct NotificationDelegate;
+static CLICKS: Mutex<Clicks> = Mutex::new(Clicks::Waiting(Vec::new()));
 
-    unsafe impl NSObjectProtocol for NotificationDelegate {}
+struct ClickHandler;
 
-    unsafe impl UNUserNotificationCenterDelegate for NotificationDelegate {
-        #[unsafe(method(userNotificationCenter:willPresentNotification:withCompletionHandler:))]
-        fn will_present(
-            &self,
-            _center: &UNUserNotificationCenter,
-            _notification: &UNNotification,
-            completion_handler: &block2::DynBlock<dyn Fn(UNNotificationPresentationOptions)>,
-        ) {
-            // Without this, banners are suppressed while renCal is frontmost.
-            completion_handler.call((UNNotificationPresentationOptions::Banner
-                | UNNotificationPresentationOptions::List
-                | UNNotificationPresentationOptions::Sound,));
-        }
-
-        #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
-        fn did_receive_response(
-            &self,
-            _center: &UNUserNotificationCenter,
-            response: &UNNotificationResponse,
-            completion_handler: &block2::DynBlock<dyn Fn()>,
-        ) {
-            self.handle_response(response);
-            completion_handler.call(());
-        }
-    }
-);
-
-impl NotificationDelegate {
-    fn new(state: Arc<AppState>) -> Retained<Self> {
-        let this = Self::alloc().set_ivars(DelegateIvars { state });
-        unsafe { msg_send![super(this), init] }
-    }
-
-    fn handle_response(&self, response: &UNNotificationResponse) {
-        // Only a click on the notification body opens the event; dismissals
-        // and other actions are ignored.
-        if *response.actionIdentifier() != *unsafe { UNNotificationDefaultActionIdentifier } {
-            return;
-        }
-
-        let user_info = response.notification().request().content().userInfo();
-        let Some(event_url) = user_info
-            .objectForKey(&NSString::from_str(EVENT_URL_KEY))
-            .and_then(|value| value.downcast_ref::<NSString>().map(ToString::to_string))
+impl ForeignNotificationHandler for ClickHandler {
+    // NSH reports only clicks on the notification body, those that launched
+    // the app included.
+    fn pressed(&self, notification: &ForeignNotification) {
+        let Some(event_url) = notification
+            .user_info
+            .get(EVENT_URL_KEY)
+            .and_then(|value| value.as_str())
         else {
             log::warn!("clicked notification has no event url");
             return;
         };
 
-        let state = &self.ivars().state;
-        crate::deep_links::enqueue_urls(&AppHandle, &state.deep_links, &[event_url]);
-        AppEvent::FocusWindow.emit(&AppHandle);
+        let mut clicks = CLICKS.lock();
+        match &mut *clicks {
+            Clicks::Waiting(urls) => urls.push(event_url.to_owned()),
+            Clicks::Ready(state) => {
+                let state = state.clone();
+                drop(clicks);
+                open(&state, vec![event_url.to_owned()]);
+            }
+        }
     }
+}
+
+fn open(state: &AppState, event_urls: Vec<String>) {
+    crate::deep_links::enqueue_urls(&AppHandle, &state.deep_links, &event_urls);
+    AppEvent::FocusWindow.emit(&AppHandle);
+}
+
+/// Registers the click handler. Runs from the native module's entry, on the
+/// main thread before the app launches; elsewhere (tests, `nsh check`) it
+/// does nothing.
+pub fn install() {
+    static INSTALLED: Once = Once::new();
+    if MainThreadMarker::new().is_some() {
+        INSTALLED.call_once(|| set_foreign_handler(ClickHandler));
+    }
+}
+
+/// Opens the events of clicks that arrived before the state was loaded and
+/// requests notification permission.
+pub fn start(state: Arc<AppState>) {
+    let waiting = match std::mem::replace(&mut *CLICKS.lock(), Clicks::Ready(state.clone())) {
+        Clicks::Waiting(urls) => urls,
+        Clicks::Ready(_) => Vec::new(),
+    };
+    if !waiting.is_empty() {
+        open(&state, waiting);
+    }
+
+    if !is_bundled() {
+        log::info!("notifications require a bundled build; reminders will only be logged");
+        return;
+    }
+    DispatchQueue::main().exec_async(request_authorization);
 }
 
 /// `UNUserNotificationCenter` raises an Objective-C exception when the
@@ -112,18 +109,7 @@ fn is_bundled() -> bool {
     })
 }
 
-/// Registers the click delegate and requests notification permission. Must
-/// run during app launch so clicks that cold-launch renCal are delivered.
-pub fn init(state: Arc<AppState>) {
-    if !is_bundled() {
-        log::info!("notifications require a bundled build; reminders will only be logged");
-        return;
-    }
-
-    let center = UNUserNotificationCenter::currentNotificationCenter();
-    let delegate = DELEGATE.get_or_init(|| NotificationDelegate::new(state));
-    center.setDelegate(Some(ProtocolObject::from_ref(&**delegate)));
-
+fn request_authorization() {
     let completion = RcBlock::new(|granted: Bool, error: *mut NSError| {
         if let Some(error) = unsafe { error.as_ref() } {
             log::warn!(
@@ -136,10 +122,11 @@ pub fn init(state: Arc<AppState>) {
             log::warn!("notification authorization denied; reminders will not be shown");
         }
     });
-    center.requestAuthorizationWithOptions_completionHandler(
-        UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound,
-        &completion,
-    );
+    UNUserNotificationCenter::currentNotificationCenter()
+        .requestAuthorizationWithOptions_completionHandler(
+            UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound,
+            &completion,
+        );
 }
 
 /// Posts `reminder` for immediate delivery. Non-blocking.
@@ -151,7 +138,11 @@ pub fn post(reminder: &ReminderNotification) {
         );
         return;
     }
+    let reminder = reminder.clone();
+    DispatchQueue::main().exec_async(move || show(&reminder));
+}
 
+fn show(reminder: &ReminderNotification) {
     let content = UNMutableNotificationContent::new();
     content.setTitle(&NSString::from_str(&reminder.title));
     content.setBody(&NSString::from_str(&reminder.body));

@@ -3,8 +3,8 @@
 //! On Linux this only runs as a fallback when `rencal-notifierd` is not the
 //! active reminder source — `lib.rs::setup` decides whether to spawn it.
 //! macOS/Windows always run in-process. macOS posts through
-//! `UNUserNotificationCenter` (`macos_notifications.rs`), whose delegate opens
-//! the clicked reminder's event. Windows has no notifier yet: reminders are logged.
+//! `UNUserNotificationCenter` (`macos_notifications.rs`), whose click handler
+//! opens the clicked reminder's event. Windows has no notifier yet: reminders are logged.
 //! See `docs/notifications.md` for the design.
 
 use std::path::PathBuf;
