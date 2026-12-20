@@ -38,38 +38,55 @@ makepkg --noconfirm --nosign
 printf '[options]\nLocalFileSigLevel = Optional\n' > pacman.conf
 pm=(pacman --config "$work/pacman.conf" --root "$root" --dbpath "$root/var/lib/pacman"
     --cachedir "$work/cache" --logfile "$work/pacman.log")
-install_package() {
-  fakeroot "${pm[@]}" --noconfirm --nodeps --nodeps --noscriptlet -U "$1"
-}
-install_package "$previous"
+install_package=(fakeroot "${pm[@]}" --noconfirm --nodeps --nodeps --noscriptlet -U)
+"${install_package[@]}" "$previous"
 test -f "$root/usr/bin/rencal"
 test ! -e "$root/usr/lib/renCal/nsh"
 printf 'show_week_numbers = true\nauto_sync_enabled = false\n' > home/.config/rencal/config.toml
-install_package "$(makepkg --packagelist)"
-"${pm[@]}" -Qk rencal-bin
-[[ "$("${pm[@]}" -Q rencal-bin)" == "rencal-bin $version-$rel" ]]
-test -x "$root/usr/bin/rencal-notifierd"
-test -f "$root/usr/lib/systemd/user/rencal-notifierd.service"
-[[ "$(realpath "$root/usr/bin/rencal")" == "$root/usr/lib/renCal/rencal" ]]
-test -x "$root/usr/bin/rencal"
-test -s "$root/usr/lib/renCal/nsh/bundle.nshc"
 
 # Use a private display, home, control socket and session bus. In particular
 # the app must never contact the developer's running app or systemd session.
 env -i PATH="$root/usr/bin:/usr/bin" HOME="$work/home" XDG_RUNTIME_DIR="$work/run" \
   XDG_DATA_DIRS="$root/usr/share:/usr/share" LANG=C.UTF-8 GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none GIO_USE_VFS=local \
-  xvfb-run -a dbus-run-session -- bash -eu <<'SMOKE'
+  xvfb-run -a dbus-run-session -- bash -eu -s -- "${install_package[@]}" "$(makepkg --packagelist)" <<'SMOKE'
+wait_for_app() {
+  for _ in {1..150}; do
+    kill -0 "$1"
+    if [[ -S "$XDG_RUNTIME_DIR/rencal-control.sock" ]] && rencal commands > commands.txt; then
+      grep -q 'view.switch' commands.txt
+      return
+    fi
+    sleep 0.1
+  done
+  echo "renCal did not start" >&2
+  exit 1
+}
+
+# Leave Tauri running through the package replacement. Only its old socket
+# can tell it to check whether the executable has been unlinked.
+rencal &
+tauri=$!
+trap 'kill "$tauri" 2>/dev/null || true' EXIT
+wait_for_app "$tauri"
+test -S "$XDG_RUNTIME_DIR/rencal.sock"
+"$@" # install the NSH package into the temporary root
+kill -0 "$tauri"
+[[ "$(readlink "/proc/$tauri/exe")" == *" (deleted)" ]]
+
 rencal &
 pid=$!
-trap 'kill "$pid" 2>/dev/null || true' EXIT
-for _ in {1..150}; do
-  kill -0 "$pid"
-  if [[ -S "$XDG_RUNTIME_DIR/rencal-control.sock" ]] && rencal commands > commands.txt; then
-    break
-  fi
+trap 'kill "$tauri" "$pid" 2>/dev/null || true' EXIT
+for _ in {1..100}; do
+  kill -0 "$tauri" 2>/dev/null || break
   sleep 0.1
 done
-grep -q 'view.switch' commands.txt
+if kill -0 "$tauri" 2>/dev/null; then
+  echo "Tauri stayed running after launching NSH" >&2
+  exit 1
+fi
+wait "$tauri"
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+wait_for_app "$pid"
 rencal do view.switch week
 timeout 10s rencal
 kill -0 "$pid"
@@ -85,5 +102,12 @@ for value in false true; do
   grep -q "^show_week_numbers = $value$" "$HOME/.config/rencal/config.toml"
 done
 SMOKE
+"${pm[@]}" -Qk rencal-bin
+[[ "$("${pm[@]}" -Q rencal-bin)" == "rencal-bin $version-$rel" ]]
+test -x "$root/usr/bin/rencal-notifierd"
+test -f "$root/usr/lib/systemd/user/rencal-notifierd.service"
+[[ "$(realpath "$root/usr/bin/rencal")" == "$root/usr/lib/renCal/rencal" ]]
+test -x "$root/usr/bin/rencal"
+test -s "$root/usr/lib/renCal/nsh/bundle.nshc"
 grep -q 'auto_sync_enabled = false' home/.config/rencal/config.toml
 echo "Upgraded $old to $version-$rel and drove the packaged app through its CLI."

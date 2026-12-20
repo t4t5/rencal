@@ -126,6 +126,11 @@ fn runner() -> Result<PathBuf, String> {
 fn launch_app() -> ExitCode {
     use std::os::unix::process::CommandExt;
 
+    #[cfg(all(target_os = "linux", not(debug_assertions)))]
+    if rencal_native::control::forward_to_tauri() {
+        return ExitCode::SUCCESS;
+    }
+
     let error = match runner() {
         Ok(runner) => std::process::Command::new(runner)
             .args(std::env::args_os().skip(1))

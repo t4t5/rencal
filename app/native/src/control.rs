@@ -151,6 +151,44 @@ fn socket_path() -> PathBuf {
     runtime_socket_path("rencal-control")
 }
 
+/// NSH's single-instance check can't see a running Tauri app. Give it the
+/// launch first: if its executable was replaced, it exits without replying.
+/// Only a live installation that accepted the launch should keep NSH closed.
+#[cfg(target_os = "linux")]
+pub fn forward_to_tauri() -> bool {
+    let path = runtime_socket_path("rencal");
+    let args: Vec<_> = std::env::args_os()
+        .skip(1)
+        .filter_map(|arg| arg.into_string().ok())
+        .collect();
+    send_tauri_launch(&path, &args).unwrap_or(false)
+}
+
+#[cfg(target_os = "linux")]
+fn send_tauri_launch(path: &std::path::Path, args: &[String]) -> std::io::Result<bool> {
+    use socket2::{Domain, SockAddr, Socket, Type};
+    use std::io::{Read, Write};
+    use std::net::Shutdown;
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+
+    // The fallback path lives in a shared temporary directory.
+    let metadata = std::fs::symlink_metadata(path)?;
+    if !metadata.file_type().is_socket() || metadata.uid() != unsafe { libc::geteuid() } {
+        return Ok(false);
+    }
+
+    let timeout = Duration::from_secs(2);
+    let mut socket = Socket::new(Domain::UNIX, Type::STREAM, None)?;
+    socket.connect_timeout(&SockAddr::unix(path)?, timeout)?;
+    socket.set_write_timeout(Some(timeout))?;
+    socket.set_read_timeout(Some(timeout))?;
+    // Tauri reads newline-separated URLs to EOF. An empty message just focuses it.
+    socket.write_all(crate::launch_urls(args).join("\n").as_bytes())?;
+    socket.shutdown(Shutdown::Write)?;
+    let mut ack = [0];
+    Ok(socket.read(&mut ack)? == 1 && ack == *b"1")
+}
+
 /// Run `invocation` in the running app. `Err` means renCal couldn't be
 /// reached; a command that ran and failed is `Ok(CommandOutcome::Error)`.
 #[cfg(unix)]
@@ -241,6 +279,34 @@ async fn handle(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_an_acknowledged_tauri_launch_stops_startup() {
+        use std::io::{Read, Write};
+        use std::os::unix::net::UnixListener;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("rencal.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        let server = std::thread::spawn(move || {
+            for reply in [b"".as_slice(), b"0", b"1"] {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut message = String::new();
+                stream.read_to_string(&mut message).unwrap();
+                assert_eq!(message, "rencal://event?uid=one\nrencal://event?uid=two");
+                stream.write_all(reply).unwrap();
+            }
+        });
+        let args = [
+            "rencal://event?uid=one".into(),
+            "rencal://event?uid=two".into(),
+        ];
+        assert!(!send_tauri_launch(&path, &args).unwrap());
+        assert!(!send_tauri_launch(&path, &args).unwrap());
+        assert!(send_tauri_launch(&path, &args).unwrap());
+        server.join().unwrap();
+    }
 
     fn invocation(command: &str) -> CommandInvocation {
         CommandInvocation {

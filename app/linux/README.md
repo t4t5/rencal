@@ -12,13 +12,13 @@ Use the four outputs under `app/target/linux/bundle/`. The intermediate files in
 
 ## Arch upgrade test
 
-After packaging, run the following from the repository root on an Arch machine with makepkg, fakeroot, Xvfb, xauth and dbus-run-session. Substitute the path to a cached Tauri package for your architecture.
+After packaging, run the following from the repository root on an Arch machine with makepkg, fakeroot, Xvfb, xauth, dbus-run-session and WebKitGTK 4.1 for the old app. Use a cached Tauri 0.10.1 package for your architecture.
 
 ```sh
 just test-upgrade ~/.cache/yay/rencal-bin/rencal-bin-0.10.1-1-x86_64.pkg.tar.zst
 ```
 
-The test creates a local package using the AUR template and increments its revision only when testing the same version. It installs both packages in sequence into a temporary pacman root and launches the upgraded app in a private session. Look for the final “Upgraded rencal-bin” message. The test uses host libraries and checks that the service is installed. It does not start a real systemd user service.
+The test creates a local package using the AUR template and increments its revision only when testing the same version. It starts Tauri in a private session, upgrades the package in a temporary pacman root and checks that launching NSH makes Tauri exit. It then exercises the new app through the CLI and verifies the saved preferences. Look for the final “Upgraded rencal-bin” message. The test uses host libraries and checks that the service is installed. It does not start a real systemd user service.
 
 ## Nix
 
