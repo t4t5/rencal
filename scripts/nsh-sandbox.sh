@@ -3,12 +3,12 @@
 # HOME and the toolchain caches in place so Cargo can reuse its build.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-mode="${1:?expected test, test-rust, run, setup or start}"
+mode="${1:?expected test, test-rust, test-native, run, setup or start}"
 shift
 source "$repo/scripts/local-jobs.sh"
 base="${RENCAL_SANDBOX_DIR:-${XDG_RUNTIME_DIR:-/tmp}/rencal-sandbox-$UID}"
 case "$mode" in
-  test|test-rust) dir="$(mktemp -d /tmp/rencal-test.XXXXXXXX)"; trap 'rm -rf "$dir"' EXIT ;;
+  test|test-rust|test-native) dir="$(mktemp -d /tmp/rencal-test.XXXXXXXX)"; trap 'rm -rf "$dir"' EXIT ;;
   run) dir="$base/run" ;;
   setup|start) dir="${RENCAL_SHOTS_DIR:?missing screenshot directory}" ;;
   *) exit 2 ;;
@@ -45,7 +45,7 @@ fi
 cd "$repo/app"
 case "$mode" in
   setup) exit 0 ;;
-  test|test-rust)
+  test|test-rust|test-native)
     export XDG_RUNTIME_DIR="$dir/run"
     unset DBUS_SESSION_BUS_ADDRESS
     if [[ "$mode" == test-rust ]]; then
@@ -62,6 +62,23 @@ case "$mode" in
         --config 'profile.test.package.rencal-native.debug=0' \
         --config 'profile.test.package.rencal-native.strip="debuginfo"' -- "${1:-}"
       exit 0
+    fi
+    if [[ "$mode" == test-native ]]; then
+      # On this machine's own host (AppKit, GTK), with its real input: what a
+      # headless run can't see, like presses on native fields in a panel.
+      case "$(uname -s)" in
+        Darwin) target=macos ;;
+        Linux) target=linux ;;
+        *) echo "test-native: no host for $(uname -s)" >&2; exit 2 ;;
+      esac
+      # Only the files with such tests: a real host loads every file it's
+      # given, and the plain unit tests can't load there.
+      status=0
+      while IFS= read -r file; do
+        nsh test "$file" --target "$target" --filter "${1:-native:}" || status=1
+      done < <(grep -rlE --include='*.test.tsx' --exclude-dir=.nsh --exclude-dir=target \
+        --exclude-dir=node_modules '\bnative\(' . | sort)
+      exit "$status"
     fi
     # NSH tests the native crate. Its sibling crates have their own suites.
     cargo test --locked --manifest-path native/Cargo.toml --workspace --exclude rencal-native -- "${1:-}"
