@@ -1,4 +1,4 @@
-import { computed, effect, signal, Text, untracked, View } from "nsh"
+import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh"
 import type { CommandEntry, CommandItem } from "nsh/base"
 
 import { Command } from "@/components/ui/command"
@@ -60,6 +60,10 @@ export function SearchPalette() {
   const results = signal<CalendarEvent[]>([])
   const searching = signal(false)
   let latestSearch = 0
+  // A search still running when the palette goes must not land.
+  cleanup(() => {
+    latestSearch += 1
+  })
 
   const hasQuery = () => query().length >= MIN_QUERY_LENGTH
 

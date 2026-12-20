@@ -1,4 +1,4 @@
-import { signal, View } from "nsh"
+import { cleanup, signal, View } from "nsh"
 import { Slider } from "nsh/base"
 
 import { ErrorText } from "@/components/settings/SettingsContent"
@@ -27,14 +27,19 @@ export function ChangeCalendarColorModal(props: {
   const color = signal(props.calendar.color ?? hueToHex(initialHue))
   const saving = signal(false)
   const error = signal<string | null>(null)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
 
   const save = async () => {
     saving.set(true)
     error.set(null)
     try {
       await props.onSubmit(color())
-      props.onClose()
+      if (!gone) props.onClose()
     } catch (e) {
+      if (gone) return
       error.set(getErrorMessage(e, "Failed to change calendar color"))
       saving.set(false)
     }

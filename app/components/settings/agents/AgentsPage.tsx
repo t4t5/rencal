@@ -1,4 +1,4 @@
-import { effect, lifecycle, openUrl, signal, Text, View } from "nsh"
+import { cleanup, effect, lifecycle, openUrl, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import {
@@ -108,6 +108,10 @@ function SkillRow(props: {
 }) {
   const busy = signal(false)
   const error = signal<string | null>(null)
+  let gone = false
+  cleanup(() => {
+    gone = true
+  })
 
   const agentsWith = (link: SkillState["agents"][number]["link"]) =>
     props.state.agents.filter((agent) => agent.link === link).map((agent) => agent.name)
@@ -118,17 +122,18 @@ function SkillRow(props: {
     busy.set(true)
     error.set(null)
     try {
-      props.onChange(
-        await (install
-          ? api.agents.installSkill(props.state.skill)
-          : api.agents.uninstallSkill(props.state.skill)),
-      )
+      const next = await (install
+        ? api.agents.installSkill(props.state.skill)
+        : api.agents.uninstallSkill(props.state.skill))
+      if (!gone) props.onChange(next)
     } catch (e) {
+      if (gone) return
       error.set(
         getErrorMessage(e, install ? "Failed to add the skill" : "Failed to remove the skill"),
       )
     } finally {
-      busy.set(false)
+      // The new status can rebuild this row.
+      if (!gone) busy.set(false)
     }
   }
 
