@@ -37,8 +37,7 @@ export function ComposeEventInner(props: {
   const remembered = lastTimedRange(() => ({ start: draftEvent().start, end: draftEvent().end }))
 
   const create = async () => {
-    props.onBeforeCreate?.(draftEvent().start)
-    await createDraftEvent()
+    await createDraftEvent(props.onBeforeCreate)
     props.onCreated()
   }
 

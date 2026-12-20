@@ -1,12 +1,14 @@
-import { expect, open, test } from "nsh/test"
+import { expect, open, type OpenOptions, test } from "nsh/test"
+import { Caldir, type CreateEventInput } from "rencal/native"
 
 // Keep the default one-hour draft on one day so it has a single date picker.
-const openApp = () =>
+const openApp = (modules?: OpenOptions["modules"]) =>
   open("../../../App.tsx", {
     width: 1400,
     height: 900,
     platform: "macos",
     clock: { time: new Date(2026, 10, 6, 10) },
+    modules,
   })
 
 type App = Awaited<ReturnType<typeof openApp>>
@@ -30,6 +32,27 @@ test("compose: typing after C goes on past the first letter", async () => {
   await compose(app, "lunch")
   expect(app.value("id:compose-input")).toBe("lunch")
   await leave(app)
+})
+
+test("compose: submitting immediately uses the date and time just typed", async () => {
+  let saved: CreateEventInput | undefined
+  const app = await openApp({
+    "rencal/native": {
+      "Caldir.createEvent": (input: CreateEventInput) => {
+        saved = input
+        return Caldir.createEvent(input)
+      },
+    },
+  })
+  await compose(app, "lunch")
+  await app.type("id:compose-input", " tomorrow at 1pm")
+  await app.submit("id:compose-input")
+  await app.waitFor("id:compose-event")
+  expect(saved).toMatchObject({
+    summary: "lunch",
+    start: { kind: "datetimeZoned", wallclock: "2026-11-07T13:00:00" },
+    end: { kind: "datetimeZoned", wallclock: "2026-11-07T14:00:00" },
+  })
 })
 
 // The first character enables the link's open button: the keys after it must

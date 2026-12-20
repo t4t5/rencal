@@ -120,8 +120,7 @@ export function ComposeEventInput(props: { onExit: () => void }) {
 
   const create = () => {
     if (!draftText()) return
-    startFlight(draftEvent().start)
-    void createDraftEvent().then(props.onExit)
+    void createDraftEvent(startFlight).then(props.onExit)
   }
 
   effect(() => {

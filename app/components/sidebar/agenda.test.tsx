@@ -128,15 +128,17 @@ async function expectTyping(app: App, id: string) {
 
 // Headless Tab follows the tree, not GTK's order, so only `--target linux`
 // shows these keys moving between fields; headless they check the bindings.
-test("opening an event puts the focus in its title", async () => {
+test("the first Tab after opening an event focuses its title", async () => {
   const app = await opened()
   await openOwnEvent(app)
+  await app.keyboard.press("tab")
   await expectTyping(app, "event-summary")
 })
 
 test("tab and shift+tab wrap round an open event", async () => {
   const app = await opened()
   await openOwnEvent(app)
+  await app.keyboard.press("tab")
   // Title, back to More options, back round to the notes.
   await app.keyboard.press("shift+tab")
   await app.keyboard.press("shift+tab")

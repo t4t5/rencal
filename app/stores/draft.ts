@@ -127,23 +127,32 @@ export function setDraftText(text: string) {
   if (!hasParsedTime) updateDraft({ summary: text })
 
   clearTimeout(parseTimer)
-  parseTimer = setTimeout(() => {
-    const parsed = parseEventText(text)
-    hasParsedTime = parsed.start !== null || parsed.recurrence !== null || parsed.location !== null
-    updateDraft({
-      summary: parsed.summary,
-      recurrence: parsed.recurrence,
-      location: parsed.location,
-      ...(parsed.start && {
-        start: parsed.start,
-        end: parsed.end ?? addMinutes(parsed.start, DEFAULT_DURATION_MINS),
-      }),
-    })
-  }, PARSE_DELAY_MS)
+  parseTimer = setTimeout(flushDraftText, PARSE_DELAY_MS)
+}
+
+function cancelParse() {
+  clearTimeout(parseTimer)
+  parseTimer = undefined
+}
+
+function flushDraftText() {
+  if (parseTimer === undefined) return
+  cancelParse()
+  const parsed = parseEventText(untracked(typed))
+  hasParsedTime = parsed.start !== null || parsed.recurrence !== null || parsed.location !== null
+  updateDraft({
+    summary: parsed.summary,
+    recurrence: parsed.recurrence,
+    location: parsed.location,
+    ...(parsed.start && {
+      start: parsed.start,
+      end: parsed.end ?? addMinutes(parsed.start, DEFAULT_DURATION_MINS),
+    }),
+  })
 }
 
 export function resetDraft() {
-  clearTimeout(parseTimer)
+  cancelParse()
   hasParsedTime = false
   batch(() => {
     draft.set(emptyDraft())
@@ -171,6 +180,7 @@ export function openDraftPopover(change: Partial<DraftEvent> = {}, withReminders
     promptToConnect()
     return
   }
+  cancelParse()
   batch(() => {
     if (untracked(activeEvent)) setActiveEventKey(null)
     drafting.set(false)
@@ -185,11 +195,14 @@ export function closeDraftPopover() {
   resetDraft()
 }
 
-export async function createDraftEvent() {
+export async function createDraftEvent(onBeforeCreate?: (start: EventTime) => void) {
+  // Enter and Add Event can beat the timer. The animation and save need the same draft.
+  flushDraftText()
   const event = untracked(draft)
   const eventReminders = untracked(reminders)
   const calendarSlug = event.calendarId
   if (!calendarSlug) return
+  onBeforeCreate?.(event.start)
 
   const optimistic: CalendarEvent = {
     id: crypto.randomUUID(),
