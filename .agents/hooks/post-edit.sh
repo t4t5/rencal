@@ -4,6 +4,7 @@
 set -uo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root" || exit 1
+source scripts/local-jobs.sh
 file=$(jq -r '.tool_input.file_path // .tool_response.filePath // empty')
 case "$file" in
   "$root"/app/native/*.rs)
