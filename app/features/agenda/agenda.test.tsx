@@ -174,3 +174,28 @@ test("the join button shows around the meeting and opens it without opening the 
   expect(app.openedUrls().length).toBe(1)
   expect(app.shows("Add timezone")).toBe(false)
 })
+
+test("the first draft clears the sticky agenda heading", async () => {
+  const app = await open("../../App.tsx", {
+    ...desktop,
+    clock: { time: new Date(2026, 10, 6, 10) },
+    modules: {
+      "rencal/native": {
+        "Caldir.listEvents": async (slugs: string[], start: string, end: string) =>
+          (await Caldir.listEvents(slugs, start, end)).filter(
+            (event) => !Object.values(event.start).some((value) => value.startsWith("2026-11-07")),
+          ),
+      },
+    },
+  })
+  await app.waitFor("id:agenda")
+  await app.keyboard.press("right")
+  await app.waitFor("text:No events")
+  await app.wait(600)
+  await app.keyboard.press("a")
+  await app.waitFor("id:agenda-draft")
+  const draft = app.layout("id:agenda-draft")
+  const agenda = app.layout("id:agenda")
+  if (!draft || !agenda) throw new Error("Missing agenda or draft")
+  expect(draft.y - agenda.y).toBe(32)
+})

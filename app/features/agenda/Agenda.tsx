@@ -228,10 +228,14 @@ function TimedRow(props: { row: () => AgendaTimedRow }) {
   return (
     <View
       ref={block}
+      testID={draft() ? "agenda-draft" : undefined}
       role="button"
       onPress={(press) => pressRow(event(), props.row().day, block, press)}
       class={cn(
-        "flex-row gap-3 px-(--layout-padding) py-1",
+        "flex-row gap-3 px-(--layout-padding)",
+        // scrollToTarget puts the first point under the sticky date bar.
+        // Move it from padding to margin so the draft's top border stays visible.
+        draft() ? "mt-px pt-[3px] pb-1" : "py-1",
         FOCUS_RING,
         highlighted() ? "bg-selected" : "hover:bg-hover",
         isFaded(event()) && "opacity-50",
