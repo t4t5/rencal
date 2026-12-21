@@ -1,5 +1,5 @@
 import { EventPopup } from "@/features/event-editor/PopoverEditEvent"
-import { draftPopoverWaiting } from "@/features/event-editor/popover"
+import { draftPopoverAnchor } from "@/features/event-editor/popover"
 
 import { isMacOS } from "@/platform/os"
 
@@ -8,7 +8,7 @@ import { closeDraftPopover, draftPopoverOpen } from "./draft"
 
 export function PopoverNewEvent() {
   return (
-    <If when={draftPopoverOpen() && !draftPopoverWaiting()}>
+    <If when={draftPopoverOpen()}>
       <NewEventPopup />
     </If>
   )
@@ -20,6 +20,7 @@ function NewEventPopup() {
       name="New event popover"
       source="features/compose/PopoverNewEvent.tsx"
       focusTitle
+      anchor={draftPopoverAnchor()}
       onDismiss={closeDraftPopover}
     >
       <ComposeEventInner autoFocusSummary={!isMacOS} onCreated={closeDraftPopover} />

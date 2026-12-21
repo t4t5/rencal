@@ -114,7 +114,7 @@ test("view: a opens the draft beside its block in the week, as an event's popove
   expect(Math.abs(popover.y - fitted)).toBeLessThan(2)
 })
 
-test("view: a double click opens the draft centered on its block, at the click", async () => {
+test("view: a double click on a draft too wide to go beside opens the popover at the click", async () => {
   const app = await openView("day")
   await app.waitFor("12:00")
   const column = app.layout("id:week-day")
@@ -130,7 +130,7 @@ test("view: a double click opens the draft centered on its block, at the click",
   const popover = app.layout("id:event-popover")
   if (!block || !popover) throw new Error("Missing draft block or popover")
   expect(Math.abs(popover.x - (column.x + at.x) - 8)).toBeLessThan(2)
-  const centered = block.y + block.height / 2 - popover.height / 2
+  const centered = column.y + at.y - popover.height / 2
   const fitted = Math.min(Math.max(centered, 16), desktop.height - 16 - popover.height)
   expect(Math.abs(popover.y - fitted)).toBeLessThan(2)
 })

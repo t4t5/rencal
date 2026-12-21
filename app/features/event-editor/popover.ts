@@ -12,14 +12,15 @@
  *   await anchorPopover(cellRef, press)
  *   openDraftPopover(draft)              // features/compose/draft.ts
  *
- * A new event from a key (`anchorDraftPopover`) opens beside its draft's block,
- * as an event's popover does: every block calls `placesDraftPopover`.
+ * The new-event popover follows its draft's block once a view lays it out: every
+ * block spreads `placesDraftPopover`. Until then, and where no view does, it
+ * opens at its anchor.
  *
- * Opened with no anchor (a command), a popover opens in the window's center.
+ * Opened with no anchor (a key, a command), a popover opens in the window's center.
  */
 import {
   type Bounds,
-  effect,
+  cleanup,
   type PressEvent,
   signal,
   untracked,
@@ -38,23 +39,9 @@ import { EVENT_POPOVER_GAP, EVENT_POPOVER_WIDTH, fitPopoverAnchor } from "./even
 // A press outside closes the popover on the way down, before the press reaches
 // the block it landed on: on the same event that press must not open it again.
 const DISMISS_WINDOW_MS = 500
-// How long a draft's popover waits for a view to draw the draft's block.
-const DRAFT_BLOCK_WAIT_MS = 150
 
 const anchor = signal<Bounds | null>(null)
 let dismissed: { key: string; at: number } | null = null
-
-// A draft opened by key waits, hidden, for its block: opening first would jump.
-const waitingForDraft = signal(false)
-let draftArea: Rect | null = null
-let draftPointerX: number | undefined
-let wait = 0
-
-function place(bounds: Bounds | null) {
-  wait++
-  waitingForDraft.set(false)
-  anchor.set(bounds)
-}
 
 function fallbackAnchor(): Bounds {
   const { width, height } = windowSize()
@@ -67,14 +54,43 @@ function fallbackAnchor(): Bounds {
 /** What the open popover is placed against, in the window's coordinates. */
 export const popoverAnchor = () => anchor() ?? fallbackAnchor()
 
+// The draft's block, as a view lays it out: the new-event popover goes beside it.
+const draftBlock = signal<{ ref: ViewRef; wide: boolean } | null>(null)
+
+/**
+ * What the new-event popover is placed against: its draft's block, as an
+ * event's. A block too wide for it to go beside keeps it at the press that
+ * made the draft, as a press on a wide event does.
+ */
+export const draftPopoverAnchor = (): ViewRef | Bounds => {
+  const block = draftBlock()
+  if (!block || (block.wide && anchor())) return popoverAnchor()
+  return block.ref
+}
+
+/** Spread on every event block: the draft's places the new-event popover. */
+export function placesDraftPopover(event: () => CalendarEvent, block: () => ViewRef | undefined) {
+  cleanup(() => {
+    const ref = block()
+    if (ref && untracked(draftBlock)?.ref === ref) draftBlock.set(null)
+  })
+  return {
+    onLayout({ bounds }: { bounds: Bounds }) {
+      const ref = block()
+      if (!ref || !isDraftEvent(untracked(event))) return
+      draftBlock.set({ ref, wide: bounds.size.width > EVENT_POPOVER_WIDTH })
+    },
+  }
+}
+
 /** Places the next popover against `ref`, near the press on anchors wider than it. */
 export async function anchorPopover(ref: ViewRef | undefined, press?: PressEvent) {
   const measured = await ref?.measure()
   if (!measured) {
-    place(press ? pointAnchor(press) : null)
+    anchor.set(press ? pointAnchor(press) : null)
     return
   }
-  place(
+  anchor.set(
     fitPopoverAnchor(
       { origin: measured.pagePosition, size: measured.bounds.size },
       { pointerX: press?.pagePosition.x, viewportWidth: untracked(windowSize).width },
@@ -84,7 +100,7 @@ export async function anchorPopover(ref: ViewRef | undefined, press?: PressEvent
 
 /** Places the next popover against a window rect, where no view stands for it (a drag's end). */
 export function anchorPopoverAt(bounds: Bounds) {
-  place(fitPopoverAnchor(bounds, { viewportWidth: untracked(windowSize).width }))
+  anchor.set(fitPopoverAnchor(bounds, { viewportWidth: untracked(windowSize).width }))
 }
 
 const pointAnchor = (press: PressEvent): Bounds => ({
@@ -92,71 +108,19 @@ const pointAnchor = (press: PressEvent): Bounds => ({
   size: { width: 0, height: 0 },
 })
 
-/**
- * Places the next draft's popover beside the draft's block, as an event's is,
- * once a view draws it inside `area`, the day on screen. If none does (the day
- * is full, or the view draws no blocks), it opens at `fallback` after a moment:
- * beside `area` unless given. A block wider than the popover places it at
- * `pointerX`, the click that made the draft, as a press on an event does.
- */
-export function anchorDraftPopover(
-  area: Rect | null,
-  { fallback = beside(area), pointerX }: { fallback?: Bounds | null; pointerX?: number } = {},
-) {
-  place(fallback)
-  draftArea = area
-  draftPointerX = pointerX
-  const waiting = ++wait
-  waitingForDraft.set(true)
-  setTimeout(() => {
-    if (waiting === wait) waitingForDraft.set(false)
-  }, DRAFT_BLOCK_WAIT_MS)
-}
-
-/** Whether the new-event popover waits for its draft's block, unopened. */
-export const draftPopoverWaiting = () => waitingForDraft()
-
-/** Called once in every event block: the draft's places the popover waiting for it. */
-export function placesDraftPopover(event: () => CalendarEvent, block: () => ViewRef | undefined) {
-  effect(() => {
-    if (isDraftEvent(event()) && waitingForDraft()) void placeAtBlock(block, wait)
-  })
-}
-
-async function placeAtBlock(block: () => ViewRef | undefined, waiting: number) {
-  const measured = await block()?.measure()
-  if (!measured || waiting !== wait) return
-  const bounds = { origin: measured.pagePosition, size: measured.bounds.size }
-  place(
-    fitPopoverAnchor(clipTo(bounds, draftArea), {
-      pointerX: draftPointerX,
-      viewportWidth: untracked(windowSize).width,
-    }),
-  )
-}
-
-/** `bounds` cut to the rows of `area`: a draft scrolled out of sight opens at its edge. */
-function clipTo(bounds: Bounds, area: Rect | null): Bounds {
-  if (!area) return bounds
-  const clamp = (y: number) => Math.min(Math.max(y, area.y), area.y + area.height)
-  const top = clamp(bounds.origin.y)
-  const bottom = clamp(bounds.origin.y + bounds.size.height)
-  return {
-    origin: { x: bounds.origin.x, y: top },
-    size: { width: bounds.size.width, height: bottom - top },
+/** Keep keyboard drafts vertically centered, beside the selected day when it fits. */
+export function anchorDayPopover(area: Rect | null) {
+  if (!area) {
+    anchor.set(null)
+    return
   }
-}
-
-/** Beside the day, vertically centered, if either side has room (not in single-day view). */
-function beside(area: Rect | null): Bounds | null {
-  if (!area) return null
   const { width, height } = untracked(windowSize)
   const fitted = fitPopoverAnchor(
     { origin: { x: area.x, y: height / 2 }, size: { width: area.width, height: 0 } },
     { viewportWidth: width },
   )
-  // A collapsed anchor means neither side fits.
-  return fitted.size.width ? fitted : null
+  // A collapsed anchor means neither side fits, as in single-day view.
+  anchor.set(fitted.size.width ? fitted : null)
 }
 
 // Whether the keyboard focus is in what floats over the calendar (`Overlays`):

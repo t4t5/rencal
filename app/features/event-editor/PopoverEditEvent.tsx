@@ -1,4 +1,15 @@
-import { cleanup, effect, type JSX, keymap, Overlay, Scroll, signal, windowSize } from "nsh"
+import {
+  type Bounds,
+  cleanup,
+  effect,
+  type JSX,
+  keymap,
+  Overlay,
+  Scroll,
+  signal,
+  type ViewRef,
+  windowSize,
+} from "nsh"
 
 import { annotating } from "@/dev/annotate/annotate"
 import { inspectable } from "@/dev/annotate/inspect"
@@ -29,6 +40,8 @@ export function EventPopup(props: {
   source: string
   /** Put the focus on the title as it opens (a new event's); else Tab gets there first. */
   focusTitle?: boolean
+  /** What it opens against; `popoverAnchor()` unless given. */
+  anchor?: ViewRef | Bounds
   onDismiss: (reason: "pressOutside" | "cancel") => void
   children?: JSX.Element
 }) {
@@ -94,7 +107,7 @@ export function EventPopup(props: {
     <Overlay
       ref={inspectable(props.name, props.source, { floating: true })}
       testID="event-popover"
-      anchor={popoverAnchor()}
+      anchor={props.anchor ?? popoverAnchor()}
       placement="right"
       align="center"
       offset={EVENT_POPOVER_GAP}

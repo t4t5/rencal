@@ -51,7 +51,6 @@ export function TimedEventBlock(props: {
 }) {
   let block: ViewRef | undefined
   const event = () => props.block().item.event
-  placesDraftPopover(event, () => block)
   const mode = () => displayModeFor(props.block())
   const box = () => eventBox(props.block(), props.dayWidth())
   const paint = () => paintOf(event())
@@ -100,6 +99,7 @@ export function TimedEventBlock(props: {
       }
       onMouseLeave={() => hoverEdge.set(null)}
       {...eventDragHandlers({ event, kind: "block", block: () => block, resizeEdge })}
+      {...placesDraftPopover(event, () => block)}
       class={cn(
         "absolute overflow-hidden rounded-(--radius-sm) ring-1 ring-background",
         FOCUS_RING,
@@ -163,7 +163,6 @@ export function AllDayBarBlock(props: {
 }) {
   let block: ViewRef | undefined
   const event = () => props.bar().item.event
-  placesDraftPopover(event, () => block)
   const paint = () => paintOf(event())
   const role = () => dragRole(event())
 
@@ -187,6 +186,7 @@ export function AllDayBarBlock(props: {
         onPress={(press) => pressBlock(event(), block, press)}
         onContextMenu={(menu) => openEventMenu(event(), block, menu)}
         {...eventDragHandlers({ event, kind: "pill", block: () => block })}
+        {...placesDraftPopover(event, () => block)}
         class={cn(
           "justify-center px-(--event-padding-inline) py-px rounded-(--radius-xs) overflow-hidden",
           FOCUS_RING,

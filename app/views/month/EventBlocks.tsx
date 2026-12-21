@@ -61,7 +61,6 @@ function TimedContent(props: { event: () => CalendarEvent }) {
 
 export function TimedEvent(props: { event: () => CalendarEvent }) {
   let block: ViewRef | undefined
-  placesDraftPopover(props.event, () => block)
   const role = () => dragRole(props.event())
   return (
     <View
@@ -71,6 +70,7 @@ export function TimedEvent(props: { event: () => CalendarEvent }) {
       onPress={(press) => pressBlock(props.event(), block, press)}
       onContextMenu={(menu) => openEventMenu(props.event(), block, menu)}
       {...eventDragHandlers({ event: props.event, kind: "pill", block: () => block })}
+      {...placesDraftPopover(props.event, () => block)}
       class={cn(
         "flex-row gap-1 shrink-0 rounded-(--radius-xs) pr-1",
         FOCUS_RING,
@@ -101,7 +101,6 @@ export function AllDayBarView(props: {
 }) {
   let block: ViewRef | undefined
   const event = () => props.bar().item.event
-  placesDraftPopover(event, () => block)
   const paint = () => paintOf(event())
   const role = () => dragRole(event())
   return (
@@ -112,6 +111,7 @@ export function AllDayBarView(props: {
       onPress={(press) => pressBlock(event(), block, press)}
       onContextMenu={(menu) => openEventMenu(event(), block, menu)}
       {...eventDragHandlers({ event, kind: "pill", block: () => block })}
+      {...placesDraftPopover(event, () => block)}
       class={cn(
         "absolute px-(--event-padding-inline) justify-center overflow-hidden",
         FOCUS_RING,
