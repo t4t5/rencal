@@ -1,13 +1,13 @@
 import { keymap, Overlay, resource, signal, Text, token, untracked, View, type ViewRef } from "nsh"
 
 import { UserIcon } from "@/icons"
-import { typography } from "@/themes"
-import { createOverlayPop } from "@/themes/motion"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
 import { Item, ItemContent, ItemMedia, RemoveItemButton } from "@/ui/item"
 import { POPUP_SURFACE } from "@/ui/popover"
 import { StatusDot } from "@/ui/status-dot"
+import { typography } from "@/ui/theme"
+import { createOverlayPop } from "@/ui/theme/motion"
 import { Tooltip } from "@/ui/tooltip"
 
 import { api, type Contact } from "@/api"

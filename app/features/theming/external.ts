@@ -3,9 +3,9 @@
  * properties become tokens. Selectors nested in it have nothing to style here,
  * as there's no CSS, so they're dropped and counted for the Themes page to report.
  */
-import type { ThemeDescriptor } from "@/themes/manifest"
-
 import type { ExternalTheme } from "@/api"
+
+import type { ThemeDescriptor } from "./registry"
 
 export type ExternalThemeVars = {
   vars: Record<string, string>

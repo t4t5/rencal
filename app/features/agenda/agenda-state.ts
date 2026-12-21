@@ -6,20 +6,16 @@
 import { computed, linkedSignal, signal, untracked, type ViewRef } from "nsh"
 
 import { draftCalEvent } from "@/features/compose/draft"
+import { setActiveEventKey } from "@/features/event-editor/editor-state"
 import { anchorPopover } from "@/features/event-editor/popover"
 
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
+import { eventOverlapsRange } from "@/models/cal-events-range"
 import { dateInViewerZone, epochDay, plainDateFromEpochDay } from "@/models/event-time"
 import { Temporal } from "@/platform/temporal"
 import { activeDate, activeGroup, navigateToDate, setActiveDate } from "@/stores/calendar"
 import { viewerTzid } from "@/stores/clock"
-import {
-  agendaEvents,
-  calendarEvents,
-  eventsSettled,
-  setActiveEventKey,
-  setCalendarEvents,
-} from "@/stores/events"
+import { activeRange, calendarEvents, eventsSettled, setCalendarEvents } from "@/stores/events"
 
 import {
   type AgendaItem,
@@ -39,6 +35,12 @@ const jumpDay = linkedSignal<number | null>(() => {
   return epochDay(untracked(activeDate))
 })
 const selection = signal<AgendaItem | null>(null)
+
+// Other views can keep extra days loaded outside the agenda's active range.
+const agendaEvents = computed(() => {
+  const range = activeRange()
+  return calendarEvents().filter((event) => eventOverlapsRange(event, range))
+})
 
 const listedEvents = computed(() => {
   const draft = draftCalEvent()

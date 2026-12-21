@@ -1,12 +1,12 @@
 import { resource, signal, Text, View } from "nsh"
 
-import { typography } from "@/themes"
-import { eventPaint } from "@/themes/event-paint"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
 import { ErrorText } from "@/ui/error-text"
 import { Select } from "@/ui/select"
+import { typography } from "@/ui/theme"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import {
   api,

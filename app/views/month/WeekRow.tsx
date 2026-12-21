@@ -2,10 +2,10 @@ import { computed, Text, View } from "nsh"
 
 import { draftCardOpen } from "@/features/compose/draft"
 import { createEventAt, createSelection } from "@/features/event-drag/drag"
-import { type AllDayBar, type DayRange, layoutAllDay } from "@/views/layout"
+import { type AllDayBar, type DayRange, layoutAllDay } from "@/views/shared/layout"
 
-import { typography } from "@/themes"
 import { cn, FOCUS_RING } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
 import { epochDay, formatMonth, isoWeekNumber } from "@/models/event-time"

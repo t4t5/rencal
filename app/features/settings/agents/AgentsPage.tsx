@@ -3,10 +3,10 @@ import { Button as BaseButton } from "nsh/base"
 
 import { SettingsContent, SettingsRow, SettingsSection } from "@/features/settings/SettingsContent"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { ErrorText } from "@/ui/error-text"
 import { Switch } from "@/ui/switch"
+import { typography } from "@/ui/theme"
 
 import { api, getErrorMessage, type Skill, type SkillsStatus } from "@/api"
 

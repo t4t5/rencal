@@ -4,10 +4,10 @@ import { Button as BaseButton } from "nsh/base"
 import { lastTimedRange } from "@/features/event-editor/last-timed-range"
 
 import { ArrowRightIcon, ClockIcon, UndoIcon } from "@/icons"
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { ItemMedia } from "@/ui/item"
+import { typography } from "@/ui/theme"
 import { Tooltip } from "@/ui/tooltip"
 
 import {

@@ -1,11 +1,11 @@
 import { computed, effect, Scroll, signal, Text, View } from "nsh"
 
-import { paintOf } from "@/views/event-block"
+import { paintOf } from "@/views/shared/event-block"
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/icons"
-import { emphasis, typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
+import { emphasis, typography } from "@/ui/theme"
 
 import type { CalendarEvent } from "@/models/cal-events"
 import { epochDay, formatMonth, startOfWeek } from "@/models/event-time"

@@ -1,8 +1,8 @@
 import { Text } from "nsh"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { Kbd, KbdGroup } from "@/ui/kbd"
+import { typography } from "@/ui/theme"
 import { Tooltip } from "@/ui/tooltip"
 
 import { formatHotkeyKey } from "./ShortcutKeys"

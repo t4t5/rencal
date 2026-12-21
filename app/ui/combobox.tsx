@@ -2,8 +2,8 @@ import type { ViewRef } from "nsh"
 import { cleanup, Keyboard, signal, split, Text, View } from "nsh"
 import { Combobox as BaseCombobox, type ComboboxProps } from "nsh/base"
 
-import { typography } from "@/themes"
-import { POP_END, popStart, popTransition } from "@/themes/motion"
+import { typography } from "@/ui/theme"
+import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import { BlurOnPressOutside } from "./blur-on-press-outside"
 import { cn } from "./cn"

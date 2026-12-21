@@ -2,7 +2,7 @@
 import { computed, signal } from "nsh"
 
 import { displayedEvents } from "@/features/event-drag/drag"
-import { type AllDayBar, layoutAllDay } from "@/views/layout"
+import { type AllDayBar, layoutAllDay } from "@/views/shared/layout"
 
 import type { CalendarEvent } from "@/models/cal-events"
 import { epochDay, plainDateFromEpochDay, startOfWeek, today } from "@/models/event-time"

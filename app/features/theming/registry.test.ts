@@ -1,6 +1,6 @@
 import { describe, expect, test as it } from "nsh/test"
 
-import { BUILTIN_DESCRIPTORS, getDeclaredAppearance, type ThemeDescriptor } from "@/themes/manifest"
+import { BUILTIN_DESCRIPTORS, getDeclaredAppearance, type ThemeDescriptor } from "./registry"
 
 describe("getDeclaredAppearance", () => {
   it("resolves built-in and plugin themes from the active registry", () => {

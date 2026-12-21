@@ -4,12 +4,12 @@ import { MoreMenu } from "@/features/settings/MoreMenu"
 import { SettingsContent, SettingsItem, SettingsSection } from "@/features/settings/SettingsContent"
 
 import { CalendarIcon, PlusIcon } from "@/icons"
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
 import { ErrorText } from "@/ui/error-text"
 import { MenuItem } from "@/ui/menu"
+import { typography } from "@/ui/theme"
 import { Tooltip } from "@/ui/tooltip"
 
 import { api, getErrorMessage, type Calendar, type ProviderInfo } from "@/api"

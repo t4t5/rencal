@@ -1,8 +1,8 @@
 import { Text } from "nsh"
 
-import { typography } from "@/themes"
 import { Checkbox } from "@/ui/checkbox"
 import { cn } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 
 export function AllDayCheckbox(props: {
   checked: boolean

@@ -7,14 +7,14 @@ import { findProvider, getProviderDisplayName } from "@/features/settings/accoun
 import { loadProviders, providers } from "@/features/settings/accounts/providers"
 
 import { CalendarIcon, ChevronDownIcon, PlusIcon, RssIcon } from "@/icons"
-import { typography } from "@/themes"
-import { eventPaint } from "@/themes/event-paint"
 import { Button } from "@/ui/button"
 import { Checkbox } from "@/ui/checkbox"
 import { cn } from "@/ui/cn"
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
 import { ErrorText } from "@/ui/error-text"
 import { Menu, MenuItem } from "@/ui/menu"
+import { typography } from "@/ui/theme"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import { api, type Calendar, getErrorMessage } from "@/api"
 import { toast } from "@/platform/toast"

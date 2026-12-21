@@ -4,7 +4,7 @@ import { draftCardOpen } from "@/features/compose/draft"
 import { displayedEvents } from "@/features/event-drag/drag"
 import { pressEventAt } from "@/features/event-editor/popover"
 
-import { appliedTheme } from "@/themes"
+import { appliedTheme } from "@/ui/theme"
 
 import type { ExternalView } from "@/api"
 import type { DateRange } from "@/models/date-range"

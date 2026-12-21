@@ -1,9 +1,9 @@
 import { signal, Text, View } from "nsh"
 
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { ErrorText } from "@/ui/error-text"
+import { typography } from "@/ui/theme"
 
 import { getErrorMessage } from "@/api"
 

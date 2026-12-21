@@ -1,10 +1,10 @@
 import { Text, View } from "nsh"
 
-import { typography } from "@/themes"
-import { eventPaint } from "@/themes/event-paint"
 import { cn } from "@/ui/cn"
 import { ItemContent, ItemMedia } from "@/ui/item"
 import { Select } from "@/ui/select"
+import { typography } from "@/ui/theme"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import type { Calendar } from "@/api"
 import { calendarOf, calendars } from "@/stores/calendar"

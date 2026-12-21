@@ -2,7 +2,7 @@ import { split } from "nsh"
 import { Command as BaseCommand, type CommandProps } from "nsh/base"
 
 import { SearchIcon } from "@/icons"
-import { typography } from "@/themes"
+import { typography } from "@/ui/theme"
 
 import { cn } from "./cn"
 

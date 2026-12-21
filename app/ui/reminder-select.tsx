@@ -1,7 +1,7 @@
 import { type JSX, signal, Text, token, View } from "nsh"
 
 import { BellIcon } from "@/icons"
-import { typography } from "@/themes"
+import { typography } from "@/ui/theme"
 
 import { cn } from "./cn"
 import { Combobox } from "./combobox"

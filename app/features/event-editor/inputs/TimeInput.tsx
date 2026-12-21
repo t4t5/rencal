@@ -1,9 +1,9 @@
 import { type JSX, signal, Text, token, View } from "nsh"
 
 import { ChevronDownIcon } from "@/icons"
-import { controlSurface, typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { Combobox } from "@/ui/combobox"
+import { controlSurface, typography } from "@/ui/theme"
 
 import { type EventTime, formatWallclockTime, isAllDay, wallclockTime } from "@/models/event-time"
 import { isMacOS } from "@/platform/os"

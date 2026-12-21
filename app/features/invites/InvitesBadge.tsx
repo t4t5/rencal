@@ -4,9 +4,9 @@ import { Button as BaseButton } from "nsh/base"
 import { RsvpBar } from "@/features/event-editor/inputs/RsvpBar"
 import { CommandTooltip } from "@/features/shortcuts/CommandTooltip"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { Popover } from "@/ui/popover"
+import { typography } from "@/ui/theme"
 
 import { api } from "@/api"
 import { eventKey, type CalendarEvent } from "@/models/cal-events"

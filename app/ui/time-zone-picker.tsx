@@ -1,6 +1,6 @@
 import { computed, type JSX, Text, View } from "nsh"
 
-import { typography } from "@/themes"
+import { typography } from "@/ui/theme"
 
 import {
   type EventTime,

@@ -2,10 +2,10 @@ import { openUrl, Text, token, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import { GoogleMeetIcon, VideoIcon } from "@/icons"
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Item, ItemContent, ItemMedia, RemoveItemButton } from "@/ui/item"
+import { typography } from "@/ui/theme"
 
 import type { Calendar } from "@/api"
 import {

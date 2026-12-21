@@ -1,9 +1,9 @@
 import { computed, Text } from "nsh"
 
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
+import { typography } from "@/ui/theme"
 
 import { closeDeleteDialog, deleteAll, deleteFuture, deleteTarget, deleteThis } from "./delete"
 

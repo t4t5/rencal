@@ -1,7 +1,7 @@
 import { type JSX, Scroll, Text, View } from "nsh"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 
 /** A page's scrolling column. */
 export function SettingsContent(props: {

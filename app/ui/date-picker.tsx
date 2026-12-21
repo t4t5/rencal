@@ -1,7 +1,7 @@
 import { type JSX, signal, Text, View } from "nsh"
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/icons"
-import { typography } from "@/themes"
+import { typography } from "@/ui/theme"
 
 import {
   epochDay,

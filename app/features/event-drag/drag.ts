@@ -29,11 +29,12 @@ import {
 import { getLastEventEndTime } from "@/features/compose/active-day-draft"
 import { defaultCalendarId, draftCalEvent, openDraftPopover } from "@/features/compose/draft"
 import { isDraftEvent } from "@/features/compose/draft-to-event"
+import { setActiveEventKey } from "@/features/event-editor/editor-state"
 import { anchorPopoverAt } from "@/features/event-editor/popover"
 import { pendingEdits, requestSave } from "@/features/event-editor/recurrence"
 import { withPendingEdits } from "@/features/event-editor/recurrence-edit"
 
-import { eventPaint } from "@/themes/event-paint"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import { eventKey, withDates, type CalendarEvent } from "@/models/cal-events"
 import {
@@ -51,7 +52,7 @@ import {
 import { isEventReadonly } from "@/models/event-utils"
 import type { Temporal } from "@/platform/temporal"
 import { calendars } from "@/stores/calendar"
-import { calendarEvents, setActiveEventKey } from "@/stores/events"
+import { calendarEvents } from "@/stores/events"
 
 import { dayArea, dayAt, type DayArea, type Rect } from "./day-hits"
 import {

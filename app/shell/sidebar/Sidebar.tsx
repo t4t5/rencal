@@ -3,10 +3,11 @@ import { View } from "nsh"
 import { inspectable } from "@/dev/annotate/inspect"
 import { Agenda } from "@/features/agenda/Agenda"
 import { Minical } from "@/features/minical/Minical"
+import { isWideWindow } from "@/shell/window"
 
 import { cn } from "@/ui/cn"
 
-import { isWideWindow, sidebarCollapsed } from "@/stores/view"
+import { sidebarCollapsed } from "@/stores/sidebar"
 
 import { SidebarHeader } from "./SidebarHeader"
 

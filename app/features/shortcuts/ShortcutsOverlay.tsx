@@ -2,10 +2,10 @@ import { computed, Scroll, signal, Text, View } from "nsh"
 import { Sheet } from "nsh/base"
 
 import { CloseIcon, SearchIcon } from "@/icons"
-import { emphasis, typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
+import { emphasis, typography } from "@/ui/theme"
 
 import { ShortcutKeys } from "./ShortcutKeys"
 import {

@@ -1,6 +1,6 @@
 import { Text } from "nsh"
 
-import { typography } from "@/themes"
+import { typography } from "@/ui/theme"
 
 import { cn } from "./cn"
 

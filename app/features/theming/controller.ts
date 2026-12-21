@@ -4,6 +4,8 @@
  */
 import { colorScheme, computed, effect, setColorScheme, signal, untracked } from "nsh"
 
+import { type Appearance, applyTheme, type Vars } from "@/ui/theme"
+
 import {
   api,
   type ExternalTheme,
@@ -14,19 +16,17 @@ import {
 } from "@/api"
 import { logger } from "@/platform/logger"
 
-import builtin from "./builtin.json"
 import { externalThemeDescriptor, parseThemeCss } from "./external"
 import { loadThemeFonts } from "./fonts"
-import { applyTheme, type Vars } from "./index"
+import { omarchyVars } from "./omarchy"
 import {
-  type Appearance,
   BUILTIN_DESCRIPTORS,
+  builtinVars,
   getDeclaredAppearance,
   isOmarchy,
   omarchyDescriptor,
   type ThemeDescriptor,
-} from "./manifest"
-import { omarchyVars } from "./omarchy"
+} from "./registry"
 import {
   cycleTheme as nextCycled,
   DEFAULT_THEME_SETTINGS,
@@ -81,7 +81,7 @@ export function themeVars(id: string): Vars {
   if (isOmarchy(id) && palette) return omarchyVars(palette)
   const external = externalThemeList().find((theme) => theme.id === id)
   if (external) return parseThemeCss(external.css).vars
-  return (builtin as Record<string, Vars>)[id] ?? {}
+  return builtinVars(id)
 }
 
 /** How many selectors of a theme's CSS NSH can't draw. */

@@ -17,19 +17,20 @@ import {
 
 import { isDraftEvent } from "@/features/compose/draft-to-event"
 import { triggerDelete } from "@/features/event-editor/delete"
+import { activeEvent } from "@/features/event-editor/editor-state"
 import { pressEvent } from "@/features/event-editor/popover"
 import { AddAccountModal } from "@/features/settings/accounts/AddAccountModal"
 import { calendarCovered, eventOpen } from "@/features/shortcuts/command-dispatch"
 
 import { VideoIcon } from "@/icons"
-import { emphasis, typography } from "@/themes"
-import { eventPaint } from "@/themes/event-paint"
 import { Button } from "@/ui/button"
 import { cn, FOCUS_RING } from "@/ui/cn"
+import { emphasis, typography } from "@/ui/theme"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
 import { MONTHS_TO_LOAD } from "@/models/cal-events-range"
-import { getMeetingUrl, hasVideoMeeting, isWithinJoinWindow } from "@/models/conference"
+import { getMeetingUrl, hasVideoMeeting } from "@/models/conference"
 import type { DateRange } from "@/models/date-range"
 import {
   formatDayMonth,
@@ -48,7 +49,6 @@ import {
 } from "@/stores/calendar"
 import { currentDay, now, viewerTzid } from "@/stores/clock"
 import {
-  activeEvent,
   eventLoadFailed,
   eventsReady,
   eventsSettled,
@@ -72,6 +72,7 @@ import {
   setAgendaTarget,
   stickyRows,
 } from "./agenda-state"
+import { isWithinJoinWindow } from "./join-window"
 
 // A day header's height: what the sticky header covers when a row scrolls in from above.
 const HEADER_HEIGHT = 32

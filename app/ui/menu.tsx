@@ -6,8 +6,8 @@ import {
   MenuSeparator as BaseMenuSeparator,
 } from "nsh/base"
 
-import { typography } from "@/themes"
-import { POP_END, popStart, popTransition } from "@/themes/motion"
+import { typography } from "@/ui/theme"
+import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import { cn } from "./cn"
 import { POPUP_SURFACE } from "./popover"

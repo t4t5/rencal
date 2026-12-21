@@ -9,8 +9,8 @@
  */
 import { computed, effect, host, mount, signal, type JSX, type ViewRef } from "nsh"
 
-import { applyTheme } from "@/themes"
 import { DatePicker as BaseDatePicker, type DatePickerProps } from "@/ui/date-picker"
+import { applyTheme } from "@/ui/theme"
 
 import { type EventTime, epochDay, getViewerTzid, setViewerTzid } from "@/models/event-time"
 import { Temporal } from "@/platform/temporal"
@@ -58,7 +58,7 @@ export {
   layoutTimed,
   type TimedBlock,
   type TimedRange,
-} from "@/views/layout"
+} from "@/views/shared/layout"
 export type { WirePaint as EventPaint } from "./protocol"
 
 // renCal's own kit, so plugins look and behave like the rest of the app.
@@ -78,7 +78,7 @@ export {
   PlusIcon,
 } from "@/icons"
 export { cn } from "@/ui/cn"
-export { typography } from "@/themes"
+export { typography } from "@/ui/theme"
 
 /** An event as plugins see it: a curated subset of renCal's, so its refactors don't break them. */
 export interface CalendarEvent {

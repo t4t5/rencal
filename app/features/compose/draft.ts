@@ -8,6 +8,7 @@
  */
 import { batch, computed, signal, untracked } from "nsh"
 
+import { setActiveEventKey, editDraft, editingDraft } from "@/features/event-editor/editor-state"
 import { requestSync } from "@/features/sync/sync"
 
 import { api, getErrorMessage } from "@/api"
@@ -31,13 +32,7 @@ import {
 import { logger } from "@/platform/logger"
 import { toast } from "@/platform/toast"
 import { calendars, navigateToDate } from "@/stores/calendar"
-import {
-  reloadEvents,
-  setActiveEventKey,
-  setCalendarEvents,
-  editDraft,
-  editingDraft,
-} from "@/stores/events"
+import { reloadEvents, setCalendarEvents } from "@/stores/events"
 import { defaultCalendar, defaultReminders } from "@/stores/settings"
 
 import { draftToCalendarEvent } from "./draft-to-event"

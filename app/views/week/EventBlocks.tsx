@@ -3,6 +3,7 @@ import { type AnimatedNode, signal, Text, untracked, View, type ViewRef } from "
 import { dayAt } from "@/features/event-drag/day-hits"
 import { activeDrag, dragRole, eventDragHandlers, isDraggable } from "@/features/event-drag/drag"
 import { type ResizeEdge, resizeEdgeAt } from "@/features/event-drag/event-drag"
+import type { Spanning } from "@/views/month/layout"
 import {
   blockOpacity,
   blockStyle,
@@ -13,12 +14,11 @@ import {
   paintOf,
   pressBlock,
   UNTITLED,
-} from "@/views/event-block"
-import { type AllDayBar, type TimedBlock } from "@/views/layout"
-import type { Spanning } from "@/views/month/layout"
+} from "@/views/shared/event-block"
+import { type AllDayBar, type TimedBlock } from "@/views/shared/layout"
 
-import { typography } from "@/themes"
 import { cn, FOCUS_RING } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 import { Tooltip } from "@/ui/tooltip"
 
 import { DAY_MINUTES, formatTime } from "@/models/event-time"

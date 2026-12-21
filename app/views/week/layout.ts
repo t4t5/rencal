@@ -2,8 +2,8 @@
 import { computed, signal } from "nsh"
 
 import { displayedEvents } from "@/features/event-drag/drag"
-import { layoutTimed, type TimedBlock, type TimedRange } from "@/views/layout"
 import type { Spanning } from "@/views/month/layout"
+import { layoutTimed, type TimedBlock, type TimedRange } from "@/views/shared/layout"
 
 import type { CalendarEvent } from "@/models/cal-events"
 import {

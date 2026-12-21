@@ -9,19 +9,19 @@ import { CommandTooltip } from "@/features/shortcuts/CommandTooltip"
 import { formatHotkeyKey } from "@/features/shortcuts/ShortcutKeys"
 import { actionKeys, composeNewEvent } from "@/features/shortcuts/command-dispatch"
 import { SyncStatus } from "@/features/sync/SyncStatus"
-import { resolveView, views } from "@/views/manifest"
+import { activeView, setCalendarView, views } from "@/features/view-switching/views"
 
 import { CheckIcon, ChevronDownIcon, PlusIcon, SettingsIcon, SidebarIcon } from "@/icons"
-import { controlSurface, typography } from "@/themes"
 import { Button, buttonClass, buttonLabelClass } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Menu, MenuItem } from "@/ui/menu"
+import { controlSurface, typography } from "@/ui/theme"
 
 import { formatGroupName, getGroupOptions } from "@/models/calendar-groups"
 import { today } from "@/models/event-time"
 import { activeGroup, navigateToDate, setActiveGroup } from "@/stores/calendar"
 import { groups } from "@/stores/settings"
-import { calendarView, setCalendarView, sidebarCollapsed, toggleSidebar } from "@/stores/view"
+import { sidebarCollapsed, toggleSidebar } from "@/stores/sidebar"
 
 /** A dropdown that looks like a secondary button, as the old select button did. */
 function SelectMenu(props: { label: string; children?: JSX.Element }) {
@@ -55,11 +55,11 @@ function CalendarViewDropdown() {
   const shortcut = (id: string) =>
     actionKeys(`view.switch:${id}`)?.split("+").map(formatHotkeyKey).join("+")
   return (
-    <SelectMenu label={resolveView(calendarView()).name}>
+    <SelectMenu label={activeView().name}>
       <Each of={views()} key={(view) => view.id}>
         {(view) => (
           <MenuItem class="gap-3" onSelect={() => setCalendarView(view().id)}>
-            <CheckSlot checked={resolveView(calendarView()).id === view().id} />
+            <CheckSlot checked={activeView().id === view().id} />
             <Text class={cn(typography.body(), "flex-1")}>{view().name}</Text>
             <If when={shortcut(view().id)}>
               {(keys) => (

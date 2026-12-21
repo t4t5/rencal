@@ -1,7 +1,5 @@
 import type { Calendar, ConferenceProvider as RpcConferenceProvider } from "rencal/native"
 
-import type { EventDateInfo } from "./event-time"
-
 export type ConferenceProvider = RpcConferenceProvider
 
 export type EventConference =
@@ -60,15 +58,6 @@ export const getMeetingUrl = (event: {
   event.conference?.status === "live"
     ? event.conference.url
     : (detectConference(event.location)?.url ?? null)
-
-/** How long before an event starts that its "Join" button appears. */
-export const JOIN_LEAD_MINUTES = 10
-
-/** Whether an event is about to start, or still in progress, so a "Join" button makes sense. */
-export const isWithinJoinWindow = (
-  dateInfo: Pick<EventDateInfo, "startMs" | "endMs">,
-  nowMs: number,
-): boolean => nowMs >= dateInfo.startMs - JOIN_LEAD_MINUTES * 60_000 && nowMs < dateInfo.endMs
 
 /** The conference provider renCal can provision for events on this calendar, if any. */
 export const calendarConferenceProvider = (calendar?: Calendar): ConferenceProvider | null =>

@@ -1,9 +1,9 @@
 import { effect, resource, signal, Text, View } from "nsh"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/ui/dialog"
 import { ErrorText } from "@/ui/error-text"
+import { typography } from "@/ui/theme"
 
 import { api, getErrorMessage } from "@/api"
 import { toast } from "@/platform/toast"

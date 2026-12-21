@@ -2,12 +2,14 @@
 import { openUrl, platform } from "nsh"
 import { type MenuItem, Menu } from "nsh/desktop"
 
+import { BUILTIN_VIEWS } from "@/views/manifest"
+
 import { runSafely } from "./command-dispatch"
 
 const WEBSITE_URL = "https://rencal.org"
 const ISSUES_URL = "https://github.com/t4t5/rencal/issues/new"
 
-const command = (label: string, action: string, shortcut: string): MenuItem => ({
+const command = (label: string, action: string, shortcut?: string): MenuItem => ({
   label,
   shortcut,
   onSelect: () => runSafely({ command: action }, "menu"),
@@ -55,11 +57,9 @@ export function setAppMenu() {
     {
       label: "View",
       submenu: [
-        // Views use Cmd+<digit> to avoid clobbering system Cmd+W (close) / Cmd+M (minimize).
-        command("Day", "view.switch:day", "mod+1"),
-        command("Week", "view.switch:week", "mod+2"),
-        command("Month", "view.switch:month", "mod+3"),
-        command("Year", "view.switch:year", "mod+4"),
+        ...BUILTIN_VIEWS.map(({ id, name, menuShortcut }) =>
+          command(name, `view.switch:${id}`, menuShortcut),
+        ),
         { type: "separator" },
         command("Go to Today", "date.today", "mod+t"),
         command("Go to Date…", "date.go", "mod+g"),

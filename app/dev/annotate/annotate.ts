@@ -7,13 +7,14 @@ import { Clipboard, signal, windowSize } from "nsh"
 
 import { draftPopoverOpen } from "@/features/compose/draft"
 import { dayAt } from "@/features/event-drag/day-hits"
+import { activeEvent } from "@/features/event-editor/editor-state"
 import { searchOpen } from "@/features/search/search"
 import { settingsOpen, settingsTab } from "@/features/settings/window-state"
 import { paletteOpen, shortcutsOpen } from "@/features/shortcuts/command-dispatch"
-import { resolveView } from "@/views/manifest"
+import { activeTheme } from "@/features/theming/controller"
+import { activeView } from "@/features/view-switching/views"
 
-import { activeAppearance } from "@/themes"
-import { activeTheme } from "@/themes/controller"
+import { activeAppearance } from "@/ui/theme"
 
 import { isAnnotateEnabled, saveScreenshot } from "@/api/internal"
 import type { CalendarEvent } from "@/models/cal-events"
@@ -26,9 +27,9 @@ import {
 } from "@/models/event-time"
 import { toast } from "@/platform/toast"
 import { activeDate } from "@/stores/calendar"
-import { activeEvent, calendarEvents } from "@/stores/events"
+import { calendarEvents } from "@/stores/events"
 import { timeFormat } from "@/stores/settings"
-import { calendarView, sidebarCollapsed } from "@/stores/view"
+import { sidebarCollapsed } from "@/stores/sidebar"
 
 import { measureRegions, type Region, regionsAt } from "./inspect"
 
@@ -175,7 +176,7 @@ function appState(): string[] {
     shortcutsOpen() && "shortcuts sheet",
   ].filter(Boolean)
   return [
-    `View: ${resolveView(calendarView()).id}, on ${activeDate().toString()}`,
+    `View: ${activeView().id}, on ${activeDate().toString()}`,
     `Window: ${Math.round(size.width)}×${Math.round(size.height)}${sidebarCollapsed() ? ", sidebar collapsed" : ""}`,
     `Theme: ${activeTheme()} (${activeAppearance()})`,
     `Open: ${open.length ? open.join(", ") : "nothing"}`,

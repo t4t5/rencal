@@ -2,11 +2,11 @@ import { signal, Text, token } from "nsh"
 import { RRule, type RRuleSet } from "rrule"
 
 import { CheckIcon, RepeatIcon } from "@/icons"
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { ItemContent, ItemMedia } from "@/ui/item"
 import { Menu, MenuItem } from "@/ui/menu"
 import { SelectTrigger } from "@/ui/select"
+import { typography } from "@/ui/theme"
 
 import type { EventTime } from "@/models/event-time"
 

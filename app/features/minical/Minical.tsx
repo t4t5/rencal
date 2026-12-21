@@ -4,10 +4,10 @@ import { inspectable } from "@/dev/annotate/inspect"
 import { registerFlyTarget } from "@/features/compose/FlyAnimation"
 
 import { ChevronDownIcon, ChevronUpIcon } from "@/icons"
-import { emphasis, typography } from "@/themes"
-import { eventPaint } from "@/themes/event-paint"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
+import { emphasis, typography } from "@/ui/theme"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import {
   epochDay,

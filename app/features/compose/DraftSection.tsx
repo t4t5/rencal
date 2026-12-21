@@ -13,8 +13,8 @@ import {
 import { createPopupStops, STOP_PLACE } from "@/features/event-editor/popup-stops"
 import { calendarCovered } from "@/features/shortcuts/command-dispatch"
 
-import { COMPOSE_ANIMATION } from "@/themes/motion"
 import { cn } from "@/ui/cn"
+import { COMPOSE_ANIMATION } from "@/ui/theme/motion"
 
 import { ComposeEventInner } from "./ComposeEvent"
 import { bindFlightCard, isFlying, startFlight } from "./FlyAnimation"

@@ -1,5 +1,5 @@
 // Theme editor controls. Keep fallbacks in sync with app/theme.json
-// and the derived values in app/themes/index.ts.
+// and the derived values in app/ui/theme/index.ts.
 export type TokenControl =
   | { kind: "color" }
   | { kind: "range"; min: number; max: number; unit: "px" | "%" }

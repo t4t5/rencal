@@ -1,24 +1,24 @@
 import { mount, signal, Text, View } from "nsh"
 
 import { dropFiles, startIcsImport } from "@/features/ics-import/ics-import"
+import { startPluginViews } from "@/features/plugin-views/plugin-views"
 import { GlobalShortcuts } from "@/features/shortcuts/GlobalShortcuts"
 import { startSync } from "@/features/sync/sync"
+import { startThemes } from "@/features/theming/controller"
 import { startUpdates } from "@/features/update/update"
+import { loadCalendarView } from "@/features/view-switching/views"
 import { Main } from "@/shell/Main"
 import { Overlays } from "@/shell/Overlays"
 import { startDeepLinks } from "@/shell/deep-links"
 import { Sidebar } from "@/shell/sidebar/Sidebar"
-import { startWindow } from "@/shell/window"
-import { startPluginViews } from "@/views/plugin-views"
-
-import { startThemes } from "@/themes/controller"
+import { isWideWindow, startWindow } from "@/shell/window"
 
 import { loadLocalStorage } from "@/platform/local-storage"
 import { loadCalendars } from "@/stores/calendar"
 import { startClock } from "@/stores/clock"
 import { startEventStore } from "@/stores/events"
 import { loadSettings } from "@/stores/settings"
-import { isWideWindow, loadViewState } from "@/stores/view"
+import { loadSidebarState } from "@/stores/sidebar"
 
 import "./fonts/GeistMono-Regular.ttf"
 
@@ -27,7 +27,8 @@ const failure = signal<string | null>(null)
 
 async function start() {
   await loadLocalStorage()
-  loadViewState()
+  loadCalendarView()
+  loadSidebarState()
   await loadSettings()
   await loadCalendars()
   await startThemes()

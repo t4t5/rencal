@@ -1,9 +1,9 @@
 import { Overlay, Text, View } from "nsh"
 
-import { paintOf, UNTITLED } from "@/views/event-block"
+import { paintOf, UNTITLED } from "@/views/shared/event-block"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 
 import { formatTime, isAllDay } from "@/models/event-time"
 import { timeFormat } from "@/stores/settings"

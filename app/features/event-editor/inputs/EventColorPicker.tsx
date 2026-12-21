@@ -3,9 +3,9 @@ import { View } from "nsh"
 import { EVENT_COLORS } from "@/features/event-editor/event-colors"
 
 import { CheckIcon } from "@/icons"
-import { eventPaint } from "@/themes/event-paint"
 import { Button } from "@/ui/button"
 import { Menu, MenuItem } from "@/ui/menu"
+import { eventPaint } from "@/ui/theme/event-paint"
 import { Tooltip } from "@/ui/tooltip"
 
 import type { Calendar } from "@/api"

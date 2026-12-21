@@ -1,9 +1,9 @@
 import { computed, effect, reduceMotion, View, type ViewRef } from "nsh"
 
 import { PlusIcon } from "@/icons"
-import { COMPOSE_ANIMATION } from "@/themes/motion"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
+import { COMPOSE_ANIMATION } from "@/ui/theme/motion"
 import { Tooltip } from "@/ui/tooltip"
 
 import { ComposeEventInput } from "./ComposeEventInput"

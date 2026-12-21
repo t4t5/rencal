@@ -1,7 +1,7 @@
 import { split } from "nsh"
 import { Input as BaseInput, type InputProps } from "nsh/base"
 
-import { controlSurface, typography } from "@/themes"
+import { controlSurface, typography } from "@/ui/theme"
 
 import { BLUR_KEYS, type BlurProps, withBlurOnPressOutside } from "./blur-on-press-outside"
 import { cn } from "./cn"

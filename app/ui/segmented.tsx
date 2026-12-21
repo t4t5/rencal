@@ -1,7 +1,7 @@
 import { Text } from "nsh"
 import { Tab, Tabs } from "nsh/base"
 
-import { buttonSurface, controlSurface, typography } from "@/themes"
+import { buttonSurface, controlSurface, typography } from "@/ui/theme"
 
 import { cn } from "./cn"
 

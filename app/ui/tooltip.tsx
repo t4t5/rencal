@@ -1,8 +1,8 @@
 import { type JSX, Text } from "nsh"
 import { Tooltip as BaseTooltip } from "nsh/base"
 
-import { typography } from "@/themes"
-import { POP_END, popStart, popTransition } from "@/themes/motion"
+import { typography } from "@/ui/theme"
+import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import { cn } from "./cn"
 

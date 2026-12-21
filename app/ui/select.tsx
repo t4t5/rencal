@@ -2,8 +2,8 @@ import { type JSX, split, Text, token, View } from "nsh"
 import { Select as BaseSelect, type SelectEntry, type SelectProps } from "nsh/base"
 
 import { CheckIcon, ChevronDownIcon } from "@/icons"
-import { controlSurface, typography } from "@/themes"
-import { POP_END, popStart, popTransition } from "@/themes/motion"
+import { controlSurface, typography } from "@/ui/theme"
+import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import { cn } from "./cn"
 import { POPUP_SURFACE } from "./popover"

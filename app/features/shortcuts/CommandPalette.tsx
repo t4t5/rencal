@@ -4,11 +4,11 @@ import type { CommandEntry, CommandItem } from "nsh/base"
 import { parseEventText } from "@/features/compose/magic-parser"
 
 import { CheckIcon, ChevronRightIcon } from "@/icons"
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { Command } from "@/ui/command"
 import { Dialog } from "@/ui/dialog"
 import { Kbd, KbdGroup } from "@/ui/kbd"
+import { typography } from "@/ui/theme"
 
 import { dateInViewerZone, formatLongDate } from "@/models/event-time"
 

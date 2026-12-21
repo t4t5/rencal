@@ -3,12 +3,11 @@
  * ranges they show. A reload refetches what is wanted and drops the rest, so
  * `events-changed` from the backend is all that keeps this current.
  */
-import { batch, computed, effect, signal, untracked } from "nsh"
+import { batch, effect, signal, untracked } from "nsh"
 
 import { api, getErrorMessage } from "@/api"
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
 import {
-  eventOverlapsRange,
   getStartRangeForDate,
   mergeEvents,
   subtractRanges,
@@ -20,9 +19,6 @@ import { toast } from "@/platform/toast"
 import { activeDate, visibleSlugs } from "@/stores/calendar"
 
 const loadedEvents = signal<CalendarEvent[]>([])
-// The sheet and popover show the same editor, for either a draft or one event.
-const DRAFT = Symbol("draft")
-const editor = signal<string | typeof DRAFT | null>(null)
 const heldRanges = new Set<DateRange>()
 // Follows `wantedRange` once its events are in, so the agenda never lists a gap.
 const activeRangeValue = signal<DateRange>(getStartRangeForDate(activeDate()))
@@ -35,17 +31,6 @@ export const activeRange = () => activeRangeValue()
 /** At least one load has succeeded. */
 export const eventsReady = () => ready()
 export const eventLoadFailed = () => failed()
-
-export const activeEvent = computed(() => {
-  const key = editor()
-  return typeof key === "string"
-    ? (loadedEvents().find((event) => eventKey(event) === key) ?? null)
-    : null
-})
-
-export const setActiveEventKey = (key: string | null) => editor.set(key)
-export const editingDraft = computed(() => editor() === DRAFT)
-export const editDraft = () => editor.set(DRAFT)
 
 export const setCalendarEvents = (update: (events: CalendarEvent[]) => CalendarEvent[]) =>
   loadedEvents.update(update)
@@ -155,8 +140,3 @@ export function startEventStore() {
   api.notifications.listen("events-changed", () => void reloadEvents())
   subscribeViewerTzid(() => void reloadEvents())
 }
-
-/** The loaded events the agenda lists. */
-export const agendaEvents = computed(() =>
-  loadedEvents().filter((event) => eventOverlapsRange(event, activeRangeValue())),
-)

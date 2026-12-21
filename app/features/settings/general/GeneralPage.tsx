@@ -9,11 +9,11 @@ import {
   updatePhase,
 } from "@/features/update/update"
 
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { ErrorText } from "@/ui/error-text"
 import { Segmented } from "@/ui/segmented"
 import { Switch } from "@/ui/switch"
+import { typography } from "@/ui/theme"
 
 import { getErrorMessage } from "@/api"
 import { pickPath } from "@/api/internal"

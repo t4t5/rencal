@@ -10,12 +10,12 @@ import { cn } from "@/ui/cn"
 
 import baseline from "@/theme.json"
 
-import type { Appearance } from "./manifest"
 import { createTypography, typographyDefaults } from "./typography"
 
 const BASE_STEP = 5
 const REM = 16
 
+export type Appearance = "light" | "dark"
 export type Vars = Record<string, string>
 
 const BASELINE = baseline.cssVars.theme as Vars

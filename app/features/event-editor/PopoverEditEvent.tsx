@@ -4,16 +4,16 @@ import { annotating } from "@/dev/annotate/annotate"
 import { inspectable } from "@/dev/annotate/inspect"
 import { calendarCovered } from "@/features/shortcuts/command-dispatch"
 
-import { createOverlayPop } from "@/themes/motion"
 import { cn } from "@/ui/cn"
 import { mainDialogOpen } from "@/ui/open-dialogs"
 import { POPUP_SURFACE } from "@/ui/popover"
+import { createOverlayPop } from "@/ui/theme/motion"
 
 import { type CalendarEvent, eventKey } from "@/models/cal-events"
 import { isMacOS } from "@/platform/os"
-import { activeEvent, setActiveEventKey } from "@/stores/events"
 
 import { EditEvent } from "./EditEvent"
+import { activeEvent, setActiveEventKey } from "./editor-state"
 import { EVENT_POPOVER_GAP, EVENT_POPOVER_PADDING, EVENT_POPOVER_WIDTH } from "./event-anchor"
 import { noteDismissed, overlaysFocused, popoverAnchor } from "./popover"
 import { createPopupStops, PopupStops, STOP_PLACE } from "./popup-stops"

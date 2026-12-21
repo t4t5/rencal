@@ -1,5 +1,5 @@
 // The main window itself: its frame, and coming forward when a later launch asks.
-import { appInfo, cleanup, platform, UrlScheme } from "nsh"
+import { appInfo, cleanup, platform, UrlScheme, windowSize } from "nsh"
 import { Application, currentWindow } from "nsh/desktop"
 
 import {
@@ -8,6 +8,11 @@ import {
   openLaunchArgs as sendLaunchArgs,
 } from "@/api/internal"
 import { logger } from "@/platform/logger"
+
+const MD_BREAKPOINT = 768
+
+/** Below md the sidebar fills the window and events open in a sheet. */
+export const isWideWindow = () => windowSize().width >= MD_BREAKPOINT
 
 function openLaunchArgs(args: string[]) {
   void sendLaunchArgs(args).catch((error: unknown) =>

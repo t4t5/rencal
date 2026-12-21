@@ -2,8 +2,8 @@ import { Overlay, Text, View } from "nsh"
 import { Toast, ToastStack } from "nsh/base"
 import { currentWindow, focusedWindow } from "nsh/desktop"
 
-import { typography } from "@/themes"
-import { popStart, popTransition } from "@/themes/motion"
+import { typography } from "@/ui/theme"
+import { popStart, popTransition } from "@/ui/theme/motion"
 
 import { dismissToast, type Toast as ToastData, toasts } from "@/platform/toast"
 

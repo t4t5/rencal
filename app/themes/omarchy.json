@@ -1,0 +1,13 @@
+{
+  "name": "Omarchy (Auto)",
+  "appearance": "dark",
+  "vars": {
+    "background": "#1a1b26",
+    "foreground": "#c0caf5",
+    "muted-foreground": "#9aa5ce",
+    "brand": "#f7768e",
+    "today": "#7dcfff",
+    "surface-tint": "#a7b7ff",
+    "primary": "#7aa2f7"
+  }
+}

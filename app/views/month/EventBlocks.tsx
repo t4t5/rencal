@@ -12,13 +12,13 @@ import {
   paintOf,
   pressBlock,
   UNTITLED,
-} from "@/views/event-block"
-import { type AllDayBar } from "@/views/layout"
+} from "@/views/shared/event-block"
+import { type AllDayBar } from "@/views/shared/layout"
 
-import { typography } from "@/themes"
-import { POP_END, popStart, popTransition } from "@/themes/motion"
 import { cn, FOCUS_RING } from "@/ui/cn"
 import { POPUP_SURFACE } from "@/ui/popover"
+import { typography } from "@/ui/theme"
+import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import type { CalendarEvent } from "@/models/cal-events"
 import { eventKey } from "@/models/cal-events"

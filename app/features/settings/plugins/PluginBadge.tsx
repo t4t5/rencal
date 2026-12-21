@@ -1,7 +1,7 @@
 import { type JSX, Text, View } from "nsh"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 
 import { CONTRIBUTION_LABELS, type PluginListItem } from "./plugin-list"
 

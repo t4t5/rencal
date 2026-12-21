@@ -1,6 +1,6 @@
 import { View } from "nsh"
 
-import type { Vars } from "@/themes"
+import type { Vars } from "@/ui/theme"
 
 // A shortened month whose last two columns are the weekend; today is selected, as on launch.
 const MINICAL_WEEKS = [0, 1, 2, 3]

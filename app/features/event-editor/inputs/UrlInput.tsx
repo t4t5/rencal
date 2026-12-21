@@ -7,11 +7,11 @@ import {
 } from "@/features/event-editor/event-url"
 
 import { ArrowUpRightIcon, LinkIcon, QuestionMarkCircleIcon } from "@/icons"
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { InputInner } from "@/ui/input"
 import { InputGroup } from "@/ui/input-group"
+import { typography } from "@/ui/theme"
 import { Tooltip } from "@/ui/tooltip"
 
 /**

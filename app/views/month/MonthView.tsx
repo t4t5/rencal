@@ -14,12 +14,12 @@ import {
 import { draftCardOpen } from "@/features/compose/draft"
 import { type DayArea, setDayAreas } from "@/features/event-drag/day-hits"
 import { createDragHandlers, setDragScroller } from "@/features/event-drag/drag"
-import { openDayMenu } from "@/views/event-block"
-import { trackWindow } from "@/views/track-window"
-import { holdVisibleDays } from "@/views/visible-range"
+import { openDayMenu } from "@/views/shared/event-block"
+import { trackWindow } from "@/views/shared/track-window"
+import { holdVisibleDays } from "@/views/shared/visible-range"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 
 import { epochDay, plainDateFromEpochDay } from "@/models/event-time"
 import { Temporal } from "@/platform/temporal"

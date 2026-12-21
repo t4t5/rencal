@@ -13,12 +13,12 @@ import {
 import { dayAt, type Rect } from "@/features/event-drag/day-hits"
 import { ShortcutKeys } from "@/features/shortcuts/ShortcutKeys"
 
-import { typography } from "@/themes"
-import { createSettlingMotion, popFrom, popIn } from "@/themes/motion"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
 import { POPUP_SURFACE } from "@/ui/popover"
+import { typography } from "@/ui/theme"
+import { createSettlingMotion, popFrom, popIn } from "@/ui/theme/motion"
 
 import { formatLongDate } from "@/models/event-time"
 

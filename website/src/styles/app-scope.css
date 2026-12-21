@@ -1,4 +1,4 @@
-/* Browser equivalents of app/theme.json and app/themes/index.ts. Theme
+/* Browser equivalents of app/theme.json and app/ui/theme/index.ts. Theme
  * overrides are applied inline so the derived colors follow the active theme. */
 
 /* The app bundles only Geist Mono Regular (with font-synthesis off), so bold
@@ -55,7 +55,7 @@
   --surface-tint: var(--foreground);
   --surface-tint-step: 5%;
 
-  /* Derived tokens — see app/themes/index.ts */
+  /* Derived tokens — see app/ui/theme/index.ts */
   --hover: color-mix(in srgb, var(--surface-tint) var(--surface-tint-step), transparent);
   --secondary: var(--hover);
   --secondary-hover: color-mix(

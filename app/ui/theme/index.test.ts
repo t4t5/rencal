@@ -1,14 +1,14 @@
 import { describe, expect, test as it } from "nsh/test"
 
+import classic from "@/themes/classic.json"
+import { themes } from "@/themes/manifest"
+import ren from "@/themes/ren.json"
+
 import baseline from "@/theme.json"
 
-import builtin from "./builtin.json"
-import { parseThemeCss } from "./external"
 import { resolveVars, surfacesOf, themeColors, themeFile, type Vars } from "./index"
-import { BUILTIN_DESCRIPTORS } from "./manifest"
 import { boldableFaces, facesOf, typographyDefaults } from "./typography"
 
-const themes = builtin as Record<string, Vars>
 const tokens = baseline.cssVars.theme as Vars
 
 const LENGTH_OR_FONT = /^(radius|control-|layout-|month-|event-padding|lane-|font-|text-)/
@@ -130,7 +130,7 @@ describe("typography", () => {
       button: false,
       numerical: false,
     })
-    expect(boldableFaces(themeFile(themes.classic!, "dark").cssVars.theme as Vars)).toEqual({
+    expect(boldableFaces(themeFile(classic.vars, "dark").cssVars.theme as Vars)).toEqual({
       heading: true,
       button: true,
       numerical: true,
@@ -187,16 +187,16 @@ describe("surfaces", () => {
 })
 
 describe("built-in themes", () => {
-  for (const { id, appearance } of BUILTIN_DESCRIPTORS) {
+  for (const { id, appearance, vars } of themes) {
     it(`${id} resolves every color token`, async () => {
-      const colors = await themeColors(themes[id] ?? {}, appearance)
+      const colors = await themeColors(vars, appearance)
       const unresolved = colorNames.filter((name) => !/^#[0-9a-f]{8}$/.test(colors[name] ?? ""))
       expect(unresolved).toEqual([])
     })
 
     it(`${id} resolves each color it adds`, async () => {
-      const colors = await themeColors(themes[id] ?? {}, appearance)
-      const added = Object.entries(themes[id] ?? {}).filter(
+      const colors = await themeColors(vars, appearance)
+      const added = Object.entries(vars).filter(
         ([name, value]) => !(name in tokens) && /#|var\(|color-mix|^white$/.test(value),
       )
       const undrawn = /^(font-|text-|surface-tint-step)/
@@ -207,36 +207,11 @@ describe("built-in themes", () => {
   }
 
   it("mixes surfaces as CSS does", async () => {
-    const colors = await themeColors(themes.ren ?? {}, "dark")
+    const colors = await themeColors(ren.vars, "dark")
     expect(colors.background).toBe("#131313ff")
     expect(colors.hover).toBe("#ffffff0d")
     expect(colors.card).toBe("#1f1f1fff")
     expect(colors.overlay).toBe("#00000080")
     expect(colors["primary-hover"]).toBe("#f66b1fff")
-  })
-})
-
-describe("parseThemeCss", () => {
-  it("takes custom properties, and counts the rules it has to drop", () => {
-    const { vars, selectors } = parseThemeCss(`
-      /* @name Theme { not a rule } */
-      --background: #282a36;
-      --shadow:
-        0 0 0 1px red,
-        0 1px 2px black;
-      color: red;
-
-      [data-slot="tabs-list"] {
-        gap: 6px;
-        & > a { --nested: 1px; }
-      }
-      --radius: 4px
-    `)
-    expect(vars).toEqual({
-      background: "#282a36",
-      shadow: "0 0 0 1px red, 0 1px 2px black",
-      radius: "4px",
-    })
-    expect(selectors).toBe(1)
   })
 })

@@ -21,8 +21,8 @@ import {
   SettingsIcon,
   UserIcon,
 } from "@/icons"
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 
 import { setSettingsTab, settingsTab } from "./window-state"
 

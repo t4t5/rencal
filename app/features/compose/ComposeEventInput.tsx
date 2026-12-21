@@ -13,10 +13,10 @@ import {
 import { popupStop, STOP_PLACE } from "@/features/event-editor/popup-stops"
 
 import { CloseIcon } from "@/icons"
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
+import { typography } from "@/ui/theme"
 
 import { flyingText, isFlying, startFlight } from "./FlyAnimation"
 import { createDraftEvent, draftText, isDrafting, setDraftText } from "./draft"

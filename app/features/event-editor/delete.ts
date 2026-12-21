@@ -10,7 +10,9 @@ import { api, getErrorMessage } from "@/api"
 import { deleteRecurringSeries, getStoredEvent, splitRecurringSeriesAt } from "@/api/internal"
 import { type CalendarEvent, eventKey } from "@/models/cal-events"
 import { toast } from "@/platform/toast"
-import { setActiveEventKey, setCalendarEvents } from "@/stores/events"
+import { setCalendarEvents } from "@/stores/events"
+
+import { setActiveEventKey } from "./editor-state"
 
 const target = signal<CalendarEvent | null>(null)
 

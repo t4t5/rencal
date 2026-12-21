@@ -1,11 +1,11 @@
 import { cleanup, openUrl, signal, Text, View } from "nsh"
 
-import { pluginViews, supportsPluginViews } from "@/views/plugin-views"
+import { pluginViews, supportsPluginViews } from "@/features/plugin-views/plugin-views"
 
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { ErrorText } from "@/ui/error-text"
+import { typography } from "@/ui/theme"
 
 import { api, getErrorMessage } from "@/api"
 import { toast } from "@/platform/toast"

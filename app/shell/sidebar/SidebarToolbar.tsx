@@ -7,12 +7,11 @@ import { SearchButton } from "@/features/search/SearchButton"
 import { openSettings } from "@/features/settings/window-state"
 import { CommandTooltip } from "@/features/shortcuts/CommandTooltip"
 import { SyncStatus } from "@/features/sync/SyncStatus"
+import { isWideWindow } from "@/shell/window"
 
 import { SettingsIcon } from "@/icons"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
-
-import { isWideWindow } from "@/stores/view"
 
 /** The "+", and in a narrow window what the main header would have held. */
 export function SidebarToolbar() {

@@ -3,8 +3,8 @@ import { Button as BaseButton, Dialog as BaseDialog } from "nsh/base"
 import { currentWindow } from "nsh/desktop"
 
 import { CloseIcon } from "@/icons"
-import { emphasis, typography } from "@/themes"
-import { createSettlingMotion, DIALOG_POP } from "@/themes/motion"
+import { emphasis, typography } from "@/ui/theme"
+import { createSettlingMotion, DIALOG_POP } from "@/ui/theme/motion"
 
 import { cn } from "./cn"
 import { DialogFocus, type FocusClaim } from "./dialog-focus"

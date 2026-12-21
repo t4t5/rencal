@@ -2,9 +2,9 @@ import { Scroll, Text, View } from "nsh"
 import { Sheet } from "nsh/base"
 
 import { CloseIcon } from "@/icons"
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 
 import { PluginBadges } from "./PluginBadge"
 import { createPluginAction, PluginDetails } from "./PluginDetails"

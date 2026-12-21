@@ -27,19 +27,26 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 
 - `native/`: the backend, a workspace of its own: `crates/` holds the config, reminder and plugin contract crates, the plugin indexer and the reminder daemon. `providers/` is where `just providers` puts caldir's provider binaries. Each domain in `routes/` is a typed `#[module]` exported under `rencal/native` (DTOs derive `JsObject` / `PropEnum`, errors map `RpcError` to `JsError` carrying `.kind`, and `nsh check` generates `.nsh/types/rencal/native.d.ts` automatically). `host.rs` is how it reaches the UI: typed `AppEvent`s out via `Backend.onEvent`, URLs opened.
 - `App.tsx` starts everything. `shell/` assembles the window, sidebar, header and overlays from views and features.
-- `views/`: the switchable calendar views, their manifest (`manifest.tsx`), the plugin host and the shared grid layout (`layout/`). Day and week share `week/`. Visible rows or columns are recycled with `views/track-window.ts`.
+- `views/` contains the built-in calendar views. Keep each view's rendering, layout and interactions together. Day and week share `week/`. Only code used by multiple views belongs in `views/shared/`. The SDK also ships `views/shared/layout/`.
+- `themes/` holds one JSON file per built-in palette. The app and website share `themes/manifest.ts`. The baseline tokens live in `theme.json`.
 - `features/`: a directory per capability, with its UI, state, helpers and tests together: `features/sync/` has the indicator, the confirmation dialog and the sync itself. To change something the user can name, start here.
-- `stores/`: state no single feature owns, as module-level signals: loaded events, calendars and the active day, the clock, settings, and the window's layout.
+- `stores/` holds state shared across the app, including loaded events, calendars, the active date, the clock, settings and sidebar visibility. State owned by a feature stays with it even if other features read it.
 - `models/`: calendar values and their rules (event identity, recurrence, event times, groups). Read `../docs/event-time-system.md` before changing event times. Use `EventTime` helpers from `@/models/event-time`.
 - `api/`: the Rust bridge. `@/api` is the public client and `@/api/internal` is for host orchestration. `api/wire/` converts the backend's shapes to `models/` and back.
 - `platform/` holds infrastructure another NSH app could reuse, including storage, logging, the toast queue, `Temporal` and its `Zones` lookup. Keep calendar rules in `models/` and shared app state in `stores/`.
-- `ui/`: the styled kit over `nsh/base`, with only the helpers its components are built from (`cn`, the dialogs' focus and open count). Logic and state belong elsewhere. `themes/`, `theme.json`: tokens, and the event colors derived from them; `themes/index.ts` applies a theme at run time. `icons/` and `fonts/` sit beside them.
+- `ui/` contains reusable controls over `nsh/base` and their helpers. `ui/theme/` renders tokens, typography, motion and event colors. `icons/` and `fonts/` hold assets.
 - `sdk/`: what view plugins import. `../scripts/build-sdk.mjs` ships every file it reaches.
 - `dev/annotate/`: annotate mode and the regions it names.
 - `packaging/`: `linux/` and `macos/` build the distributed packages, `icons/` has the desktop icons. `packaging/macos/package.sh` builds, signs and notarizes the macOS app, DMG and update archive.
 
-Where to look for what spans several of them:
+### Adding a theme or view
 
+- For a built-in theme, copy `themes/nord.json`, set `name`, `appearance` and `vars`, then import it in `themes/manifest.ts` and add it to `builtins` in display order. Use the filename without `.json` as the key. Keep published IDs stable. Omarchy follows the desktop and has a separate fallback palette. `features/theming/` handles selection, persistence, external themes and fonts.
+- For a built-in view, create `views/<id>/` and register the component, source path and optional shortcuts in `views/manifest.ts`. The switcher, command palette and macOS menu use that list. `features/view-switching/` resolves and remembers the selection. `features/plugin-views/` hosts plugin views and handles their requests.
+
+### Other changes that span directories
+
+- `stores/events.ts` owns the event cache. `features/event-editor/editor-state.ts` selects an event or draft for editing. `features/agenda/agenda-state.ts` decides which loaded events to list, and `features/agenda/join-window.ts` decides when to offer Join.
 - `features/event-drag/drag.ts` owns drag-to-create, rescheduling and resizing. Views register their day areas in `features/event-drag/day-hits.ts`.
 - `features/shortcuts/command-dispatch.ts` runs every command, whether from a key, the palette, the menu or the CLI. The command IDs in `features/shortcuts/commands.ts` are shared by all of them: preserve them for user bindings and scripts.
 - Updates: `nsh.json`'s `updater` reads `nsh-latest.json` from the latest GitHub release, `features/update/update.ts` drives the check and install, and `../scripts/write-update-manifests.sh` writes that manifest for a release, with the `latest.json` that moves Tauri installs over.
@@ -48,7 +55,7 @@ Where to look for what spans several of them:
 
 ESLint checks imports between directories. The SDK build also checks transitive imports.
 
-- The shell imports views and features. Nothing but `App.tsx` imports the shell.
+- The shell assembles the active view and features. Only `App.tsx` can import shell modules from outside the shell.
 - Features may call each other's actions and read each other's accessors. The signals themselves stay private to the feature that owns them. When two features need the same standalone control, move it and its UI helpers to `ui/` (for example, `ReminderSelect`).
 - `stores/` never import features, views, `ui/` or the shell. State that needs a feature belongs in one.
 - `ui/` never imports features, views, stores or the shell. A control that follows a setting takes it as a prop, and its feature and the SDK each wrap it (`DatePicker`).
@@ -59,8 +66,8 @@ ESLint checks imports between directories. The SDK build also checks transitive 
 
 - Imports are absolute (`@/`); relative only for same-directory siblings. No `any`.
 - One owner per piece of state; read it through functions.
-- Colors are theme tokens (`bg-selected`, `text-muted-foreground`). The one exception is event colors, from `themes/event-paint.ts`, which come from data.
-- Text takes a role, never a scale size: `typography.caption()` from `@/themes` (the roles are in `themes/typography.ts`) is the role's size with its face's font, case and weight, all from the theme. Weight or color classes go after it; `font-mono` is only for code. Bold and semibold go through `emphasis(face)`: Geist Mono has no bold, and GTK would fake one where the web drew regular. Radii go through tokens (`rounded-(--radius-md)`), because Ren's are 0.
+- Colors are theme tokens (`bg-selected`, `text-muted-foreground`). The one exception is event colors, from `ui/theme/event-paint.ts`, which come from data.
+- Text takes a role, never a scale size: `typography.caption()` from `@/ui/theme` (the roles are in `ui/theme/typography.ts`) is the role's size with its face's font, case and weight, all from the theme. Weight or color classes go after it; `font-mono` is only for code. Bold and semibold go through `emphasis(face)`: Geist Mono has no bold, and GTK would fake one where the web drew regular. Radii go through tokens (`rounded-(--radius-md)`), because Ren's are 0.
 - Control sizes go through tokens: `h-(--control-height)`, `p-(--layout-padding)`.
 - Backend access goes through `@/api` (or `@/api/internal`), never `rencal/native` directly; ESLint enforces this.
 
@@ -78,7 +85,7 @@ ESLint checks imports between directories. The SDK build also checks transitive 
 - `Image` takes `src`; `onLayout` gives `{ bounds: { origin, size } }`.
 - `signal(..)`, `spawn` and other runtime calls panic in a synchronous `#[module]` member (`no reactive runtime`). Make the member `async` or take `cx`.
 - `Intl` needs `new`, and only knows the device's zone and UTC. Use `Temporal` from `@/platform/temporal` for dates and named zones. There's no `Temporal`, `window`, `document` or `localStorage` (`@/platform/local-storage` has its surface).
-- `List` keeps every size it measured, so after a resize its offsets are no longer multiples of a uniform item size. The month and week tracks are a `Scroll` with `views/track-window.ts` instead, which also keeps item math exact for snapping and hit tests.
+- `List` keeps every size it measured, so after a resize its offsets are no longer multiples of a uniform item size. The month and week tracks are a `Scroll` with `views/shared/track-window.ts` instead, which also keeps item math exact for snapping and hit tests.
 - A view's position comes from `measure()`; day hit testing is `features/event-drag/day-hits.ts`, fed by each view from its scroll offsets. Mouse drags go to responders, finger drags to the scroll views around them, so `app.drag` headless only reaches a responder across a scroll view's axis.
 - A view with `onWheel` and no pan axis in its `panActivation` takes every wheel over it from the scroll views around it, touchpad gestures too, with raw deltas and no momentum, so following them by hand feels jagged. Scrolling that only has to stop on a row wants the scroll view's own `snapToInterval`, as the month has. An `Overlay` hears Escape along with the dialog above it.
 - Settings is a `<Window kind="dialog">` (`features/settings/SettingsWindow.tsx`), rendered from the app's one engine: it reads the same stores, with no syncing between windows. Escape goes to its own dialogs first, then closes it. `currentWindow()` only works while rendering; `focusedWindow()` says which window has the keys (`settingsFocused` keeps the calendar's keys out of Settings). Headless tests run as iOS unless `open` names a desktop `platform`, and `<Window>` renders nothing off desktops.

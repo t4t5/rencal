@@ -1,9 +1,9 @@
 import { Text, token, View } from "nsh"
 
 import { CloudCheckIcon, CloudIcon, CloudOffIcon, CloudWarningIcon, SyncIcon } from "@/icons"
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 import { Tooltip } from "@/ui/tooltip"
 
 import type { SyncFailure, SyncPreview } from "@/api"

@@ -18,8 +18,8 @@
 import { type Bounds, type PressEvent, signal, untracked, type ViewRef, windowSize } from "nsh"
 
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
-import { activeEvent, setActiveEventKey } from "@/stores/events"
 
+import { activeEvent, setActiveEventKey } from "./editor-state"
 import { EVENT_POPOVER_WIDTH, fitPopoverAnchor } from "./event-anchor"
 
 // A press outside closes the popover on the way down, before the press reaches

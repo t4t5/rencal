@@ -22,7 +22,7 @@ import { UpdateDialog } from "@/features/update/UpdateDialog"
 
 import { Toaster } from "@/ui/toaster"
 
-import { isWideWindow } from "@/stores/view"
+import { isWideWindow } from "./window"
 
 /** Everything that floats over the window; each feature mounts its own overlay here. */
 export function Overlays() {

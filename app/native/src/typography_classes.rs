@@ -1,8 +1,8 @@
-//! The text roles' classes are built at run time in `themes/typography.ts`,
+//! The text roles' classes are built at run time in `ui/theme/typography.ts`,
 //! where `nsh build` doesn't check them. This reads them from that file and
 //! parses each against `theme.json`'s tokens, as the app does at startup.
 
-const TYPOGRAPHY: &str = include_str!("../../themes/typography.ts");
+const TYPOGRAPHY: &str = include_str!("../../ui/theme/typography.ts");
 const THEME: &str = include_str!("../../theme.json");
 const FONT_CLASS: &str = "font-(family-name:--font-${face})";
 

@@ -1,10 +1,10 @@
 import { Text } from "nsh"
 
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { ItemContent, ItemMedia } from "@/ui/item"
 import { Select } from "@/ui/select"
 import { StatusDot } from "@/ui/status-dot"
+import { typography } from "@/ui/theme"
 
 import type { ResponseStatus } from "@/models/cal-events"
 

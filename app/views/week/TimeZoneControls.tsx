@@ -1,9 +1,9 @@
 import { type JSX, signal, Text, token, View } from "nsh"
 
 import { CloseIcon, GlobeIcon, PlusIcon } from "@/icons"
-import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
 import { Menu, MenuItem, MenuSeparator } from "@/ui/menu"
+import { typography } from "@/ui/theme"
 import { TimeZonePicker } from "@/ui/time-zone-picker"
 import { Tooltip } from "@/ui/tooltip"
 

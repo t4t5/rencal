@@ -1,7 +1,7 @@
 import { split } from "nsh"
 import { Popover as BasePopover, type PopoverProps } from "nsh/base"
 
-import { POP_END, popStart, popTransition } from "@/themes/motion"
+import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import { cn } from "./cn"
 

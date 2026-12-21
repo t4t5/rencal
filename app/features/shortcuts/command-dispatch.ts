@@ -21,14 +21,16 @@ import {
 import { parseEventText } from "@/features/compose/magic-parser"
 import { largestVisibleDayArea } from "@/features/event-drag/day-hits"
 import { triggerDuplicate } from "@/features/event-editor/duplicate"
+import { activeEvent } from "@/features/event-editor/editor-state"
 import { anchorPopoverAt, clearPopoverAnchor } from "@/features/event-editor/popover"
 import { toggleInvites } from "@/features/invites/invites"
 import { searchOpen, setSearchOpen } from "@/features/search/search"
 import { openSettings, settingsFocused } from "@/features/settings/window-state"
 import { syncNow } from "@/features/sync/sync"
-import { viewBindings, views } from "@/views/manifest"
+import { activeTheme, cycleTheme, pickTheme, themeDescriptors } from "@/features/theming/controller"
+import { setCalendarView, views } from "@/features/view-switching/views"
+import { BUILTIN_VIEWS } from "@/views/manifest"
 
-import { activeTheme, cycleTheme, pickTheme, themeDescriptors } from "@/themes/controller"
 import { mainDialogOpen } from "@/ui/open-dialogs"
 
 import { api, getErrorMessage, type KeysSnapshot, type UserKeyBinding } from "@/api"
@@ -45,9 +47,9 @@ import {
 import { logger } from "@/platform/logger"
 import { Temporal } from "@/platform/temporal"
 import { activeDate, activeGroup, navigateToDate, setActiveGroup } from "@/stores/calendar"
-import { activeEvent, calendarEvents } from "@/stores/events"
+import { calendarEvents } from "@/stores/events"
 import { groups, setShowWeekNumbers, showWeekNumbers } from "@/stores/settings"
-import { setCalendarView, sidebarCollapsed, toggleSidebar } from "@/stores/view"
+import { sidebarCollapsed, toggleSidebar } from "@/stores/sidebar"
 
 import {
   argValues,
@@ -87,8 +89,13 @@ const userEntries = signal<readonly UserKeyBinding[]>([])
 const fileError = signal<string | null>(null)
 const keystrokeErrors = signal<readonly string[]>([])
 
-export const defaultBindings = computed(() => [...viewBindings(views()), ...DEFAULT_BINDINGS])
-const resolved = computed(() => resolveBindings(defaultBindings(), userEntries()))
+export const defaultBindings: readonly Binding[] = [
+  ...BUILTIN_VIEWS.flatMap(({ id, shortcut }) =>
+    shortcut ? [{ keys: shortcut, action: `view.switch:${id}` }] : [],
+  ),
+  ...DEFAULT_BINDINGS,
+]
+const resolved = computed(() => resolveBindings(defaultBindings, userEntries()))
 
 export const bindings = (): readonly Binding[] => resolved().bindings
 export const userBindings = () => userEntries()

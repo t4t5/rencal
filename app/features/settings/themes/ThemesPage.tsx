@@ -2,8 +2,6 @@ import { computed, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import { SettingsContent, SettingsRow, SettingsSection } from "@/features/settings/SettingsContent"
-
-import { themeColors, typography } from "@/themes"
 import {
   externalThemeErrors,
   onOmarchy,
@@ -13,11 +11,13 @@ import {
   themeSettings,
   themeVars,
   undrawnSelectors,
-} from "@/themes/controller"
-import type { Appearance, ThemeDescriptor } from "@/themes/manifest"
-import { type ThemeSlot, themesFor } from "@/themes/theme-settings"
+} from "@/features/theming/controller"
+import type { ThemeDescriptor } from "@/features/theming/registry"
+import { type ThemeSlot, themesFor } from "@/features/theming/theme-settings"
+
 import { cn } from "@/ui/cn"
 import { Segmented } from "@/ui/segmented"
+import { type Appearance, themeColors, typography } from "@/ui/theme"
 
 import type { ThemeMode } from "@/api"
 

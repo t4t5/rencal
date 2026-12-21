@@ -23,14 +23,14 @@ import {
   selectionPartOn,
   setDragScroller,
 } from "@/features/event-drag/drag"
-import { openDayMenu } from "@/views/event-block"
-import { type AllDayBar, layoutAllDay, type TimedBlock } from "@/views/layout"
 import type { Spanning } from "@/views/month/layout"
-import { trackWindow } from "@/views/track-window"
-import { holdVisibleDays } from "@/views/visible-range"
+import { openDayMenu } from "@/views/shared/event-block"
+import { type AllDayBar, layoutAllDay, type TimedBlock } from "@/views/shared/layout"
+import { trackWindow } from "@/views/shared/track-window"
+import { holdVisibleDays } from "@/views/shared/visible-range"
 
-import { typography } from "@/themes"
 import { cn, FOCUS_RING } from "@/ui/cn"
+import { typography } from "@/ui/theme"
 import { Tooltip } from "@/ui/tooltip"
 
 import {

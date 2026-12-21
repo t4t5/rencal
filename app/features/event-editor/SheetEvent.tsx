@@ -7,9 +7,9 @@ import { ComposeEventInner } from "@/features/compose/ComposeEvent"
 import { closeDraftPopover, draftPopoverOpen } from "@/features/compose/draft"
 
 import { eventKey } from "@/models/cal-events"
-import { activeEvent, setActiveEventKey } from "@/stores/events"
 
 import { EditEvent } from "./EditEvent"
+import { activeEvent, setActiveEventKey } from "./editor-state"
 import { requestSave } from "./recurrence"
 
 /** The narrow window's event: a sheet from the right, in place of the popover. */

@@ -1,8 +1,9 @@
 /* renCal's state as a view plugin hears it (`sdk/protocol.ts`). */
 import { isDraftEvent } from "@/features/compose/draft-to-event"
 import { isDragPreview } from "@/features/event-drag/event-drag"
+import { isSelected, paintOf } from "@/views/shared/event-block"
 
-import { eventPaint } from "@/themes/event-paint"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import type { Calendar } from "@/api"
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
@@ -11,8 +12,6 @@ import { DAY_MINUTES, epochDay, type EventTime, plainDateFromEpochDay } from "@/
 import { getUserResponseStatus, isSpanning } from "@/models/event-utils"
 import { Temporal } from "@/platform/temporal"
 import type { WireBounds, WireCalendar, WireEvent, WireEventTime } from "@/sdk/protocol"
-
-import { isSelected, paintOf } from "./event-block"
 
 const wireTime = (time: EventTime): WireEventTime => ({
   kind: time.kind,

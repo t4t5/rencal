@@ -1,7 +1,7 @@
 import { cleanup, effect, type JSX, Text, type ViewRef } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
-import { buttonSurface, typography } from "@/themes"
+import { buttonSurface, typography } from "@/ui/theme"
 
 import { cn } from "./cn"
 import { DialogFocus } from "./dialog-focus"

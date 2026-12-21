@@ -3,11 +3,11 @@ import type { CommandEntry, CommandItem } from "nsh/base"
 
 import { jumpToEvent } from "@/features/agenda/agenda-state"
 
-import { typography } from "@/themes"
-import { eventPaint } from "@/themes/event-paint"
 import { cn } from "@/ui/cn"
 import { Command } from "@/ui/command"
 import { Dialog } from "@/ui/dialog"
+import { typography } from "@/ui/theme"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import { api } from "@/api"
 import { eventKey, type CalendarEvent } from "@/models/cal-events"

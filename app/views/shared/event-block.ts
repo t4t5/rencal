@@ -8,15 +8,15 @@ import { isDraftEvent } from "@/features/compose/draft-to-event"
 import { createEventAt, dragRole } from "@/features/event-drag/drag"
 import { triggerDelete } from "@/features/event-editor/delete"
 import { triggerDuplicate } from "@/features/event-editor/duplicate"
+import { activeEvent, setActiveEventKey } from "@/features/event-editor/editor-state"
 import { anchorPopover, pressEvent } from "@/features/event-editor/popover"
 
-import { eventPaint } from "@/themes/event-paint"
+import { eventPaint } from "@/ui/theme/event-paint"
 
 import type { CalendarEvent } from "@/models/cal-events"
 import { eventKey } from "@/models/cal-events"
 import { getUserResponseStatus, isEventReadonly } from "@/models/event-utils"
 import { calendarOf, calendars } from "@/stores/calendar"
-import { activeEvent, setActiveEventKey } from "@/stores/events"
 
 export const UNTITLED = "Untitled event"
 

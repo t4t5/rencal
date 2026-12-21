@@ -19,10 +19,10 @@ import {
 } from "@/features/shortcuts/key-bindings"
 
 import { CloseIcon, PlusIcon, SearchIcon, UndoIcon } from "@/icons"
-import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
+import { typography } from "@/ui/theme"
 import { Tooltip } from "@/ui/tooltip"
 
 import { api, getErrorMessage, type KeyEdit } from "@/api"
@@ -73,7 +73,7 @@ export function ShortcutsPage() {
       previous && previous.action !== action
         ? `${displayKeys(keys)} now runs “${label(action)}” instead of “${label(previous.action)}”`
         : undefined
-    void save(bindKeyEdits(keys, action, defaultBindings(), userBindings()), moved)
+    void save(bindKeyEdits(keys, action, defaultBindings, userBindings()), moved)
   }
 
   return (
@@ -111,16 +111,16 @@ export function ShortcutsPage() {
                     <ShortcutRow
                       label={row().label}
                       keys={keysFor(row().action)}
-                      customized={isCustomized(row().action, defaultBindings(), bindings())}
+                      customized={isCustomized(row().action, defaultBindings, bindings())}
                       capturing={capturing() === row().action}
                       onStartCapture={() => capturing.set(row().action)}
                       onCancelCapture={() => capturing.set(null)}
                       onCapture={(keys) => bind(row().action, keys)}
                       onRemove={(keys) =>
-                        void save(unbindKeyEdits(keys, defaultBindings(), userBindings()))
+                        void save(unbindKeyEdits(keys, defaultBindings, userBindings()))
                       }
                       onReset={() =>
-                        void save(resetActionEdits(row().action, defaultBindings(), userBindings()))
+                        void save(resetActionEdits(row().action, defaultBindings, userBindings()))
                       }
                     />
                   )}

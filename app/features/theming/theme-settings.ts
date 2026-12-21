@@ -1,11 +1,8 @@
-import {
-  type Appearance,
-  isOmarchy,
-  OMARCHY_THEME_ID,
-  type ThemeDescriptor,
-} from "@/themes/manifest"
+import type { Appearance } from "@/ui/theme"
 
 import type { ThemeSettings } from "@/api"
+
+import { isOmarchy, OMARCHY_THEME_ID, type ThemeDescriptor } from "./registry"
 
 /** A settings field holding a theme id. */
 export type ThemeSlot = "single" | Appearance
