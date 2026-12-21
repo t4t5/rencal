@@ -10,16 +10,24 @@ const openView = async (view: string) => {
   return app
 }
 
+function expectClockInGutter(app: Awaited<ReturnType<typeof openView>>) {
+  const clock = app.layout("text:10:37")
+  const gutter = app.layout("id:week-time-zone")
+  if (!clock || !gutter) throw new Error("Missing current time or time gutter")
+  expect(clock.clipped).toBe(false)
+  expect(clock.x >= gutter.x && clock.x + clock.width <= gutter.x + gutter.width).toBe(true)
+}
+
 test("the week view shows today's week, with today marked by the current time", async () => {
   const app = await openView("week")
   await app.waitUntil(() => app.count("id:week-day") >= 7)
-  expect(app.texts().join(" ").replace(/\s/g, "")).toContain("10:37")
+  expectClockInGutter(app)
 })
 
 test("the day view shows the active day alone, with a + to add a time zone", async () => {
   const app = await openView("day")
   await app.waitFor("12:00")
-  expect(app.texts().join(" ").replace(/\s/g, "")).toContain("10:37")
+  expectClockInGutter(app)
   expect(app.count("id:week-time-zone")).toBe(1)
   expect(app.count("id:time-zone-add")).toBe(1)
 })

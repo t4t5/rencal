@@ -38,7 +38,6 @@ import {
   epochDay,
   formatWallclockTime,
   formatWeekday,
-  getViewerTzid,
   plainDateFromEpochDay,
   type TimeFormat,
 } from "@/models/event-time"
@@ -109,7 +108,11 @@ function formatZoneHour({ hour, minute }: { hour: number; minute: number }, form
  * One column of hour labels per zone. The grid's hours are the viewer's; the other zones
  * read them as they fall on the active date, since a zone's offset can change from one day to the next.
  */
-function TimeGutter(props: { zones: () => GutterZone[]; width: () => number }) {
+function TimeGutter(props: {
+  zones: () => GutterZone[]
+  width: () => number
+  showsToday: boolean
+}) {
   return (
     <View
       class="flex-row border-r border-border bg-background shrink-0"
@@ -128,6 +131,10 @@ function TimeGutter(props: { zones: () => GutterZone[]; width: () => number }) {
                   class={cn(
                     typography.numericalSm(),
                     "absolute right-1.5 leading-none text-muted-foreground",
+                    zone().local &&
+                      props.showsToday &&
+                      Math.abs(hour() * HOUR_HEIGHT - timeY()) < BADGE_HEIGHT / 2 + 6 &&
+                      "opacity-0",
                   )}
                   style={{ top: hour() * HOUR_HEIGHT - 6 }}
                 >
@@ -183,43 +190,32 @@ function GutterHeader(props: { zones: () => GutterZone[] }) {
   )
 }
 
-/** `inset` keeps it inside its column instead of overhanging the neighbours. */
-function CurrentTimeIndicator(props: { inset: boolean }) {
-  const clock = () => {
-    now()
-    return Temporal.Now.zonedDateTimeISO(getViewerTzid())
-  }
-  const label = () => {
-    const { hour, minute } = clock()
-    const twelve = timeFormat() === "12h"
-    const shown = twelve ? hour % 12 || 12 : hour
-    return [shown, minute.toString().padStart(2, "0"), twelve ? (hour < 12 ? "am" : "pm") : ""]
-  }
-  const top = () => {
-    const { hour, minute } = clock()
-    return ((hour * 60 + minute) / DAY_MINUTES) * GRID_HEIGHT
-  }
+const BADGE_HEIGHT = 18
+const clock = computed(() =>
+  Temporal.Instant.fromEpochMilliseconds(now()).toZonedDateTimeISO(viewerTzid()),
+)
+const timeY = () => (clock().hour + clock().minute / 60) * HOUR_HEIGHT
+const badgeTop = () => Math.max(0, Math.min(GRID_HEIGHT - BADGE_HEIGHT, timeY() - BADGE_HEIGHT / 2))
+
+function CurrentTimeIndicator(props: { gutterWidth: number }) {
   return (
-    <View
-      class={cn(
-        "absolute z-10 flex-row items-center h-3",
-        props.inset ? "left-0 right-0 pl-1" : "-left-3.5 -right-1",
-      )}
-      style={{ top: top() - 6, pointerEvents: "none" }}
-    >
-      <View class="flex-row shrink-0">
-        <Text class={cn(typography.micro(), "font-medium leading-none text-today")}>
-          {label()[0]}
-        </Text>
-        <Text class={cn(typography.micro(), "font-medium leading-none text-today animate-pulse")}>
-          :
-        </Text>
-        <Text class={cn(typography.micro(), "font-medium leading-none text-today")}>
-          {label()[1]}
-          {label()[2]}
-        </Text>
+    <View class="absolute inset-0 z-10" style={{ pointerEvents: "none" }}>
+      <View
+        class="absolute items-end justify-center pr-0.5"
+        style={{ top: badgeTop(), width: props.gutterWidth, height: BADGE_HEIGHT }}
+      >
+        <View class="bg-today rounded-(--radius-sm) px-1 h-full justify-center">
+          <Text
+            class={cn(typography.numericalSm(), "font-medium leading-none text-today-foreground")}
+          >
+            {formatWallclockTime(clock().hour, clock().minute, timeFormat())}
+          </Text>
+        </View>
       </View>
-      <View class="ml-1 flex-1 border-t border-dashed border-today" />
+      <View
+        class="absolute right-0 h-px bg-today opacity-30"
+        style={{ left: props.gutterWidth, top: timeY() - 0.5 }}
+      />
     </View>
   )
 }
@@ -284,7 +280,12 @@ function DayColumn(props: {
         )}
       </If>
       <If when={date().equals(currentDay())}>
-        <CurrentTimeIndicator inset={props.span === "day"} />
+        <View
+          class="absolute left-0 right-0 z-10 h-0.5 bg-today"
+          style={{ top: timeY() - 1, pointerEvents: "none" }}
+        >
+          <View class="absolute left-0 -top-1 h-2.5 w-0.5 bg-today rounded-(--radius-sm)" />
+        </View>
       </If>
     </View>
   )
@@ -431,10 +432,20 @@ function timeGridView(span: Span): JSX.Element {
     </Each>
   )
 
+  const firstDay = signal(openedAt)
+  const endDay = signal(openedAt + VISIBLE_DAYS[span])
+  const showsToday = computed(() => {
+    const index = epochDay(currentDay()) - epochDay(trackOrigin())
+    return index >= firstDay() && index < endDay()
+  })
+
   const reportVisible = () => {
     const w = untracked(dayWidth)
-    const first = Math.floor(offsetX / w)
-    const last = Math.ceil((offsetX + viewportWidth()) / w)
+    // Ignore subpixel slivers of adjacent days at a settled scroll position.
+    const first = Math.floor((offsetX + 0.5) / w)
+    const last = Math.ceil((offsetX + viewportWidth() - 0.5) / w)
+    firstDay.set(first)
+    endDay.set(last)
     const origin = epochDay(untracked(trackOrigin))
     showDays(origin + first, origin + last)
     track.show(offsetX, viewportWidth(), w)
@@ -572,15 +583,8 @@ function timeGridView(span: Span): JSX.Element {
   }
 
   // The current hour on opening a week holding today, the morning otherwise.
-  const startHour = untracked(() => {
-    const opened = plainDateFromEpochDay(epochDay(trackOrigin()) + openedAt)
-    const showsToday =
-      epochDay(currentDay()) >= epochDay(opened) &&
-      epochDay(currentDay()) < epochDay(opened) + VISIBLE_DAYS[span]
-    const clock = Temporal.Now.zonedDateTimeISO(getViewerTzid())
-    return showsToday ? clock.hour + clock.minute / 60 : 8
-  })
-  offsetY = Math.max(0, startHour * HOUR_HEIGHT - 16)
+  const startY = untracked(() => (showsToday() ? timeY() : 8 * HOUR_HEIGHT))
+  offsetY = Math.max(0, startY - 16)
 
   return (
     <View
@@ -652,7 +656,7 @@ function timeGridView(span: Span): JSX.Element {
           }}
         >
           <View class="flex-row" style={{ height: GRID_HEIGHT }}>
-            <TimeGutter zones={zones} width={gutterWidth} />
+            <TimeGutter zones={zones} width={gutterWidth} showsToday={showsToday()} />
             {span === "week" ? (
               <Scroll
                 ref={days}
@@ -683,6 +687,9 @@ function timeGridView(span: Span): JSX.Element {
                 </View>
               </View>
             )}
+            <If when={showsToday()}>
+              <CurrentTimeIndicator gutterWidth={gutterWidth()} />
+            </If>
           </View>
         </Scroll>
       </If>

@@ -25,15 +25,15 @@ export function hourInZone(
   return { hour: there.hour, minute: there.minute }
 }
 
-/** A zone's column width: 12-hour labels only show minutes, and need the room, off the hour. */
+/** A zone's column width: the local clock and off-hour zones include minutes. */
 export function zoneColumnWidth(
   date: Temporal.PlainDate,
   viewerTzid: string,
   tzid: string,
   timeFormat: TimeFormat,
 ): number {
-  const offHour = hourInZone(date, 12, viewerTzid, tzid).minute !== 0
-  return timeFormat === "12h" && offHour ? GUTTER_ZONE_WIDTH_WIDE : GUTTER_ZONE_WIDTH
+  const needsMinutes = tzid === viewerTzid || hourInZone(date, 12, viewerTzid, tzid).minute !== 0
+  return timeFormat === "12h" && needsMinutes ? GUTTER_ZONE_WIDTH_WIDE : GUTTER_ZONE_WIDTH
 }
 
 const midday = (date: Temporal.PlainDate, tzid: string) =>

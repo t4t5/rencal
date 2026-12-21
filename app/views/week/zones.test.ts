@@ -55,15 +55,15 @@ describe("zoneColumnWidth", () => {
   const width = (tzid: string, format: "12h" | "24h", viewer = "America/New_York") =>
     zoneColumnWidth(winter, viewer, tzid, format)
 
-  it("keeps whole-hour zones narrow in both formats", () => {
+  it("keeps additional whole-hour zones narrow in both formats", () => {
     expect(width("Europe/London", "12h")).toBe(48)
     expect(width("Europe/London", "24h")).toBe(48)
   })
 
-  it("widens 12-hour zones off the hour, measured against the viewer's", () => {
+  it("fits the local clock and off-hour labels in 12-hour format", () => {
     expect(width("Asia/Kolkata", "12h")).toBe(64)
     expect(width("Asia/Kolkata", "24h")).toBe(48)
-    expect(width("Asia/Kolkata", "12h", "Asia/Kolkata")).toBe(48)
+    expect(width("Asia/Kolkata", "12h", "Asia/Kolkata")).toBe(64)
     expect(width("Europe/London", "12h", "Asia/Kolkata")).toBe(64)
   })
 })
