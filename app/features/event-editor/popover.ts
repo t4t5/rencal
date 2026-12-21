@@ -12,15 +12,16 @@
  *   await anchorPopover(cellRef, press)
  *   openDraftPopover(draft)              // features/compose/draft.ts
  *
- * Opened with no anchor (a key, a command), a popover shows in the window's upper
- * middle, as `resolveDuplicateAnchor` did.
+ * Opened with no anchor (a key, a command), a popover opens in the window's center.
  */
 import { type Bounds, type PressEvent, signal, untracked, type ViewRef, windowSize } from "nsh"
+
+import type { Rect } from "@/features/event-drag/day-hits"
 
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
 
 import { activeEvent, setActiveEventKey } from "./editor-state"
-import { EVENT_POPOVER_WIDTH, fitPopoverAnchor } from "./event-anchor"
+import { EVENT_POPOVER_GAP, EVENT_POPOVER_WIDTH, fitPopoverAnchor } from "./event-anchor"
 
 // A press outside closes the popover on the way down, before the press reaches
 // the block it landed on: on the same event that press must not open it again.
@@ -30,9 +31,9 @@ const anchor = signal<Bounds | null>(null)
 let dismissed: { key: string; at: number } | null = null
 
 function fallbackAnchor(): Bounds {
-  const { width, height } = untracked(windowSize)
+  const { width, height } = windowSize()
   return {
-    origin: { x: width / 2 - EVENT_POPOVER_WIDTH / 2, y: height / 3 },
+    origin: { x: (width - EVENT_POPOVER_WIDTH) / 2 - EVENT_POPOVER_GAP, y: height / 2 },
     size: { width: 0, height: 0 },
   }
 }
@@ -65,8 +66,20 @@ const pointAnchor = (press: PressEvent): Bounds => ({
   size: { width: 0, height: 0 },
 })
 
-/** Forget the anchor, so the next popover opens in the window's middle. */
-export const clearPopoverAnchor = () => anchor.set(null)
+/** Keep keyboard drafts vertically centered, beside the selected day when it fits. */
+export function anchorDayPopover(area: Rect | null) {
+  if (!area) {
+    anchor.set(null)
+    return
+  }
+  const { width, height } = untracked(windowSize)
+  const fitted = fitPopoverAnchor(
+    { origin: { x: area.x, y: height / 2 }, size: { width: area.width, height: 0 } },
+    { viewportWidth: width },
+  )
+  // A collapsed anchor means neither side fits, as in single-day view.
+  anchor.set(fitted.size.width ? fitted : null)
+}
 
 // Whether the keyboard focus is in what floats over the calendar (`Overlays`):
 // a popover, a dialog, as its `onFocusIn` / `onFocusOut` report it.

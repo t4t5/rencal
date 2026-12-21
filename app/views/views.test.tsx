@@ -76,6 +76,24 @@ test("view: dragging an event across the month previews it, and Escape cancels",
   expect(app.count("id:drag-preview")).toBe(0)
 })
 
+test("view: a opens the draft beside the selected month cell", async () => {
+  const app = await openView("month")
+  await app.waitFor("id:day")
+  await app.keyboard.press("right")
+  await app.keyboard.press("right")
+  await app.keyboard.press("a")
+  await app.waitFor("id:event-summary")
+  await app.type("id:event-summary", "Sunday draft")
+  await app.waitFor("id:event:Sunday draft")
+  const bar = app.layout("id:event:Sunday draft")
+  const title = app.layout("id:event-summary")
+  if (!bar || !title) throw new Error("Missing draft bar or title")
+  const gap = bar.x - (title.x + title.width)
+  expect(gap).toBeGreaterThan(0)
+  expect(gap).toBeLessThan(60)
+  expect(title.y).toBeGreaterThan(40)
+})
+
 test("view: dragging across empty days draws a selection, and the release opens the draft", async () => {
   const app = await openView("month")
   await app.waitUntil(() => app.count("id:day") > 0)

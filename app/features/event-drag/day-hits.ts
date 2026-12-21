@@ -68,7 +68,18 @@ export function largestVisibleDayArea(day: Temporal.PlainDate): Rect | null {
   for (const areas of sources.values()) {
     for (const area of areas()) {
       if (!area.day.equals(day)) continue
-      const shown = area.visible ?? area.rect
+      const { rect, visible } = area
+      let shown = rect
+      if (visible) {
+        const x = Math.max(rect.x, visible.x)
+        const y = Math.max(rect.y, visible.y)
+        shown = {
+          x,
+          y,
+          width: Math.min(rect.x + rect.width, visible.x + visible.width) - x,
+          height: Math.min(rect.y + rect.height, visible.y + visible.height) - y,
+        }
+      }
       if (shown.width <= 0 || shown.height <= 0) continue
       if (!largest || shown.width * shown.height > largest.width * largest.height) largest = shown
     }

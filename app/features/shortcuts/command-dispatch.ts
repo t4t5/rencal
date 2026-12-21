@@ -19,10 +19,10 @@ import {
   startDrafting,
 } from "@/features/compose/draft"
 import { parseEventText } from "@/features/compose/magic-parser"
-import { largestVisibleDayArea } from "@/features/event-drag/day-hits"
+import { largestVisibleDayArea, type Rect } from "@/features/event-drag/day-hits"
 import { triggerDuplicate } from "@/features/event-editor/duplicate"
 import { activeEvent } from "@/features/event-editor/editor-state"
-import { anchorPopoverAt, clearPopoverAnchor } from "@/features/event-editor/popover"
+import { anchorDayPopover } from "@/features/event-editor/popover"
 import { toggleInvites } from "@/features/invites/invites"
 import { searchOpen, setSearchOpen } from "@/features/search/search"
 import { openSettings, settingsFocused } from "@/features/settings/window-state"
@@ -190,15 +190,14 @@ function stepped(direction: 1 | -1, unit: string | undefined): Temporal.PlainDat
   return date.equals(monthStart) ? monthStart.subtract({ months: 1 }) : monthStart
 }
 
-function newEventOnDay() {
-  const date = untracked(activeDate)
+function newEventOnDay(date: Temporal.PlainDate, area: Rect | null) {
   if (!untracked(canCreate)) {
     promptToConnect()
     throw new CommandError("No calendar can take new events yet")
   }
   const hour = Temporal.Now.zonedDateTimeISO(getViewerTzid()).hour
   const start = getLastEventEndTime(date, untracked(calendarEvents)) ?? atTime(date, hour)
-  clearPopoverAnchor()
+  anchorDayPopover(area)
   openDraftPopover({ start, end: addMinutes(start, DEFAULT_DURATION_MINS) })
 }
 
@@ -218,13 +217,7 @@ export function composeNewEvent() {
     toggleSidebar()
     return
   }
-  const hour = Temporal.Now.zonedDateTimeISO(getViewerTzid()).hour
-  const start = getLastEventEndTime(date, untracked(calendarEvents)) ?? atTime(date, hour)
-  anchorPopoverAt({
-    origin: { x: area.x, y: area.y },
-    size: { width: area.width, height: area.height },
-  })
-  openDraftPopover({ start, end: addMinutes(start, DEFAULT_DURATION_MINS) })
+  newEventOnDay(date, area)
 }
 
 function duplicateEvent() {
@@ -267,7 +260,10 @@ function listCommands() {
 }
 
 const handlers: Record<CommandId, CommandHandler> = {
-  "event.new-on-day": newEventOnDay,
+  "event.new-on-day": () => {
+    const date = untracked(activeDate)
+    newEventOnDay(date, largestVisibleDayArea(date))
+  },
   "event.duplicate": duplicateEvent,
   "search.open": () => setSearchOpen(true),
   "event.new": () => {
