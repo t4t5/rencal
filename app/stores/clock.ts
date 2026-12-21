@@ -2,9 +2,9 @@
 // and the day's rollover, since midnight is always on a minute boundary.
 import { cleanup, effect, lifecycle, signal, untracked } from "nsh"
 
-import { api } from "@/lib/api"
-import { getViewerTzid, setViewerTzid, subscribeViewerTzid, today } from "@/lib/event-time"
-import { Temporal } from "@/lib/temporal"
+import { api } from "@/api"
+import { getViewerTzid, setViewerTzid, subscribeViewerTzid, today } from "@/models/event-time"
+import { Temporal } from "@/platform/temporal"
 
 const zone = signal(getViewerTzid())
 const day = signal<Temporal.PlainDate>(today(), { equals: (a, b) => a.equals(b) })

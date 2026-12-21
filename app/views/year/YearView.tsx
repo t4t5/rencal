@@ -1,19 +1,19 @@
 import { computed, effect, Scroll, signal, Text, View } from "nsh"
 
-import { Button } from "@/components/ui/button"
-
-import type { CalendarEvent } from "@/lib/cal-events"
-import { epochDay, formatMonth, startOfWeek } from "@/lib/event-time"
-import { Temporal } from "@/lib/temporal"
-import { cn } from "@/lib/utils"
+import { paintOf } from "@/views/event-block"
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/icons"
+import { emphasis, typography } from "@/themes"
+import { Button } from "@/ui/button"
+import { cn } from "@/ui/cn"
+
+import type { CalendarEvent } from "@/models/cal-events"
+import { epochDay, formatMonth, startOfWeek } from "@/models/event-time"
+import { Temporal } from "@/platform/temporal"
 import { activeDate, navigateToDate } from "@/stores/calendar"
 import { currentDay } from "@/stores/clock"
 import { calendarEvents, holdRange } from "@/stores/events"
 import { firstDayOfWeek } from "@/stores/settings"
-import { emphasis, typography } from "@/themes"
-import { paintOf } from "@/views/event-block"
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 const MAX_DOTS = 3

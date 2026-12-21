@@ -13,10 +13,26 @@ import {
   type ViewRef,
 } from "nsh"
 
-import { AddTimeZoneButton, ZoneName } from "@/components/time-zones/TimeZoneControls"
-import { Tooltip } from "@/components/ui/tooltip"
+import { draftCardOpen } from "@/features/compose/draft"
+import { type DayArea, setDayAreas } from "@/features/event-drag/day-hits"
+import {
+  createDragHandlers,
+  createEventAt,
+  createSelection,
+  selectionColor,
+  selectionPartOn,
+  setDragScroller,
+} from "@/features/event-drag/drag"
+import { openDayMenu } from "@/views/event-block"
+import { type AllDayBar, layoutAllDay, type TimedBlock } from "@/views/layout"
+import type { Spanning } from "@/views/month/layout"
+import { trackWindow } from "@/views/track-window"
+import { holdVisibleDays } from "@/views/visible-range"
 
-import { type DayArea, setDayAreas } from "@/lib/day-hits"
+import { typography } from "@/themes"
+import { cn, FOCUS_RING } from "@/ui/cn"
+import { Tooltip } from "@/ui/tooltip"
+
 import {
   DAY_MINUTES,
   epochDay,
@@ -25,30 +41,14 @@ import {
   getViewerTzid,
   plainDateFromEpochDay,
   type TimeFormat,
-} from "@/lib/event-time"
-import { type AllDayBar, layoutAllDay, type TimedBlock } from "@/lib/layout"
-import { Temporal } from "@/lib/temporal"
-import { cn, FOCUS_RING } from "@/lib/utils"
-
+} from "@/models/event-time"
+import { Temporal } from "@/platform/temporal"
 import { activeDate, navigateToDate, onNavigate } from "@/stores/calendar"
 import { currentDay, now, viewerTzid } from "@/stores/clock"
-import { draftCardOpen } from "@/stores/draft"
-import {
-  createDragHandlers,
-  createEventAt,
-  createSelection,
-  selectionColor,
-  selectionPartOn,
-  setDragScroller,
-} from "@/stores/drag"
 import { extraTimeZones, timeFormat } from "@/stores/settings"
-import { typography } from "@/themes"
-import { openDayMenu } from "@/views/event-block"
-import type { Spanning } from "@/views/month/layout"
-import { trackWindow } from "@/views/track-window"
-import { holdVisibleDays } from "@/views/visible-range"
 
 import { AllDayBarBlock, LANE_HEIGHT, TimedEventBlock } from "./EventBlocks"
+import { AddTimeZoneButton, ZoneName } from "./TimeZoneControls"
 import { GRID_HEIGHT, HOUR_HEIGHT, selectionWidth, verticalBox } from "./grid"
 import {
   centerTrack,

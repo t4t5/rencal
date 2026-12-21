@@ -4,7 +4,7 @@ renCal stores calendar event times in the shape calendar formats actually use, i
 
 ## Model
 
-Frontend app code uses `EventTime` from `@/lib/event-time`:
+Frontend app code uses `EventTime` from `@/models/event-time`:
 
 ```ts
 type EventTime =
@@ -31,7 +31,7 @@ The same model crosses the stack:
 2. `RpcEventTime` through the typed NSH native module.
 3. Frontend `EventTime` in app code.
 
-Conversion happens at the frontend boundary in `app/lib/cal-events.ts` using `app/lib/event-time/rpc.ts`. Normal UI code should use `CalendarEvent`, `Recurrence`, and `EventTime`, not raw RPC event time strings.
+Conversion happens at the frontend boundary in `app/api/wire/`: `cal-events.ts` converts whole events using `event-time.ts`. Normal UI code should use `CalendarEvent`, `Recurrence`, and `EventTime`, not raw RPC event time strings.
 
 ## Viewer timezone
 
@@ -39,7 +39,7 @@ The app gets the viewer's IANA zone from the native timezone module. `app/native
 
 ## Rules
 
-Calendar days in app state, props and helpers are `Temporal.PlainDate` from `@/lib/temporal`. Use an ISO `YYYY-MM-DD` date key for lookups. Use helpers from `@/lib/event-time` for construction, display, arithmetic, edits, ranges, and ordering.
+Calendar days in app state, props and helpers are `Temporal.PlainDate` from `@/platform/temporal`. Use an ISO `YYYY-MM-DD` date key for lookups. Use helpers from `@/models/event-time` for construction, display, arithmetic, edits, ranges, and ordering.
 
 Use JS `Date` only at third-party boundaries such as chrono-node and rrule. Convert calendar days from those APIs with `jsDateToPlainDate` in `event-time/js-date.ts`.
 
@@ -54,7 +54,7 @@ Do not add an `allDay: boolean`; `kind: "date"` already encodes all-day events.
 
 Ordering projections such as `instantForOrdering(et)` stay internal to event-time. Do not use them as the source of truth for edits or recurrence.
 
-When changing an event range, use `withDates(...)` from `app/lib/cal-events.ts` so the cached `dateInfo` projection is recomputed.
+When changing an event range, use `withDates(...)` from `app/models/cal-events.ts` so the cached `dateInfo` projection is recomputed.
 
 ## Event timezone
 

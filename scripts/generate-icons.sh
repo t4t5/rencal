@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/../app/native/icons"
+cd "$(dirname "$0")/../app/packaging/icons"
 
 # NSH takes a PNG on both desktops. Linux also ships the scalable original.
 for size in 32 128 256; do

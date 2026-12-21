@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check the macOS packages app/macos/package.sh wrote: the .app inside the DMG
+# Check the macOS packages app/packaging/macos/package.sh wrote: the .app inside the DMG
 # and inside the update archive, as users get them.
 #
 # Usage: scripts/check-macos-bundle.sh [bundle_dir]   (default app/target/macos/bundle)

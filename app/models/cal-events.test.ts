@@ -1,0 +1,67 @@
+import { describe, expect, test as it } from "nsh/test"
+import type { CalendarEvent as RpcCalendarEvent } from "rencal/native"
+
+import { rpcToCalendarEvent } from "@/api/wire/cal-events"
+
+import { reconcileOptimisticCreate, rollbackOptimisticCreate } from "./cal-events"
+
+function event(id: string, summary: string, calendarSlug = "calendar") {
+  const rpcEvent: RpcCalendarEvent = {
+    id,
+    recurringEventId: null,
+    summary,
+    description: null,
+    location: null,
+    url: null,
+    start: { kind: "date", date: "2026-09-15" },
+    end: { kind: "date", date: "2026-09-16" },
+    status: "confirmed",
+    availability: "busy",
+    recurrence: null,
+    masterRecurrence: null,
+    reminders: [],
+    organizer: null,
+    attendees: [],
+    conference: null,
+    calendarSlug: calendarSlug,
+    color: null,
+    updated: null,
+  }
+  return rpcToCalendarEvent(rpcEvent)
+}
+
+describe("optimistic event creation", () => {
+  it("replaces the optimistic row with the created event", () => {
+    const existing = event("existing", "Existing")
+    const optimistic = event("optimistic", "Draft")
+    const created = event("created", "Created")
+
+    expect(reconcileOptimisticCreate([existing, optimistic], optimistic, created)).toEqual([
+      existing,
+      created,
+    ])
+  })
+
+  it("appends the created event when a concurrent reload removed the optimistic row", () => {
+    const reloaded = event("existing", "Reloaded")
+    const optimistic = event("optimistic", "Draft")
+    const created = event("created", "Created")
+
+    expect(reconcileOptimisticCreate([reloaded], optimistic, created)).toEqual([reloaded, created])
+  })
+
+  it("does not duplicate an event already fetched by a concurrent reload", () => {
+    const optimistic = event("optimistic", "Draft")
+    const created = event("created", "Created")
+    const events = [created]
+
+    expect(reconcileOptimisticCreate(events, optimistic, created)).toBe(events)
+  })
+
+  it("removes the optimistic row after a failed create", () => {
+    const existing = event("existing", "Existing")
+    const optimistic = event("optimistic", "Draft")
+
+    expect(rollbackOptimisticCreate([existing, optimistic], optimistic)).toEqual([existing])
+  })
+})

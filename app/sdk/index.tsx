@@ -1,7 +1,7 @@
 /*
  * The SDK of renCal's view plugins, on NSH: what a plugin imports as
  * `@rencomputer/rencal-sdk`. It runs in the plugin's own engine, so all it
- * knows of renCal is what `protocol.ts` carries; renCal's own `lib/` provides
+ * knows of renCal is what `protocol.ts` carries; renCal's own modules provide
  * Temporal, formatting and layout, so plugins draw days as renCal does.
  *
  * State is accessors (`activeDate()`, `events()`), read in JSX or closures as
@@ -9,11 +9,11 @@
  */
 import { computed, effect, host, mount, signal, type JSX, type ViewRef } from "nsh"
 
-import { provideCalendarPrefs } from "@/lib/calendar-prefs"
-import { type EventTime, epochDay, getViewerTzid, setViewerTzid } from "@/lib/event-time"
-import { Temporal } from "@/lib/temporal"
-
 import { applyTheme } from "@/themes"
+import { DatePicker as BaseDatePicker, type DatePickerProps } from "@/ui/date-picker"
+
+import { type EventTime, epochDay, getViewerTzid, setViewerTzid } from "@/models/event-time"
+import { Temporal } from "@/platform/temporal"
 
 import type {
   PluginRequest,
@@ -28,7 +28,7 @@ import type {
 } from "./protocol"
 
 export { Temporal }
-export type { EventTime, FirstDayOfWeek, TimeFormat } from "@/lib/event-time"
+export type { EventTime, FirstDayOfWeek, TimeFormat } from "@/models/event-time"
 export {
   dateInViewerZone,
   epochDay,
@@ -44,13 +44,13 @@ export {
   isSameDay,
   startOfWeek,
   toViewerZonedDateTime,
-} from "@/lib/event-time"
+} from "@/models/event-time"
 export {
   listTimeZones,
   timeZoneAbbreviation,
   timeZoneCity,
   timeZoneOffsetLabel,
-} from "@/lib/event-time/timezones"
+} from "@/models/event-time/timezones"
 export {
   type AllDayBar,
   type DayRange,
@@ -58,17 +58,16 @@ export {
   layoutTimed,
   type TimedBlock,
   type TimedRange,
-} from "@/lib/layout"
+} from "@/views/layout"
 export type { WirePaint as EventPaint } from "./protocol"
 
 // renCal's own kit, so plugins look and behave like the rest of the app.
-export { Button } from "@/components/ui/button"
-export { DatePicker } from "@/components/ui/date-picker"
-export { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu"
-export { Popover } from "@/components/ui/popover"
-export { Select } from "@/components/ui/select"
-export { Tooltip } from "@/components/ui/tooltip"
-export { TimeZoneLabel, TimeZonePicker } from "@/components/event-parts/inputs/TimeZonePicker"
+export { Button } from "@/ui/button"
+export { Menu, MenuItem, MenuSeparator } from "@/ui/menu"
+export { Popover } from "@/ui/popover"
+export { Select } from "@/ui/select"
+export { Tooltip } from "@/ui/tooltip"
+export { TimeZoneLabel, TimeZonePicker } from "@/ui/time-zone-picker"
 export {
   CheckIcon,
   ChevronLeftIcon,
@@ -78,7 +77,7 @@ export {
   MoreHorizIcon,
   PlusIcon,
 } from "@/icons"
-export { cn } from "@/lib/utils"
+export { cn } from "@/ui/cn"
 export { typography } from "@/themes"
 
 /** An event as plugins see it: a curated subset of renCal's, so its refactors don't break them. */
@@ -150,12 +149,6 @@ const ctx = () => {
   if (!value) throw new Error("renCal's state isn't here yet: start the view with mountView")
   return value
 }
-
-provideCalendarPrefs({
-  today: () => today(),
-  firstDayOfWeek: () => ctx().firstDayOfWeek,
-  showWeekNumbers: () => ctx().showWeekNumbers,
-})
 
 /** Starts the plugin's view once renCal has sent what it reads. */
 export function mountView(View: () => JSX.Element) {
@@ -318,3 +311,21 @@ export const calendars = (): readonly Calendar[] => ctx().calendars
 
 /** While the user types a new event in the header, other events fade. */
 export const dimmed = () => ctx().dimmed
+
+// ---- Controls that follow the user's settings
+
+/** renCal's date picker, laid out as the user's settings have it. */
+export function DatePicker(props: DatePickerProps) {
+  return (
+    <BaseDatePicker
+      date={props.date}
+      setDate={props.setDate}
+      addon={props.addon}
+      class={props.class}
+      readOnly={props.readOnly}
+      today={today()}
+      firstDayOfWeek={ctx().firstDayOfWeek}
+      showWeekNumbers={ctx().showWeekNumbers}
+    />
+  )
+}

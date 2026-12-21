@@ -1,6 +1,6 @@
 import { describe, expect, test as it } from "nsh/test"
 
-import { Temporal } from "@/lib/temporal"
+import { Temporal } from "@/platform/temporal"
 
 import { hourInZone, zoneAbbreviation, zoneColumnWidth, zoneDescription } from "./zones"
 

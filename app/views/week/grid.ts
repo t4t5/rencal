@@ -1,4 +1,4 @@
-import { type TimedBlock } from "@/lib/layout"
+import { type TimedBlock } from "@/views/layout"
 
 export const HOUR_HEIGHT = 48
 export const GRID_HEIGHT = 24 * HOUR_HEIGHT

@@ -88,16 +88,16 @@ just demo
 
 The demo generates mock calendars. Use `just dev` to open your own calendars. Both commands download and verify the pinned Caldir providers on first use, then reuse `app/native/providers/`.
 
-| Command              | Purpose                                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------------- |
-| `just check`         | Check Rust, native bindings, TypeScript, lint and unused exports                                        |
-| `just test-rust`     | Run backend unit tests against a private calendar without the headless app runner                       |
-| `just test`          | Run the Rust and TS suites against a private calendar                                                   |
-| `just test 'flow:'`  | Run only the event editing flows                                                                        |
-| `just build`         | Compile the app bundle into `app/.nsh/out/`                                                             |
-| `just package-linux` | Build and verify the [Linux packages](app/linux/README.md)                                              |
-| `just package-macos` | Sign and notarize the macOS app, DMG and update archive using [Apple credentials](app/macos/package.sh) |
-| `just test-sdk`      | Pack and test the [view SDK](packages/sdk/README.md)                                                    |
+| Command              | Purpose                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `just check`         | Check Rust, native bindings, TypeScript, lint and unused exports                                                  |
+| `just test-rust`     | Run backend unit tests against a private calendar without the headless app runner                                 |
+| `just test`          | Run the Rust and TS suites against a private calendar                                                             |
+| `just test 'flow:'`  | Run only the event editing flows                                                                                  |
+| `just build`         | Compile the app bundle into `app/.nsh/out/`                                                                       |
+| `just package-linux` | Build and verify the [Linux packages](app/packaging/linux/README.md)                                              |
+| `just package-macos` | Sign and notarize the macOS app, DMG and update archive using [Apple credentials](app/packaging/macos/package.sh) |
+| `just test-sdk`      | Pack and test the [view SDK](packages/sdk/README.md)                                                              |
 
 Use `just test` or `just test-rust` for app tests. Running `nsh test` directly can write to your real calendars. Filter backend tests with `just test-rust control::`. For CLI or sibling crate tests, pass the target after the filter, as in `just test-rust no_arguments rencal` or `just test-rust theme rencal-config`.
 

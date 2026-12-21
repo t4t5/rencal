@@ -37,7 +37,7 @@ tar -xzf "$bundle/update/renCal-$version-linux-$(uname -m).tar.gz" -C "$work"
 for root in "$work/deb" "$work/rpm" "$image"; do
   desktop="$root/usr/share/applications/renCal.desktop"
   desktop-file-validate "$desktop"
-  cmp app/linux/renCal.desktop "$desktop"
+  cmp app/packaging/linux/renCal.desktop "$desktop"
   [[ "$(readlink "$root/usr/bin/rencal")" == ../lib/renCal/rencal ]]
   "$root/usr/bin/rencal" skill show >/dev/null
   if [[ "$root" != "$image" ]]; then

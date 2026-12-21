@@ -1,6 +1,6 @@
 /// Returns true when the window should use OS-native decorations.
 ///
-/// - macOS hides its title bar (`stores/window.ts`).
+/// - macOS hides its title bar (`shell/window.ts`).
 /// - Linux only decorates on known stacking WMs (GNOME, KDE, etc.); tiling
 ///   WMs like Hyprland/sway/i3 stay decoration-free as the app expects.
 /// - Windows always decorates.

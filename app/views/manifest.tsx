@@ -1,12 +1,12 @@
 import { computed, type JSX } from "nsh"
 
-import type { Binding } from "@/lib/key-bindings"
-
-import { pluginViews, supportsPluginViews } from "@/stores/plugin-views"
-import { PluginView } from "@/views/PluginView"
+import type { Binding } from "@/features/shortcuts/key-bindings"
 import { MonthView } from "@/views/month/MonthView"
 import { DayView, WeekView } from "@/views/week/WeekView"
 import { YearView } from "@/views/year/YearView"
+
+import { PluginView } from "./PluginView"
+import { pluginViews, supportsPluginViews } from "./plugin-views"
 
 export type ViewDescriptor = {
   id: string

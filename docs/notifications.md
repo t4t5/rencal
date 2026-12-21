@@ -32,7 +32,7 @@ logs into their graphical session and stops when they log out. Logs go to journa
 
 ### Install paths
 
-The deb, RPM and AUR packages install `/usr/bin/rencal-notifierd` and `/usr/lib/systemd/user/rencal-notifierd.service`. See `app/linux/package.sh`.
+The deb, RPM and AUR packages install `/usr/bin/rencal-notifierd` and `/usr/lib/systemd/user/rencal-notifierd.service`. See `app/packaging/linux/package.sh`.
 
 Self-installs from a checkout use `just install-notifierd`, which writes to
 `~/.local/bin/rencal-notifierd` and `~/.config/systemd/user/...` instead. The

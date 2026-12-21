@@ -93,7 +93,7 @@ publish-sdk: test-sdk
 fixtures scenario="all" week="today":
     scripts/seed-fixtures.sh "{{ scenario }}" "{{ week }}"
 
-# Regenerate the desktop icons from the SVGs in app/native/icons/
+# Regenerate the desktop icons from the SVGs in app/packaging/icons/
 icons:
     scripts/generate-icons.sh
 
@@ -141,7 +141,7 @@ install-notifierd: build-notifierd
     sed 's|/usr/bin/rencal-notifierd|%h/.local/bin/rencal-notifierd|' \
       app/native/crates/notifierd/rencal-notifierd.service \
       > ~/.config/systemd/user/rencal-notifierd.service
-    [ -e ~/.local/share/icons/hicolor/scalable/apps/rencal.svg ] || install -Dm644 app/native/icons/linux.svg ~/.local/share/icons/hicolor/scalable/apps/rencal.svg
+    [ -e ~/.local/share/icons/hicolor/scalable/apps/rencal.svg ] || install -Dm644 app/packaging/icons/linux.svg ~/.local/share/icons/hicolor/scalable/apps/rencal.svg
     systemctl --user daemon-reload
     systemctl --user enable --now rencal-notifierd.service
     -systemctl --user restart rencal-notifierd.service
@@ -162,12 +162,12 @@ notifierd-logs:
 
 # Build and verify the Linux deb, RPM, AppImage and NSH update archive
 package-linux:
-    app/linux/package.sh
+    app/packaging/linux/package.sh
 
 # Build, sign and notarize the macOS app, DMG and update archive (SKIP_NOTARIZE=1 to only sign)
 package-macos:
-    app/macos/package.sh
+    app/packaging/macos/package.sh
 
 # Upgrade a cached Tauri rencal-bin package to the local NSH deb in a temporary pacman root
 test-upgrade previous:
-    app/linux/test-upgrade.sh {{quote(previous)}}
+    app/packaging/linux/test-upgrade.sh {{quote(previous)}}

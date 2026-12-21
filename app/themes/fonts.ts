@@ -5,8 +5,8 @@
  */
 import { registerFont } from "nsh"
 
-import { api, type ExternalTheme } from "@/lib/api"
-import { logger } from "@/lib/logger"
+import { api, type ExternalTheme } from "@/api"
+import { logger } from "@/platform/logger"
 
 const requested = new Set<string>()
 

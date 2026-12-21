@@ -61,7 +61,7 @@ pub async fn run_reminder_loop(app: AppHandle) {
 
 fn icon_path() -> Option<PathBuf> {
     #[cfg(debug_assertions)]
-    return Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("icons/128x128.png"));
+    return Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../packaging/icons/128x128.png"));
     #[cfg(not(debug_assertions))]
     std::env::current_exe()
         .ok()?

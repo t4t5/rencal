@@ -1,16 +1,8 @@
 import { type AnimatedNode, signal, Text, untracked, View, type ViewRef } from "nsh"
 
-import { Tooltip } from "@/components/ui/tooltip"
-
-import { dayAt } from "@/lib/day-hits"
-import { type ResizeEdge, resizeEdgeAt } from "@/lib/event-drag"
-import { DAY_MINUTES, formatTime } from "@/lib/event-time"
-import { type AllDayBar, type TimedBlock } from "@/lib/layout"
-import { cn, FOCUS_RING } from "@/lib/utils"
-
-import { activeDrag, dragRole, eventDragHandlers, isDraggable } from "@/stores/drag"
-import { timeFormat } from "@/stores/settings"
-import { typography } from "@/themes"
+import { dayAt } from "@/features/event-drag/day-hits"
+import { activeDrag, dragRole, eventDragHandlers, isDraggable } from "@/features/event-drag/drag"
+import { type ResizeEdge, resizeEdgeAt } from "@/features/event-drag/event-drag"
 import {
   blockOpacity,
   blockStyle,
@@ -22,7 +14,15 @@ import {
   pressBlock,
   UNTITLED,
 } from "@/views/event-block"
+import { type AllDayBar, type TimedBlock } from "@/views/layout"
 import type { Spanning } from "@/views/month/layout"
+
+import { typography } from "@/themes"
+import { cn, FOCUS_RING } from "@/ui/cn"
+import { Tooltip } from "@/ui/tooltip"
+
+import { DAY_MINUTES, formatTime } from "@/models/event-time"
+import { timeFormat } from "@/stores/settings"
 
 import { eventBox } from "./grid"
 import type { TimedItem } from "./layout"

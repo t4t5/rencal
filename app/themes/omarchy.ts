@@ -1,5 +1,5 @@
 /* The theme painted from the desktop's palette, read from Omarchy's colors.toml. */
-import type { OmarchyColors } from "@/lib/api"
+import type { OmarchyColors } from "@/api"
 
 // Single-hue Omarchy themes, styled like electric-blue: accent everywhere,
 // events included. Keyed by the slug in `current/theme.name`.

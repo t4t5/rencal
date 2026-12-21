@@ -17,7 +17,7 @@
       tools = builtins.fromJSON (builtins.readFile ./app/nsh-tools.json);
       # NSH generates a second Cargo workspace when it packages the app.
       # Vendor the union so both workspaces resolve in the offline builder.
-      extraCrates = builtins.fromJSON (builtins.readFile ./app/linux/runner-deps.json);
+      extraCrates = builtins.fromJSON (builtins.readFile ./app/packaging/linux/runner-deps.json);
       registryEntry = row: ''
         [[package]]
         name = "${builtins.elemAt row 0}"
@@ -90,7 +90,7 @@
               directory = "$PWD/vendor"
               EOF
               cd app
-              nsh package --target linux -v --icon native/icons/256x256.png --out target/linux/nsh
+              nsh package --target linux -v --icon packaging/icons/256x256.png --out target/linux/nsh
               cargo build --locked --release --manifest-path native/Cargo.toml --target-dir target \
                 --workspace --bin rencal --bin rencal-notifierd
               runHook postBuild
@@ -100,7 +100,7 @@
               runHook preInstall
               mkdir -p native/providers
               cp ${caldir.packages.${system}.caldir}/bin/caldir-provider-* native/providers/
-              bash linux/install.sh "$out"
+              bash packaging/linux/install.sh "$out"
               install -m755 target/release/rencal-notifierd "$out/bin/"
               service="$out/lib/systemd/user/rencal-notifierd.service"
               install -Dm644 native/crates/notifierd/rencal-notifierd.service "$service"

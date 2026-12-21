@@ -1,7 +1,6 @@
 import { cleanup } from "nsh"
 
-import { plainDateFromEpochDay } from "@/lib/event-time"
-
+import { plainDateFromEpochDay } from "@/models/event-time"
 import { holdRange } from "@/stores/events"
 
 /**

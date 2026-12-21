@@ -1,7 +1,11 @@
 /* The week and day views' track of days, and where events sit in it. */
 import { computed, signal } from "nsh"
 
-import type { CalendarEvent } from "@/lib/cal-events"
+import { displayedEvents } from "@/features/event-drag/drag"
+import { layoutTimed, type TimedBlock, type TimedRange } from "@/views/layout"
+import type { Spanning } from "@/views/month/layout"
+
+import type { CalendarEvent } from "@/models/cal-events"
 import {
   DAY_MINUTES,
   epochDay,
@@ -9,14 +13,10 @@ import {
   plainDateFromEpochDay,
   startOfWeek,
   today,
-} from "@/lib/event-time"
-import { isSpanning } from "@/lib/event-utils"
-import { layoutTimed, type TimedBlock, type TimedRange } from "@/lib/layout"
-import { Temporal } from "@/lib/temporal"
-
-import { displayedEvents } from "@/stores/drag"
+} from "@/models/event-time"
+import { isSpanning } from "@/models/event-utils"
+import { Temporal } from "@/platform/temporal"
 import { firstDayOfWeek } from "@/stores/settings"
-import type { Spanning } from "@/views/month/layout"
 
 /** Days on each side of the date the strip opened on: the scrollable track spans twice this. */
 const HALF_TRACK_DAYS = 3653

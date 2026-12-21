@@ -1,9 +1,14 @@
 import { cleanup, computed, nativeComponent, signal, untracked, View, type ViewRef } from "nsh"
 
-import type { ExternalView } from "@/lib/api"
-import { logger } from "@/lib/logger"
-import type { DateRange } from "@/lib/types"
+import { draftCardOpen } from "@/features/compose/draft"
+import { displayedEvents } from "@/features/event-drag/drag"
+import { pressEventAt } from "@/features/event-editor/popover"
 
+import { appliedTheme } from "@/themes"
+
+import type { ExternalView } from "@/api"
+import type { DateRange } from "@/models/date-range"
+import { logger } from "@/platform/logger"
 import {
   PLUGIN_API,
   type PluginRequest,
@@ -14,13 +19,10 @@ import {
 } from "@/sdk/protocol"
 import { activeDate, calendars, navigateToDate, onNavigate, visibleSlugs } from "@/stores/calendar"
 import { currentDay, viewerTzid } from "@/stores/clock"
-import { draftCardOpen } from "@/stores/draft"
-import { displayedEvents } from "@/stores/drag"
 import { holdRange } from "@/stores/events"
-import { pluginSession, savePluginSession } from "@/stores/plugin-views"
-import { pressEventAt } from "@/stores/popover"
 import { extraTimeZones, firstDayOfWeek, showWeekNumbers, timeFormat } from "@/stores/settings"
-import { appliedTheme } from "@/themes"
+
+import { pluginSession, savePluginSession } from "./plugin-views"
 import {
   eventsInRange,
   parsePluginDate,
@@ -28,7 +30,7 @@ import {
   parsePluginOpenEvent,
   parsePluginSessionValue,
   toWireCalendar,
-} from "@/views/plugin-wire"
+} from "./plugin-wire"
 
 type HostProps = {
   source: { bundle: string; pluginId: string }

@@ -8,7 +8,7 @@ on:
       - .github/actions/setup/**
       - .github/workflows/nsh-linux.yml
       - .github/workflows/release.yml
-      - app/linux/**
+      - app/packaging/**
       - app/native/**
       - app/nsh*.json
       - scripts/*providers.sh

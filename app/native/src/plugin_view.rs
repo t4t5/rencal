@@ -41,7 +41,7 @@ const COMPONENT: &str = "rencal.plugin-view";
 const NATIVE: &str = "rencal/native";
 
 /// The exports of `rencal/native` a plugin's engine keeps: pure lookups the
-/// SDK's `lib/` runs on (`lib/native-zones.ts`).
+/// SDK's Temporal runs on (`platform/native-zones.ts`).
 const PLUGIN_EXPORTS: &[&str] = &["Zones"];
 
 /// What the SDK asks of renCal; anything else is refused by the sandbox.

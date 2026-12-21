@@ -1,16 +1,18 @@
 /* renCal's state as a view plugin hears it (`sdk/protocol.ts`). */
-import type { Calendar } from "@/lib/api"
-import { eventKey, type CalendarEvent } from "@/lib/cal-events"
-import { isDraftEvent } from "@/lib/draft-to-event"
-import { isDragPreview } from "@/lib/event-drag"
-import { eventPaint } from "@/lib/event-paint"
-import { DAY_MINUTES, epochDay, type EventTime, plainDateFromEpochDay } from "@/lib/event-time"
-import { getUserResponseStatus, isSpanning } from "@/lib/event-utils"
-import { Temporal } from "@/lib/temporal"
-import type { DateRange } from "@/lib/types"
+import { isDraftEvent } from "@/features/compose/draft-to-event"
+import { isDragPreview } from "@/features/event-drag/event-drag"
 
+import { eventPaint } from "@/themes/event-paint"
+
+import type { Calendar } from "@/api"
+import { eventKey, type CalendarEvent } from "@/models/cal-events"
+import type { DateRange } from "@/models/date-range"
+import { DAY_MINUTES, epochDay, type EventTime, plainDateFromEpochDay } from "@/models/event-time"
+import { getUserResponseStatus, isSpanning } from "@/models/event-utils"
+import { Temporal } from "@/platform/temporal"
 import type { WireBounds, WireCalendar, WireEvent, WireEventTime } from "@/sdk/protocol"
-import { isSelected, paintOf } from "@/views/event-block"
+
+import { isSelected, paintOf } from "./event-block"
 
 const wireTime = (time: EventTime): WireEventTime => ({
   kind: time.kind,

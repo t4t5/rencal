@@ -6,7 +6,7 @@
  */
 import { computed, nativeModule, setTheme, signal, type Theme } from "nsh"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/ui/cn"
 
 import baseline from "@/theme.json"
 

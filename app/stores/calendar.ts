@@ -1,20 +1,17 @@
 // Which calendars exist, which group shows, and the day everything centers on.
 import { computed, signal } from "nsh"
 
-import { api, type Calendar } from "@/lib/api"
-import {
-  ACTIVE_GROUP_KEY,
-  getStoredActiveGroup,
-  getVisibleCalendarSlugs,
-} from "@/lib/calendar-groups"
-import { today } from "@/lib/event-time"
-import { localStorage } from "@/lib/local-storage"
-import { Temporal } from "@/lib/temporal"
-
+import { api, type Calendar } from "@/api"
+import { DEFAULT_GROUP, getVisibleCalendarSlugs } from "@/models/calendar-groups"
+import { today } from "@/models/event-time"
+import { localStorage } from "@/platform/local-storage"
+import { Temporal } from "@/platform/temporal"
 import { groups } from "@/stores/settings"
 
+const ACTIVE_GROUP_KEY = "activeGroup"
+
 const calendarList = signal<Calendar[]>([])
-const group = signal("default")
+const group = signal(DEFAULT_GROUP)
 const active = signal<Temporal.PlainDate>(today(), { equals: (a, b) => a.equals(b) })
 
 export const calendars = () => calendarList()
@@ -27,6 +24,18 @@ export const visibleSlugs = computed(() =>
 
 const calendarBySlug = computed(() => new Map(calendarList().map((c) => [c.slug, c])))
 export const calendarOf = (slug: string) => calendarBySlug().get(slug)
+
+function getStoredActiveGroup(): string {
+  const item = localStorage.getItem(ACTIVE_GROUP_KEY)
+  if (item === null) return DEFAULT_GROUP
+
+  try {
+    const parsed: unknown = JSON.parse(item)
+    return typeof parsed === "string" ? parsed : DEFAULT_GROUP
+  } catch {
+    return DEFAULT_GROUP
+  }
+}
 
 export function setActiveGroup(name: string) {
   group.set(name)
@@ -56,7 +65,7 @@ export async function reloadCalendars() {
 }
 
 export async function loadCalendars() {
-  group.set(getStoredActiveGroup(localStorage))
+  group.set(getStoredActiveGroup())
   await reloadCalendars()
   api.notifications.listen("calendars-changed", () => void reloadCalendars())
 }

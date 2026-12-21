@@ -1,19 +1,7 @@
 import { signal, Text, View, type ViewRef } from "nsh"
 import { HoverCard } from "nsh/base"
 
-import { POPUP_SURFACE } from "@/components/ui/popover"
-
-import type { CalendarEvent } from "@/lib/cal-events"
-import { eventKey } from "@/lib/cal-events"
-import { formatTime } from "@/lib/event-time"
-import { isSpanning } from "@/lib/event-utils"
-import { type AllDayBar } from "@/lib/layout"
-import { cn, FOCUS_RING } from "@/lib/utils"
-
-import { dragRole, eventDragHandlers, selectionColor } from "@/stores/drag"
-import { timeFormat } from "@/stores/settings"
-import { typography } from "@/themes"
-import { POP_END, popStart, popTransition } from "@/themes/motion"
+import { dragRole, eventDragHandlers, selectionColor } from "@/features/event-drag/drag"
 import {
   blockOpacity,
   blockStyle,
@@ -25,6 +13,18 @@ import {
   pressBlock,
   UNTITLED,
 } from "@/views/event-block"
+import { type AllDayBar } from "@/views/layout"
+
+import { typography } from "@/themes"
+import { POP_END, popStart, popTransition } from "@/themes/motion"
+import { cn, FOCUS_RING } from "@/ui/cn"
+import { POPUP_SURFACE } from "@/ui/popover"
+
+import type { CalendarEvent } from "@/models/cal-events"
+import { eventKey } from "@/models/cal-events"
+import { formatTime } from "@/models/event-time"
+import { isSpanning } from "@/models/event-utils"
+import { timeFormat } from "@/stores/settings"
 
 import { LANE_GAP, LANE_HEIGHT, type Spanning } from "./layout"
 

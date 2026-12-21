@@ -1,5 +1,5 @@
 //! Named time zones for TSX: QuickJS's `Intl` knows only the device's zone and
-//! UTC, so `app/lib/temporal.ts` asks here.
+//! UTC, so `app/platform/temporal.ts` asks here.
 
 use jiff::Timestamp;
 use jiff::tz::{AmbiguousOffset, TimeZone};

@@ -2,20 +2,21 @@
 import { type ContextMenuEvent, type PressEvent, type ViewRef } from "nsh"
 import { Menu } from "nsh/desktop"
 
-import type { CalendarEvent } from "@/lib/cal-events"
-import { eventKey } from "@/lib/cal-events"
-import { isDraftEvent } from "@/lib/draft-to-event"
-import { eventPaint } from "@/lib/event-paint"
-import { getUserResponseStatus, isEventReadonly } from "@/lib/event-utils"
+import { selectedItem } from "@/features/agenda/agenda"
+import { canCreate, draftCardOpen } from "@/features/compose/draft"
+import { isDraftEvent } from "@/features/compose/draft-to-event"
+import { createEventAt, dragRole } from "@/features/event-drag/drag"
+import { triggerDelete } from "@/features/event-editor/delete"
+import { triggerDuplicate } from "@/features/event-editor/duplicate"
+import { anchorPopover, pressEvent } from "@/features/event-editor/popover"
 
-import { selectedItem } from "@/stores/agenda"
+import { eventPaint } from "@/themes/event-paint"
+
+import type { CalendarEvent } from "@/models/cal-events"
+import { eventKey } from "@/models/cal-events"
+import { getUserResponseStatus, isEventReadonly } from "@/models/event-utils"
 import { calendarOf, calendars } from "@/stores/calendar"
-import { triggerDelete } from "@/stores/delete"
-import { canCreate, draftCardOpen } from "@/stores/draft"
-import { createEventAt, dragRole } from "@/stores/drag"
-import { triggerDuplicate } from "@/stores/duplicate"
 import { activeEvent, setActiveEventKey } from "@/stores/events"
-import { anchorPopover, pressEvent } from "@/stores/popover"
 
 export const UNTITLED = "Untitled event"
 

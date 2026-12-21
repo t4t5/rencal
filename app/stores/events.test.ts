@@ -1,6 +1,6 @@
 import { expect, test as it } from "nsh/test"
 
-import { api } from "@/lib/api"
+import { api } from "@/api"
 
 import { reloadCalendars } from "./calendar"
 import {

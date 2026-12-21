@@ -1,17 +1,18 @@
 import { computed, Text, View } from "nsh"
 
-import { eventKey, type CalendarEvent } from "@/lib/cal-events"
-import { epochDay, formatMonth, isoWeekNumber } from "@/lib/event-time"
-import { type AllDayBar, type DayRange, layoutAllDay } from "@/lib/layout"
-import { Temporal } from "@/lib/temporal"
-import { cn, FOCUS_RING } from "@/lib/utils"
+import { draftCardOpen } from "@/features/compose/draft"
+import { createEventAt, createSelection } from "@/features/event-drag/drag"
+import { type AllDayBar, type DayRange, layoutAllDay } from "@/views/layout"
 
+import { typography } from "@/themes"
+import { cn, FOCUS_RING } from "@/ui/cn"
+
+import { eventKey, type CalendarEvent } from "@/models/cal-events"
+import { epochDay, formatMonth, isoWeekNumber } from "@/models/event-time"
+import { Temporal } from "@/platform/temporal"
 import { activeDate, navigateToDate } from "@/stores/calendar"
 import { currentDay } from "@/stores/clock"
-import { draftCardOpen } from "@/stores/draft"
-import { createEventAt, createSelection } from "@/stores/drag"
 import { firstDayOfWeek, showWeekNumbers } from "@/stores/settings"
-import { typography } from "@/themes"
 
 import { AllDayBarView, HiddenEvents, SelectionBar, TimedEvent } from "./EventBlocks"
 import {

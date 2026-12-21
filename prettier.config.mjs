@@ -8,8 +8,8 @@ const config = {
   importOrderSeparation: true,
   importOrder: [
     "(.*)\\.(css)$",
-    "^@/components/(.*)$",
-    "^@/lib/(.*)$",
+    "^@/(shell|views|features|dev)/(.*)$",
+    "^@/(ui|icons|themes)(/.*)?$",
     "^@/(.*)$",
     "(.*)\\.(svg)$",
     "(.*)\\.(png|jpg|jpeg|gif|webp)$",

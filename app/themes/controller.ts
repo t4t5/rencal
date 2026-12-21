@@ -11,8 +11,8 @@ import {
   type OmarchyColors,
   type ThemeMode,
   type ThemeSettings,
-} from "@/lib/api"
-import { logger } from "@/lib/logger"
+} from "@/api"
+import { logger } from "@/platform/logger"
 
 import builtin from "./builtin.json"
 import { externalThemeDescriptor, parseThemeCss } from "./external"

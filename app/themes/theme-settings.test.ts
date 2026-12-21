@@ -1,9 +1,9 @@
 import { describe, expect, test as it } from "nsh/test"
 
-import type { ThemeSettings } from "@/lib/api"
-
 import { BUILTIN_DESCRIPTORS, omarchyDescriptor } from "@/themes/manifest"
 import { cycleTheme, forcedTheme, pickTheme, themesFor } from "@/themes/theme-settings"
+
+import type { ThemeSettings } from "@/api"
 
 const settings: ThemeSettings = { mode: "system", single: "nord", light: "ren-light", dark: "ren" }
 

@@ -1,13 +1,11 @@
 // Settings the UI reads: mirrors of the backend's, refreshed when it announces a change.
 import { computed, signal } from "nsh"
 
-import { api, type CaldirSettings } from "@/lib/api"
-import { emitAppEvent } from "@/lib/api/internal"
-import type { CalendarGroups } from "@/lib/calendar-groups"
-import { provideCalendarPrefs } from "@/lib/calendar-prefs"
-import { type FirstDayOfWeek, normalizeExtraTimeZones, type TimeFormat } from "@/lib/event-time"
-
-import { currentDay, viewerTzid } from "@/stores/clock"
+import { api, type CaldirSettings } from "@/api"
+import { emitAppEvent } from "@/api/internal"
+import type { CalendarGroups } from "@/models/calendar-groups"
+import { type FirstDayOfWeek, normalizeExtraTimeZones, type TimeFormat } from "@/models/event-time"
+import { viewerTzid } from "@/stores/clock"
 
 const firstDay = signal<FirstDayOfWeek>("monday")
 const timeFormatValue = signal<TimeFormat>("24h")
@@ -36,8 +34,6 @@ export const defaultReminders = () => defaultReminderList()
 export const autoSyncEnabled = () => autoSync()
 export const notificationsEnabled = () => notifications()
 export const calendarDir = () => calendarDirValue()
-
-provideCalendarPrefs({ today: currentDay, firstDayOfWeek, showWeekNumbers })
 
 async function refreshConfig() {
   const [day, numbers, zones, loadedGroups, sync, notify] = await Promise.all([

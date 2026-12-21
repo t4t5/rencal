@@ -1,13 +1,13 @@
 /* The month grid's track of weeks, and where events sit in it. */
 import { computed, signal } from "nsh"
 
-import type { CalendarEvent } from "@/lib/cal-events"
-import { epochDay, plainDateFromEpochDay, startOfWeek, today } from "@/lib/event-time"
-import { isSpanning } from "@/lib/event-utils"
-import { type AllDayBar, layoutAllDay } from "@/lib/layout"
-import { Temporal } from "@/lib/temporal"
+import { displayedEvents } from "@/features/event-drag/drag"
+import { type AllDayBar, layoutAllDay } from "@/views/layout"
 
-import { displayedEvents } from "@/stores/drag"
+import type { CalendarEvent } from "@/models/cal-events"
+import { epochDay, plainDateFromEpochDay, startOfWeek, today } from "@/models/event-time"
+import { isSpanning } from "@/models/event-utils"
+import { Temporal } from "@/platform/temporal"
 import { firstDayOfWeek } from "@/stores/settings"
 
 // About ten years either side; rows are virtual, so the track costs nothing.

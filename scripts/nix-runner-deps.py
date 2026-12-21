@@ -14,4 +14,4 @@ def crates(lock):
 runner = crates(app / ".nsh/rust-describe/Cargo.lock")
 native = crates(app / "native/Cargo.lock")
 rows = (json.dumps(crate) for crate in sorted(runner - native))
-(app / "linux/runner-deps.json").write_text("[\n  " + ",\n  ".join(rows) + "\n]\n")
+(app / "packaging/linux/runner-deps.json").write_text("[\n  " + ",\n  ".join(rows) + "\n]\n")

@@ -5,19 +5,18 @@
  */
 import { batch, computed, effect, signal, untracked } from "nsh"
 
-import { api, getErrorMessage } from "@/lib/api"
-import { eventKey, type CalendarEvent } from "@/lib/cal-events"
+import { api, getErrorMessage } from "@/api"
+import { eventKey, type CalendarEvent } from "@/models/cal-events"
 import {
   eventOverlapsRange,
   getStartRangeForDate,
   mergeEvents,
   subtractRanges,
   unionRanges,
-} from "@/lib/cal-events-range"
-import { subscribeViewerTzid } from "@/lib/event-time"
-import { toast } from "@/lib/toast"
-import type { DateRange } from "@/lib/types"
-
+} from "@/models/cal-events-range"
+import type { DateRange } from "@/models/date-range"
+import { subscribeViewerTzid } from "@/models/event-time"
+import { toast } from "@/platform/toast"
 import { activeDate, visibleSlugs } from "@/stores/calendar"
 
 const loadedEvents = signal<CalendarEvent[]>([])

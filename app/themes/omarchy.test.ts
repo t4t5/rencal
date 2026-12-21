@@ -1,6 +1,6 @@
 import { describe, expect, test as it } from "nsh/test"
 
-import type { OmarchyColors } from "@/lib/api"
+import type { OmarchyColors } from "@/api"
 
 import { omarchyVars } from "./omarchy"
 

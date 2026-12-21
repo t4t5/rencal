@@ -2,5 +2,5 @@ pnpm-lock.yaml
 website/pnpm-lock.yaml
 packages/sdk/runtime/
 app/.nsh/
-app/linux/runner-deps.json
+app/packaging/linux/runner-deps.json
 **/target/

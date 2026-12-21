@@ -8,7 +8,7 @@
  */
 import { computed } from "nsh"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/ui/cn"
 
 import type { Vars } from "./index"
 
