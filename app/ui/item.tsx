@@ -1,4 +1,7 @@
-import { type JSX, View } from "nsh"
+import { type JSX, token, View } from "nsh"
+import { Button } from "nsh/base"
+
+import { CloseIcon } from "@/icons"
 
 import { cn } from "./cn"
 
@@ -32,4 +35,16 @@ export function ItemMedia(props: { class?: string; children?: JSX.Element }) {
 
 export function ItemContent(props: { class?: string; children?: JSX.Element }) {
   return <View class={cn("min-w-0 flex-1", props.class)}>{props.children}</View>
+}
+
+export function RemoveItemButton(props: { onPress?: () => void }) {
+  return (
+    <Button
+      onPress={props.onPress}
+      accessibilityLabel="Remove"
+      class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+    >
+      <CloseIcon color={token("muted-foreground")} />
+    </Button>
+  )
 }

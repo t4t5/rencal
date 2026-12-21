@@ -1,18 +1,14 @@
 import { cleanup, resource, signal, Text, token, View } from "nsh"
 
 import { MoreMenu } from "@/features/settings/MoreMenu"
-import {
-  ErrorText,
-  SettingsContent,
-  SettingsItem,
-  SettingsSection,
-} from "@/features/settings/SettingsContent"
+import { SettingsContent, SettingsItem, SettingsSection } from "@/features/settings/SettingsContent"
 
 import { CalendarIcon, PlusIcon } from "@/icons"
 import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
+import { ErrorText } from "@/ui/error-text"
 import { MenuItem } from "@/ui/menu"
 import { Tooltip } from "@/ui/tooltip"
 

@@ -1,7 +1,7 @@
 import { computed, linkedSignal, resource, Text, untracked, View } from "nsh"
 import type { CommandEntry, CommandItem } from "nsh/base"
 
-import { jumpToEvent } from "@/features/agenda/agenda"
+import { jumpToEvent } from "@/features/agenda/agenda-state"
 
 import { typography } from "@/themes"
 import { eventPaint } from "@/themes/event-paint"

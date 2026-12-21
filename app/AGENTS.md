@@ -32,7 +32,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - `stores/`: state no single feature owns, as module-level signals: loaded events, calendars and the active day, the clock, settings, and the window's layout.
 - `models/`: calendar values and their rules (event identity, recurrence, event times, groups). Read `../docs/event-time-system.md` before changing event times. Use `EventTime` helpers from `@/models/event-time`.
 - `api/`: the Rust bridge. `@/api` is the public client and `@/api/internal` is for host orchestration. `api/wire/` converts the backend's shapes to `models/` and back.
-- `platform/`: infrastructure with no feature owner: storage, logging, the toast queue, `Temporal` and the `Zones` lookup it runs on.
+- `platform/` holds infrastructure another NSH app could reuse, including storage, logging, the toast queue, `Temporal` and its `Zones` lookup. Keep calendar rules in `models/` and shared app state in `stores/`.
 - `ui/`: the styled kit over `nsh/base`, with only the helpers its components are built from (`cn`, the dialogs' focus and open count). Logic and state belong elsewhere. `themes/`, `theme.json`: tokens, and the event colors derived from them; `themes/index.ts` applies a theme at run time. `icons/` and `fonts/` sit beside them.
 - `sdk/`: what view plugins import. `../scripts/build-sdk.mjs` ships every file it reaches.
 - `dev/annotate/`: annotate mode and the regions it names.
@@ -46,10 +46,10 @@ Where to look for what spans several of them:
 
 ## Dependencies
 
-ESLint enforces these, and the SDK build fails on the last one.
+ESLint checks imports between directories. The SDK build also checks transitive imports.
 
 - The shell imports views and features. Nothing but `App.tsx` imports the shell.
-- Features may call each other's actions and read each other's accessors. The signals themselves stay private to the feature that owns them.
+- Features may call each other's actions and read each other's accessors. The signals themselves stay private to the feature that owns them. When two features need the same standalone control, move it and its UI helpers to `ui/` (for example, `ReminderSelect`).
 - `stores/` never import features, views, `ui/` or the shell. State that needs a feature belongs in one.
 - `ui/` never imports features, views, stores or the shell. A control that follows a setting takes it as a prop, and its feature and the SDK each wrap it (`DatePicker`).
 - `models/` import only each other and `platform/`, plus types from `rencal/native`. `models/event-time/` can't use even those, because the SDK ships it.

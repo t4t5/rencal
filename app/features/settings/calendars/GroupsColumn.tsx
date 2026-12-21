@@ -2,13 +2,14 @@ import { cleanup, computed, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
 import { MoreMenu } from "@/features/settings/MoreMenu"
-import { ErrorText, SettingsContent } from "@/features/settings/SettingsContent"
+import { SettingsContent } from "@/features/settings/SettingsContent"
 
 import { PlusIcon } from "@/icons"
 import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
+import { ErrorText } from "@/ui/error-text"
 import { Input } from "@/ui/input"
 import { MenuItem } from "@/ui/menu"
 

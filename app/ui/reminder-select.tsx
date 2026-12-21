@@ -2,12 +2,11 @@ import { type JSX, signal, Text, token, View } from "nsh"
 
 import { BellIcon } from "@/icons"
 import { typography } from "@/themes"
-import { cn } from "@/ui/cn"
-import { Combobox } from "@/ui/combobox"
-import { Item, ItemContent, ItemMedia } from "@/ui/item"
 
-import { RemoveItemButton } from "./RemoveItemButton"
-import { DEFAULT_REMINDER_VALUES, humanDuration, reminderQueryValues } from "./reminders"
+import { cn } from "./cn"
+import { Combobox } from "./combobox"
+import { Item, ItemContent, ItemMedia, RemoveItemButton } from "./item"
+import { DEFAULT_REMINDER_VALUES, humanDuration, reminderQueryValues } from "./reminder-options"
 
 function HumanDuration(props: { mins: number }) {
   return (

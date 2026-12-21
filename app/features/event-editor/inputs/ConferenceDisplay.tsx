@@ -5,7 +5,7 @@ import { GoogleMeetIcon, VideoIcon } from "@/icons"
 import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
-import { Item, ItemContent, ItemMedia } from "@/ui/item"
+import { Item, ItemContent, ItemMedia, RemoveItemButton } from "@/ui/item"
 
 import type { Calendar } from "@/api"
 import {
@@ -15,8 +15,6 @@ import {
   detectConference,
   type EventConference,
 } from "@/models/conference"
-
-import { RemoveItemButton } from "./RemoveItemButton"
 
 function ConferenceLink(props: { url: string; label: string }) {
   return (

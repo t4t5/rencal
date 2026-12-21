@@ -2,7 +2,7 @@
 import { type ContextMenuEvent, type PressEvent, type ViewRef } from "nsh"
 import { Menu } from "nsh/desktop"
 
-import { selectedItem } from "@/features/agenda/agenda"
+import { selectedItem } from "@/features/agenda/agenda-state"
 import { canCreate, draftCardOpen } from "@/features/compose/draft"
 import { isDraftEvent } from "@/features/compose/draft-to-event"
 import { createEventAt, dragRole } from "@/features/event-drag/drag"

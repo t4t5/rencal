@@ -57,6 +57,8 @@ import {
 } from "@/stores/events"
 import { timeFormat } from "@/stores/settings"
 
+import type { AgendaAllDayRow, AgendaRow, AgendaTimedRow } from "./agenda-rows"
+import { headerIndexOf, timeLabelKind } from "./agenda-rows"
 import {
   agendaHasEvents,
   agendaRows,
@@ -69,9 +71,7 @@ import {
   selectedItem,
   setAgendaTarget,
   stickyRows,
-} from "./agenda"
-import type { AgendaAllDayRow, AgendaRow, AgendaTimedRow } from "./agenda-rows"
-import { headerIndexOf, timeLabelKind } from "./agenda-rows"
+} from "./agenda-state"
 
 // A day header's height: what the sticky header covers when a row scrolls in from above.
 const HEADER_HEIGHT = 32

@@ -4,7 +4,7 @@
  */
 import { signal } from "nsh"
 
-import { jumpToEvent } from "@/features/agenda/agenda"
+import { jumpToEvent } from "@/features/agenda/agenda-state"
 
 import { api, getErrorMessage, type IcsImportResult } from "@/api"
 import { pickPath, takePendingIcsFile } from "@/api/internal"

@@ -1,6 +1,5 @@
 import { cleanup, signal, View } from "nsh"
 
-import { ErrorText } from "@/features/settings/SettingsContent"
 import {
   abandonConnection,
   connectWithCredentials,
@@ -10,6 +9,7 @@ import {
 
 import { Button } from "@/ui/button"
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/ui/dialog"
+import { ErrorText } from "@/ui/error-text"
 import { Input } from "@/ui/input"
 
 import { getErrorMessage } from "@/api"

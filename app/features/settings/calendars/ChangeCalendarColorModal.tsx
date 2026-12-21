@@ -1,10 +1,9 @@
 import { cleanup, signal, View } from "nsh"
 import { Slider } from "nsh/base"
 
-import { ErrorText } from "@/features/settings/SettingsContent"
-
 import { Button } from "@/ui/button"
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
+import { ErrorText } from "@/ui/error-text"
 
 import { type Calendar, getErrorMessage } from "@/api"
 

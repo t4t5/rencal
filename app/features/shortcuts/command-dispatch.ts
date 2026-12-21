@@ -5,7 +5,11 @@
  */
 import { computed, signal, untracked } from "nsh"
 
-import { clearAgendaSelection, selectedEvent, stepAgendaSelection } from "@/features/agenda/agenda"
+import {
+  clearAgendaSelection,
+  selectedEvent,
+  stepAgendaSelection,
+} from "@/features/agenda/agenda-state"
 import { getLastEventEndTime } from "@/features/compose/active-day-draft"
 import {
   canCreate,

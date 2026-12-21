@@ -79,6 +79,8 @@ See the [renCal documentation](https://rencal.org/docs/installation/).
 
 ## Development
 
+See the [app layout and dependency rules](app/AGENTS.md#layout) for where to find code and add new files.
+
 Install Rust, Node.js (see `.node-version`), pnpm, Python 3, [just](https://just.systems/) and the [NSH CLI](https://github.com/longbridge/nsh/releases) pinned in `app/nsh-tools.json`. On Linux, install the GTK 4.14+ development files. Run these commands from the repository root.
 
 ```bash

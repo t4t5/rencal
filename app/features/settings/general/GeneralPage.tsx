@@ -1,11 +1,6 @@
 import { cleanup, signal } from "nsh"
 
-import {
-  ErrorText,
-  SettingsContent,
-  SettingsRow,
-  SettingsSection,
-} from "@/features/settings/SettingsContent"
+import { SettingsContent, SettingsRow, SettingsSection } from "@/features/settings/SettingsContent"
 import {
   availableUpdate,
   installUpdate,
@@ -16,6 +11,7 @@ import {
 
 import { typography } from "@/themes"
 import { Button } from "@/ui/button"
+import { ErrorText } from "@/ui/error-text"
 import { Segmented } from "@/ui/segmented"
 import { Switch } from "@/ui/switch"
 

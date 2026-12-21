@@ -1,12 +1,13 @@
 import { computed, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
-import { ErrorText, SettingsContent } from "@/features/settings/SettingsContent"
+import { SettingsContent } from "@/features/settings/SettingsContent"
 
 import { typography } from "@/themes"
 import { Button } from "@/ui/button"
 import { Checkbox } from "@/ui/checkbox"
 import { cn } from "@/ui/cn"
+import { ErrorText } from "@/ui/error-text"
 import { Input } from "@/ui/input"
 import { Select } from "@/ui/select"
 

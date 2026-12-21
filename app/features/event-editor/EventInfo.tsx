@@ -10,7 +10,6 @@ import { type DateTimeRange, DateTimeSelect } from "@/features/event-editor/inpu
 import { EventColorPicker } from "@/features/event-editor/inputs/EventColorPicker"
 import { LocationInput } from "@/features/event-editor/inputs/LocationInput"
 import { NotesInput } from "@/features/event-editor/inputs/NotesInput"
-import { ReminderSelect } from "@/features/event-editor/inputs/ReminderSelect"
 import { RepeatSelect } from "@/features/event-editor/inputs/RepeatSelect"
 import { RsvpBar } from "@/features/event-editor/inputs/RsvpBar"
 import { RsvpSelect } from "@/features/event-editor/inputs/RsvpSelect"
@@ -18,6 +17,7 @@ import { UrlInput } from "@/features/event-editor/inputs/UrlInput"
 
 import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
+import { ReminderSelect } from "@/ui/reminder-select"
 import { Textarea } from "@/ui/textarea"
 
 import type { Calendar } from "@/api"

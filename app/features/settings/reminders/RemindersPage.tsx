@@ -1,8 +1,8 @@
 import { View } from "nsh"
 
-import { ReminderSelect } from "@/features/event-editor/inputs/ReminderSelect"
 import { SettingsContent, SettingsRow, SettingsSection } from "@/features/settings/SettingsContent"
 
+import { ReminderSelect } from "@/ui/reminder-select"
 import { Switch } from "@/ui/switch"
 
 import {

@@ -2,12 +2,7 @@ import { cleanup, signal, Text, token, View } from "nsh"
 
 import { pickIcsFile } from "@/features/ics-import/ics-import"
 import { MoreMenu } from "@/features/settings/MoreMenu"
-import {
-  ErrorText,
-  SettingsContent,
-  SettingsItem,
-  SettingsSection,
-} from "@/features/settings/SettingsContent"
+import { SettingsContent, SettingsItem, SettingsSection } from "@/features/settings/SettingsContent"
 import { findProvider, getProviderDisplayName } from "@/features/settings/accounts/provider-details"
 import { loadProviders, providers } from "@/features/settings/accounts/providers"
 
@@ -18,6 +13,7 @@ import { Button } from "@/ui/button"
 import { Checkbox } from "@/ui/checkbox"
 import { cn } from "@/ui/cn"
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
+import { ErrorText } from "@/ui/error-text"
 import { Menu, MenuItem } from "@/ui/menu"
 
 import { api, type Calendar, getErrorMessage } from "@/api"

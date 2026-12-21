@@ -5,7 +5,7 @@ import { typography } from "@/themes"
 import { createOverlayPop } from "@/themes/motion"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
-import { Item, ItemContent, ItemMedia } from "@/ui/item"
+import { Item, ItemContent, ItemMedia, RemoveItemButton } from "@/ui/item"
 import { POPUP_SURFACE } from "@/ui/popover"
 import { StatusDot } from "@/ui/status-dot"
 import { Tooltip } from "@/ui/tooltip"
@@ -13,7 +13,6 @@ import { Tooltip } from "@/ui/tooltip"
 import { api, type Contact } from "@/api"
 import type { EventAttendee } from "@/models/cal-events"
 
-import { RemoveItemButton } from "./RemoveItemButton"
 import { isValidContactEmail, suggestContacts } from "./contact-suggestions"
 
 const attendeeKey = (email: string) => email.trim().toLowerCase()

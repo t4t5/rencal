@@ -1,11 +1,10 @@
 import { cleanup, signal, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
-import { ErrorText } from "@/features/settings/SettingsContent"
-
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { DialogDescription, DialogHeader, DialogTitle } from "@/ui/dialog"
+import { ErrorText } from "@/ui/error-text"
 import { Input } from "@/ui/input"
 
 import { api, getErrorMessage } from "@/api"

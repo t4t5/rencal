@@ -1,15 +1,11 @@
 import { cleanup, lifecycle, openUrl, resource, signal, Text, View } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
-import {
-  ErrorText,
-  SettingsContent,
-  SettingsRow,
-  SettingsSection,
-} from "@/features/settings/SettingsContent"
+import { SettingsContent, SettingsRow, SettingsSection } from "@/features/settings/SettingsContent"
 
 import { typography } from "@/themes"
 import { cn } from "@/ui/cn"
+import { ErrorText } from "@/ui/error-text"
 import { Switch } from "@/ui/switch"
 
 import { api, getErrorMessage, type Skill, type SkillsStatus } from "@/api"

@@ -1,5 +1,5 @@
 // `rencal://event/...` links, queued by the backend until they're taken here.
-import { jumpToEvent } from "@/features/agenda/agenda"
+import { jumpToEvent } from "@/features/agenda/agenda-state"
 
 import { api, getErrorMessage } from "@/api"
 import { takePendingEventLinks } from "@/api/internal"

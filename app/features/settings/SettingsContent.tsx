@@ -71,11 +71,3 @@ export function SettingsRow(props: {
     </SettingsItem>
   )
 }
-
-export function ErrorText(props: { message: string | null | undefined; class?: string }) {
-  return (
-    <If when={props.message}>
-      <Text class={cn(typography.body(), "text-destructive", props.class)}>{props.message}</Text>
-    </If>
-  )
-}
