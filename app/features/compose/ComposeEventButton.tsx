@@ -24,16 +24,16 @@ export function ComposeEventButton() {
 
   return (
     <View ref={field} class={cn("relative", expanded() ? "w-full" : "w-(--control-height)")}>
-      <ComposeEventInput onExit={stopDrafting} />
+      <ComposeEventInput expanded={expanded()} onExit={stopDrafting} />
       <If when={!expanded()}>
         <View
           class="absolute inset-0"
           tooltip={<Tooltip label="Create new event" placement="bottom" />}
         >
           <Button
-            variant="ghost"
+            variant="secondary"
             size="icon"
-            class="w-full hover:bg-secondary-hover"
+            class="w-full"
             testID="compose-event"
             accessibilityLabel="Create new event"
             onPress={startDrafting}

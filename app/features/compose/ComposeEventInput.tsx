@@ -89,7 +89,7 @@ function ExitListeners(props: { field: ViewRef | undefined; onExit: () => void }
 }
 
 /** Always mounted under the "+", and inert until drafting starts. */
-export function ComposeEventInput(props: { onExit: () => void }) {
+export function ComposeEventInput(props: { expanded: boolean; onExit: () => void }) {
   let input: InputRef | undefined
   let field: ViewRef | undefined
 
@@ -111,7 +111,7 @@ export function ComposeEventInput(props: { onExit: () => void }) {
   })
 
   return (
-    <View ref={field} class="relative w-full">
+    <View ref={field} class={cn("relative w-full", !props.expanded && "opacity-0")}>
       <If when={isDrafting()}>
         <ExitListeners field={field} onExit={props.onExit} />
       </If>
