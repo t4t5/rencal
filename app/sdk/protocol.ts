@@ -88,6 +88,7 @@ export type WireTheme = { overrides: Record<string, string>; mode: "light" | "da
 export type WireBounds = { x: number; y: number; width: number; height: number }
 
 export type PluginRequest =
+  | { name: "requestCopy"; data: { text: string } }
   | { name: "saveSession"; data: { value: string | null } }
   | { name: "goToDate"; data: { date: string } }
   | { name: "openEvent"; data: { key: string; bounds: WireBounds } }

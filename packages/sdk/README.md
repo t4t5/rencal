@@ -58,6 +58,8 @@ The [SDK source](https://github.com/t4t5/rencal/tree/main/app/sdk) documents all
 
 Switching views destroys the plugin engine. Use `saveSession(text)` for a small draft and read `initialSession()` once when mounting. The host keeps up to 65,536 characters per view in memory until the view is removed or renCal exits. Pass `null` to clear the draft.
 
+Use `requestCopy(text)` after a user action to preview up to 65,536 characters of plain text. renCal writes the message only if the user confirms. Views cannot read the clipboard.
+
 ## Publish
 
 For multiple views, put a `<view-id>.tsx` entry per bundle beside `nsh.json`. Each bundle needs a distinct `dist/*.js` path. The builder inlines imported SVG, PNG, JPEG, WebP and GIF images. Each script must fit in 2 MiB. Attach the built files by basename to a stable GitHub release with a version tag. The manifest comes from that tag's commit.

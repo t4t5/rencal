@@ -65,7 +65,7 @@ export type { WirePaint as EventPaint } from "./protocol"
 export { Button } from "@/ui/button"
 export { Menu, MenuItem, MenuSeparator } from "@/ui/menu"
 export { Popover } from "@/ui/popover"
-export { Select } from "@/ui/select"
+export { Select, SelectTrigger } from "@/ui/select"
 export { Tooltip } from "@/ui/tooltip"
 export { TimeZoneLabel, TimeZonePicker } from "@/ui/time-zone-picker"
 export {
@@ -160,6 +160,9 @@ export const initialSession = () => ctx().initialSession ?? null
 
 /** Keep up to 65536 characters across view switches, in memory only. Pass null to clear. */
 export const saveSession = (value: string | null) => call({ name: "saveSession", data: { value } })
+
+/** Ask renCal to preview plain text for the user to copy. The view never gets clipboard access. */
+export const requestCopy = (text: string) => call({ name: "requestCopy", data: { text } })
 
 // ---- Events
 

@@ -122,6 +122,18 @@ export function parsePluginOpenEvent(data: unknown): { key: string; bounds: Wire
   return { key: data.key, bounds: parsePluginBounds(data.bounds) }
 }
 
+export function parsePluginCopyText(data: unknown): string {
+  if (
+    !isRecord(data) ||
+    typeof data.text !== "string" ||
+    !data.text.trim() ||
+    data.text.length > 65536
+  ) {
+    throw new RangeError("expected up to 65536 characters to copy")
+  }
+  return data.text
+}
+
 export function parsePluginSessionValue(data: unknown): string | null {
   if (!isRecord(data)) throw new RangeError("expected a session payload")
   if (data.value === null) return null

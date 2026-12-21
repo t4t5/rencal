@@ -1,14 +1,28 @@
-import { cleanup, computed, nativeComponent, signal, untracked, View, type ViewRef } from "nsh"
+import {
+  cleanup,
+  Clipboard,
+  computed,
+  nativeComponent,
+  Scroll,
+  signal,
+  Text,
+  untracked,
+  View,
+  type ViewRef,
+} from "nsh"
 
 import { draftCardOpen } from "@/features/compose/draft"
 import { displayedEvents } from "@/features/event-drag/drag"
 import { pressEventAt } from "@/features/event-editor/popover"
 
-import { appliedTheme } from "@/ui/theme"
+import { Button } from "@/ui/button"
+import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog"
+import { appliedTheme, typography } from "@/ui/theme"
 
 import type { ExternalView } from "@/api"
 import type { DateRange } from "@/models/date-range"
 import { logger } from "@/platform/logger"
+import { toast } from "@/platform/toast"
 import {
   PLUGIN_API,
   type PluginRequest,
@@ -25,6 +39,7 @@ import { extraTimeZones, firstDayOfWeek, showWeekNumbers, timeFormat } from "@/s
 import { pluginSession, savePluginSession } from "./plugin-views"
 import {
   eventsInRange,
+  parsePluginCopyText,
   parsePluginDate,
   parsePluginHoldRange,
   parsePluginOpenEvent,
@@ -87,8 +102,27 @@ export function PluginView(props: { view: ExternalView & { bundle: string } }) {
     }
   })
 
+  // Keep the preview fixed until dismissed. A plugin must never replace the
+  // text under a user's pointer or write to the clipboard on its own.
+  const preview = signal<string | null>(null)
+  async function copy() {
+    const text = preview()
+    if (text === null) return
+    preview.set(null)
+    try {
+      const result = await Clipboard.writeText(text)
+      if (result === "failed") toast.error("Couldn't copy text")
+      else toast("Copied")
+    } catch {
+      toast.error("Couldn't copy text")
+    }
+  }
+
   async function request(message: PluginRequest) {
     switch (message.name) {
+      case "requestCopy":
+        if (preview() === null) preview.set(parsePluginCopyText(message.data))
+        return
       case "saveSession":
         savePluginSession(props.view.id, parsePluginSessionValue(message.data))
         return
@@ -134,6 +168,23 @@ export function PluginView(props: { view: ExternalView & { bundle: string } }) {
           )
         }}
       />
+      <Dialog
+        open={preview() !== null}
+        onOpenChange={(open) => {
+          if (!open) preview.set(null)
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Copy text from {props.view.name}?</DialogTitle>
+        </DialogHeader>
+        <Scroll class="max-h-64">
+          <Text class={typography.body()}>{preview() ?? ""}</Text>
+        </Scroll>
+        <DialogFooter>
+          <Button variant="secondary" label="Cancel" autoFocus onPress={() => preview.set(null)} />
+          <Button label="Copy" onPress={() => void copy()} />
+        </DialogFooter>
+      </Dialog>
     </View>
   )
 }

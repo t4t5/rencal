@@ -2,6 +2,7 @@ import { describe, expect, test as it } from "nsh/test"
 
 import {
   MAX_PLUGIN_HOLD_DAYS,
+  parsePluginCopyText,
   parsePluginDate,
   parsePluginHoldRange,
   parsePluginOpenEvent,
@@ -9,6 +10,13 @@ import {
 } from "./plugin-wire"
 
 describe("plugin request validation", () => {
+  it("preserves plain text and rejects empty, oversized or malformed copy requests", () => {
+    expect(parsePluginCopyText({ text: "Monday\nTuesday" })).toBe("Monday\nTuesday")
+    for (const text of [null, 123, " ", "a".repeat(65537)]) {
+      expect(() => parsePluginCopyText({ text })).toThrow()
+    }
+  })
+
   it("parses valid dates and rejects malformed or extreme ones", () => {
     expect(parsePluginDate("2026-11-02").toString()).toBe("2026-11-02")
     expect(() => parsePluginDate(123)).toThrow()

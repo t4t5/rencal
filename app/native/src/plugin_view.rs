@@ -45,7 +45,13 @@ const NATIVE: &str = "rencal/native";
 const PLUGIN_EXPORTS: &[&str] = &["Zones"];
 
 /// What the SDK asks of renCal; anything else is refused by the sandbox.
-const REQUESTS: &[&str] = &["goToDate", "openEvent", "holdRange", "saveSession"];
+const REQUESTS: &[&str] = &[
+    "goToDate",
+    "openEvent",
+    "holdRange",
+    "saveSession",
+    "requestCopy",
+];
 
 /// A view plugin's sandbox, whatever its bundle declares: renCal's host calls
 /// only; no network, clipboard, files, processes or windows.
