@@ -60,6 +60,7 @@ ESLint checks imports between directories. The SDK build also checks transitive 
 - `stores/` never import features, views, `ui/` or the shell. State that needs a feature belongs in one.
 - `ui/` never imports features, views, stores or the shell. A control that follows a setting takes it as a prop, and its feature and the SDK each wrap it (`DatePicker`).
 - `models/` import only each other and `platform/`, plus types from `rencal/native`. `models/event-time/` can't use even those, because the SDK ships it.
+- `themes/` stays pure data with no app or `nsh` imports, because both the app and `website/` import `themes/manifest.ts`.
 - Nothing `sdk/` reaches, directly or through other files, may import `stores/`, `features/`, `shell/`, `api/` or `dev/`, not even for a type.
 
 ## Conventions

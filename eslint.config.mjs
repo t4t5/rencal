@@ -92,6 +92,24 @@ export default tseslint.config(
     rules: restrictImports({ paths: [nativeBackend], patterns: [modelsBoundary] }),
   },
   {
+    files: ["app/themes/**"],
+    rules: restrictImports({
+      paths: [
+        nativeBackend,
+        {
+          name: "nsh",
+          message: "Built-in themes are shared with the website and cannot import `nsh`.",
+        },
+      ],
+      patterns: [
+        {
+          group: ["nsh/*", "@/*"],
+          message: "Built-in themes stay pure data with no app or `nsh` imports.",
+        },
+      ],
+    }),
+  },
+  {
     files: ["app/platform/**"],
     rules: restrictImports({
       paths: [nativeBackend],
