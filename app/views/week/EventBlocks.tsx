@@ -3,6 +3,7 @@ import { type AnimatedNode, signal, Text, untracked, View, type ViewRef } from "
 import { dayAt } from "@/features/event-drag/day-hits"
 import { activeDrag, dragRole, eventDragHandlers, isDraggable } from "@/features/event-drag/drag"
 import { type ResizeEdge, resizeEdgeAt } from "@/features/event-drag/event-drag"
+import { placesDraftPopover } from "@/features/event-editor/popover"
 import type { Spanning } from "@/views/month/layout"
 import {
   blockOpacity,
@@ -50,6 +51,7 @@ export function TimedEventBlock(props: {
 }) {
   let block: ViewRef | undefined
   const event = () => props.block().item.event
+  placesDraftPopover(event, () => block)
   const mode = () => displayModeFor(props.block())
   const box = () => eventBox(props.block(), props.dayWidth())
   const paint = () => paintOf(event())
@@ -161,6 +163,7 @@ export function AllDayBarBlock(props: {
 }) {
   let block: ViewRef | undefined
   const event = () => props.bar().item.event
+  placesDraftPopover(event, () => block)
   const paint = () => paintOf(event())
   const role = () => dragRole(event())
 

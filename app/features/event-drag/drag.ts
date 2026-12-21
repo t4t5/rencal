@@ -30,7 +30,7 @@ import { getLastEventEndTime } from "@/features/compose/active-day-draft"
 import { defaultCalendarId, draftCalEvent, openDraftPopover } from "@/features/compose/draft"
 import { isDraftEvent } from "@/features/compose/draft-to-event"
 import { setActiveEventKey } from "@/features/event-editor/editor-state"
-import { anchorPopoverAt } from "@/features/event-editor/popover"
+import { anchorDraftPopover } from "@/features/event-editor/popover"
 import { pendingEdits, requestSave } from "@/features/event-editor/recurrence"
 import { withPendingEdits } from "@/features/event-editor/recurrence-edit"
 
@@ -54,7 +54,7 @@ import type { Temporal } from "@/platform/temporal"
 import { calendars } from "@/stores/calendar"
 import { calendarEvents } from "@/stores/events"
 
-import { dayArea, dayAt, type DayArea, type Rect } from "./day-hits"
+import { dayArea, dayAt, type DayArea, type Rect, shownRect } from "./day-hits"
 import {
   clampPointToRect,
   type CreateSelection,
@@ -419,7 +419,11 @@ export function startCreateDrag(anchor: DayArea, start: Point) {
     commit() {
       if (!current) return
       if (current.kind === "days") {
-        anchorPopoverAt({ origin: untracked(pointer), size: { width: 0, height: 0 } })
+        const at = untracked(pointer)
+        anchorDraftPopover(null, {
+          fallback: { origin: at, size: { width: 0, height: 0 } },
+          pointerX: at.x,
+        })
         openDraftPopover(daySelectionRange(current))
         return
       }
@@ -430,9 +434,12 @@ export function startCreateDrag(anchor: DayArea, start: Point) {
       const middle = part
         ? (part.top + part.bottom) / 2
         : column.rect.y + (current.startMinutes / DAY_MINUTES) * column.rect.height
-      anchorPopoverAt({
-        origin: { x, y: Math.max(y, Math.min(y + height, middle)) },
-        size: { width, height: 0 },
+      anchorDraftPopover(shownRect(column), {
+        fallback: {
+          origin: { x, y: Math.max(y, Math.min(y + height, middle)) },
+          size: { width, height: 0 },
+        },
+        pointerX: untracked(pointer).x,
       })
       const range = selectionRange(current.day, current)
       openDraftPopover({ start: withViewerZone(range.start), end: withViewerZone(range.end) })
@@ -467,7 +474,10 @@ export function createDragHandlers(): PanResponderInstance["panHandlers"] {
 export function createEventAt(point: Point) {
   const area = dayAt(point.x, point.y)
   if (!area) return
-  anchorPopoverAt({ origin: point, size: { width: 0, height: 0 } })
+  anchorDraftPopover(shownRect(area), {
+    fallback: { origin: point, size: { width: 0, height: 0 } },
+    pointerX: point.x,
+  })
   if (area.zone === "all-day") {
     const start = allDayDate(area.day)
     openDraftPopover({ start, end: addDays(start, 1) })

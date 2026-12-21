@@ -94,6 +94,47 @@ test("view: a opens the draft beside the selected month cell", async () => {
   expect(title.y).toBeGreaterThan(40)
 })
 
+test("view: a opens the draft beside its block in the week, as an event's popover", async () => {
+  const app = await openView("week")
+  await app.waitFor("12:00")
+  await app.keyboard.press("a")
+  await app.waitFor("id:event-summary")
+  await app.type("id:event-summary", "Week draft")
+  await app.waitFor("id:event:Week draft")
+  const block = app.layout("id:event:Week draft")
+  const popover = app.layout("id:event-popover")
+  if (!block || !popover) throw new Error("Missing draft block or popover")
+  // Beside the block, on whichever side has room.
+  const gap = Math.max(popover.x - (block.x + block.width), block.x - (popover.x + popover.width))
+  expect(gap).toBeGreaterThan(0)
+  expect(gap).toBeLessThan(20)
+  // Centered on the block, as far as the window's 16pt margin lets it.
+  const centered = block.y + block.height / 2 - popover.height / 2
+  const fitted = Math.min(Math.max(centered, 16), desktop.height - 16 - popover.height)
+  expect(Math.abs(popover.y - fitted)).toBeLessThan(2)
+})
+
+test("view: a double click opens the draft centered on its block, at the click", async () => {
+  const app = await openView("day")
+  await app.waitFor("12:00")
+  const column = app.layout("id:week-day")
+  if (!column) throw new Error("Missing day column")
+  // Two presses in a row are a double click; well below the sticky header.
+  const at = { x: 300, y: 600 - column.y }
+  await app.press("id:week-day", { position: at })
+  await app.press("id:week-day", { position: at })
+  await app.waitFor("id:event-summary")
+  await app.type("id:event-summary", "Clicked draft")
+  await app.waitFor("id:event:Clicked draft")
+  const block = app.layout("id:event:Clicked draft")
+  const popover = app.layout("id:event-popover")
+  if (!block || !popover) throw new Error("Missing draft block or popover")
+  expect(Math.abs(popover.x - (column.x + at.x) - 8)).toBeLessThan(2)
+  const centered = block.y + block.height / 2 - popover.height / 2
+  const fitted = Math.min(Math.max(centered, 16), desktop.height - 16 - popover.height)
+  expect(Math.abs(popover.y - fitted)).toBeLessThan(2)
+})
+
 test("view: dragging across empty days draws a selection, and the release opens the draft", async () => {
   const app = await openView("month")
   await app.waitUntil(() => app.count("id:day") > 0)

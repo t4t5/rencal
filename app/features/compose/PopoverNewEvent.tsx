@@ -1,4 +1,5 @@
 import { EventPopup } from "@/features/event-editor/PopoverEditEvent"
+import { draftPopoverWaiting } from "@/features/event-editor/popover"
 
 import { isMacOS } from "@/platform/os"
 
@@ -7,7 +8,7 @@ import { closeDraftPopover, draftPopoverOpen } from "./draft"
 
 export function PopoverNewEvent() {
   return (
-    <If when={draftPopoverOpen()}>
+    <If when={draftPopoverOpen() && !draftPopoverWaiting()}>
       <NewEventPopup />
     </If>
   )

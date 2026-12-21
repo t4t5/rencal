@@ -22,7 +22,7 @@ import { parseEventText } from "@/features/compose/magic-parser"
 import { largestVisibleDayArea, type Rect } from "@/features/event-drag/day-hits"
 import { triggerDuplicate } from "@/features/event-editor/duplicate"
 import { activeEvent } from "@/features/event-editor/editor-state"
-import { anchorDayPopover } from "@/features/event-editor/popover"
+import { anchorDraftPopover } from "@/features/event-editor/popover"
 import { toggleInvites } from "@/features/invites/invites"
 import { searchOpen, setSearchOpen } from "@/features/search/search"
 import { openSettings, settingsFocused } from "@/features/settings/window-state"
@@ -197,7 +197,7 @@ function newEventOnDay(date: Temporal.PlainDate, area: Rect | null) {
   }
   const hour = Temporal.Now.zonedDateTimeISO(getViewerTzid()).hour
   const start = getLastEventEndTime(date, untracked(calendarEvents)) ?? atTime(date, hour)
-  anchorDayPopover(area)
+  anchorDraftPopover(area)
   openDraftPopover({ start, end: addMinutes(start, DEFAULT_DURATION_MINS) })
 }
 

@@ -93,6 +93,7 @@ export function EventPopup(props: {
   return (
     <Overlay
       ref={inspectable(props.name, props.source, { floating: true })}
+      testID="event-popover"
       anchor={popoverAnchor()}
       placement="right"
       align="center"

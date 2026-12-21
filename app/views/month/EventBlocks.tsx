@@ -2,6 +2,7 @@ import { signal, Text, View, type ViewRef } from "nsh"
 import { HoverCard } from "nsh/base"
 
 import { dragRole, eventDragHandlers, selectionColor } from "@/features/event-drag/drag"
+import { placesDraftPopover } from "@/features/event-editor/popover"
 import {
   blockOpacity,
   blockStyle,
@@ -60,6 +61,7 @@ function TimedContent(props: { event: () => CalendarEvent }) {
 
 export function TimedEvent(props: { event: () => CalendarEvent }) {
   let block: ViewRef | undefined
+  placesDraftPopover(props.event, () => block)
   const role = () => dragRole(props.event())
   return (
     <View
@@ -99,6 +101,7 @@ export function AllDayBarView(props: {
 }) {
   let block: ViewRef | undefined
   const event = () => props.bar().item.event
+  placesDraftPopover(event, () => block)
   const paint = () => paintOf(event())
   const role = () => dragRole(event())
   return (
