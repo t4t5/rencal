@@ -304,21 +304,17 @@ impl Backend {
         title: String,
         extensions: Vec<String>,
     ) -> Result<Option<String>, String> {
-        use nsh_core::file_dialog::{FileFilter, OpenDialog};
-        let dialog = if folder {
-            OpenDialog::folders()
+        use nsh_core::file_dialog::{FileDialog, FileFilter};
+        let filter =
+            (!extensions.is_empty()).then(|| FileFilter::new("Calendar files", extensions));
+        let dialog = FileDialog::new().title(title).filters(filter);
+        let picked = if folder {
+            dialog.open_folder()
         } else {
-            OpenDialog::files()
+            dialog.open_file()
         }
-        .title(title);
-        let dialog = if extensions.is_empty() {
-            dialog
-        } else {
-            dialog.filter(FileFilter::new("Calendar files", extensions))
-        };
-        let picked = nsh_core::element::pick_paths(dialog).await?;
-        let first = picked.and_then(|paths| paths.into_iter().next());
-        Ok(first.map(|path| path.to_string_lossy().into_owned()))
+        .await?;
+        Ok(picked.map(|path| path.to_string_lossy().into_owned()))
     }
 
     /// Whether the machine has a default route, what `navigator.onLine` reported.

@@ -1,6 +1,6 @@
 {
   "name": "renCal",
-  "nsh": "~0.10",
+  "nsh": "~0.11",
   "id": "org.ren.rencal",
   "version": "0.10.1",
   "build": 1,
