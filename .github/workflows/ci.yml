@@ -12,6 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check Nix runner crates against the pinned NSH CLI
+        run: |
+          cli_version=$(jq -er .version app/nsh-tools.json)
+          runner_versions=$(jq -r '.[] | select(.[0] | startswith("nsh-")) | .[1]' app/packaging/linux/runner-deps.json | sort -u)
+          if [[ "$runner_versions" != "$cli_version" ]]; then
+            echo "Nix needs NSH $cli_version. Run 'just package-linux' then 'python3 scripts/nix-runner-deps.py'." >&2
+            exit 1
+          fi
       - uses: DeterminateSystems/nix-installer-action@v16
       - uses: DeterminateSystems/magic-nix-cache-action@v9
       - run: nix flake check --no-build

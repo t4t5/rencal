@@ -7,7 +7,7 @@ View plugins add a calendar layout to the view switcher. The NSH app runs them o
 
 ## Build a view
 
-Use Node 22.12 or later, pnpm and the NSH 0.10 CLI. Start a plugin directory with a `rencal-plugin.toml` file. Replace `alice` with your GitHub username in lowercase.
+Use Node 22.12 or later, pnpm and the NSH 0.11 CLI. Start a plugin directory with a `rencal-plugin.toml` file. Replace `alice` with your GitHub username in lowercase.
 
 ```toml
 id = "alice.count"
@@ -21,7 +21,7 @@ name = "Count"
 bundle = "dist/count.nsh.js"
 ```
 
-Run the SDK in that directory to generate `nsh.json` and `tsconfig.json`.
+Run the SDK in that directory to generate `nsh.json` and `tsconfig.json`. The CLI preserves existing configs. If you used an earlier NSH version, change the `nsh` field in your plugin's `nsh.json` to `"~0.11"`.
 
 ```sh
 pnpm dlx @rencomputer/rencal-sdk@0.5.0 init

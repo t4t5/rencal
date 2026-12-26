@@ -1,6 +1,6 @@
 # renCal view SDK
 
-Build a calendar view for renCal on Linux and macOS with NSH 0.10, Node 22.12 or later and pnpm. SDK 0.5.0 targets renCal 0.11.0 and later. Use SDK 0.4.0 for React views on Tauri.
+Build a calendar view for renCal on Linux and macOS with NSH 0.11, Node 22.12 or later and pnpm. SDK 0.5.0 targets renCal 0.11.0 and later. Use SDK 0.4.0 for React views on Tauri.
 
 ## First view
 
@@ -18,7 +18,7 @@ name = "Count"
 bundle = "dist/count.nsh.js"
 ```
 
-Generate `nsh.json` and `tsconfig.json` once. The CLI preserves existing configs. If you used the NSH 0.9 preview, change the `nsh` field in your plugin's `nsh.json` to `"~0.10"`.
+Generate `nsh.json` and `tsconfig.json` once. The CLI preserves existing configs. If you used an earlier NSH version, change the `nsh` field in your plugin's `nsh.json` to `"~0.11"`.
 
 ```sh
 pnpm dlx @rencomputer/rencal-sdk@0.5.0 init

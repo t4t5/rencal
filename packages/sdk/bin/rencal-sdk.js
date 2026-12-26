@@ -16,7 +16,7 @@ function init() {
     "nsh.json": {
       name: manifest.name,
       id: manifest.id,
-      nsh: "~0.10",
+      nsh: "~0.11",
       version: "1.0.0",
       build: 1,
       theme: "./.nsh/sdk/theme.json",
