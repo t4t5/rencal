@@ -1,0 +1,394 @@
+namespace caldir
+
+// Desktop projections are civil seconds. Only `instant` is an epoch instant.
+pub struct Calendar {
+    dir: str, name: str, color: str, remote: str, locked: bool
+}
+pub struct Entry {
+    title: str, start: i64, finish: i64, date: bool,
+    place: str = "", notes: str = "", url: str = "", alarms: str = "",
+    repeat: str = "", response: str = "", zone: str = ""
+}
+pub struct Appointment {
+    fields: Entry, path: str, revision: str, calendar: u64, instant: i64,
+    kind: str, occurrence: str, guests: str, whole: bool = false
+}
+pub struct Book {
+    calendars: Vec<Calendar>, events: Vec<Appointment>, warnings: Vec<str>
+}
+
+pub fn default_root() -> str needs { std.sys.Env, std.sys.Fs }
+    fails { SyncError, Usage, std.sys.IoError, std.Malformed } {
+    data_dir(settings()?)
+}
+
+pub fn zone_name() -> str needs { std.sys.Env, std.sys.Fs } {
+    current_zone_name() ?? "UTC"
+}
+
+pub fn clock() -> i64 needs { std.sys.Clock, std.sys.Fs, std.sys.Env } {
+    let now = timestamp(std.sys.Clock.wall()).seconds
+    let zone = local_zone(.None) catch { std.sys.IoError { .. } | InvalidIcs { .. } => { return now } }
+    local_wall(now, zone)
+}
+
+pub fn parse_time(text: str, day: i64) -> i64 fails { Usage } {
+    parse_when(text, day)?.wall
+}
+
+pub fn quick(text: str, day: i64) -> Entry fails { Usage } {
+    let words = std.text.split(std.text.trim(text), " ").filter { word => word != "" }
+    let duration: i64 = 0
+    if words.len() > 3 && words[words.len()-2] == "for" {
+        duration = (duration_ns(words[words.len()-1])? / 1000000000).to_i64()
+        words = words.slice(0, words.len()-2)
+    }
+    for i in 1..words.len() {
+        let suffix = std.text.join(words.slice(i, words.len()), " ")
+        if (std.num.parse_i64(suffix) ?? -1) >= 0 { continue }
+        let start = parse_when(suffix, day) catch { Usage { .. } => { continue } }
+        let span = if duration != 0 { duration } else if start.date { 86400 } else { 3600 }
+        return Entry { title: std.text.join(words.slice(0, i), " "), start: start.wall,
+            finish: start.wall + span, date: start.date }
+    }
+    Entry { title: std.text.trim(text).clone(), start: day*86400+32400, finish: day*86400+36000, date: false }
+}
+
+// A malformed file must not hide unrelated events. Keep the strict loader
+// for sync and writes, which need an unambiguous view of every identity.
+fn visible_sources(dir: str, mut zones: Map<str,time.TimeZone>, mut warnings: Vec<str>) -> Vec<AgendaSource>
+    needs { std.sys.Fs } fails { SyncError, std.sys.IoError } {
+    let sources: Vec<AgendaSource> = Vec.new()
+    let ids: Set<Identity> = Set.new()
+    for entry in files(dir)? {
+        if !entry.name.ends_with(".ics") { continue }
+        let path = "$dir/${entry.name}"
+        let issue = try {
+            let source = agenda_source(path,mut zones)?
+            if !ids.insert(source.projection.item.event.id.clone()) {
+                fail SyncError { message: "Duplicate identity ${source.key}" }
+            }
+            sources.push(move source)
+            continue
+        } catch {
+            InvalidIcs { message } => message,
+            SyncError { message } => message,
+            std.sys.IoError { kind, .. } => "$kind",
+            std.Malformed => "Malformed calendar data",
+            std.Overflow => "Out of range"
+        }
+        warnings.push("${entry.name} — $issue")
+    }
+    sources
+}
+
+fn read_daybook(mut book: Book, dir: str, zone: time.TimeZone, window: Window)
+    needs { std.sys.Fs } fails { SyncError, InvalidIcs, std.sys.IoError, std.Malformed } {
+    let cal = connection(dir)?
+    let index = book.calendars.len()
+    book.calendars.push(Calendar { dir: dir.clone(), name: cal.name.clone() ?? slug(dir),
+        color: cal.color.clone() ?? "", remote: cal.info.provider.clone() ?? "", locked: cal.info.read_only })
+    let items: Vec<Occurrence> = Vec.new()
+    let zones: Map<str,time.TimeZone> = Map.new()
+    zones.insert("",zone.clone())
+    let sources = visible_sources(dir,mut zones,mut book.warnings)?
+    expand_sources(mut items,cal,window,zone,.Everything,sources,zones)?
+    for item in items {
+        let e = item.event
+        let finish = if e.all_day { (item.last_day+1)*86400 } else { item.finish }
+        let fields = Entry { title: e.title.clone() ?? "", date: e.all_day, start: item.wall,
+            finish: finish, place: e.location.clone() ?? "", notes: e.description.clone() ?? "", url: e.url.clone() ?? "",
+            alarms: std.text.join(e.reminders.map { a => "${a.minutes_before_start}m" }, ", "),
+            response: e.rsvp.clone() ?? "" }
+        let names = e.attendees.map { guest => guest.name.clone() ?? guest.email.clone() }
+        book.events.push(Appointment { fields, path: item.path.clone(), revision: item.revision.clone(),
+            calendar: index, instant: item.instant, kind: item.kind.clone(),
+            occurrence: if item.master { e.recurrence_id.clone() ?? "" } else { "" },
+            guests: std.text.join(names, ", ") })
+    }
+}
+
+pub fn read_book(root: str, first: i64, until: i64) -> Book needs { std.sys.Fs, std.sys.Env }
+    fails { SyncError, InvalidIcs, std.sys.IoError } {
+    let zone = local_zone(.None)?
+    let book = Book { calendars: Vec.new(), events: Vec.new(), warnings: Vec.new() }
+    let window = Window { from: day_boundary(first, zone), to: day_boundary(until, zone) }
+    let names = files(root)?.filter { f => f.kind == std.sys.FileKind.Dir && !f.name.starts_with(".") }.map { f => f.name.clone() }
+    names.sort()
+    for name in names {
+        let issue = try {
+            read_daybook(mut book, "$root/$name", zone, window)?
+            continue
+        } catch {
+            InvalidIcs { message } => message,
+            SyncError { message } => message,
+            std.sys.IoError { kind, path } => "$kind ($path)",
+            std.Malformed => "Malformed event"
+        }
+        book.warnings.push("$name — $issue")
+    }
+    book.events.sort_by_key { item => item.fields.start }
+    book
+}
+
+fn property(name: str, value: str) -> icalendar.Entry {
+    .Property(icalendar.Property { name: name.clone(), value: value.clone(), parameters: "" })
+}
+
+fn template(fields: Entry, local: time.TimeZone) -> str
+    needs { std.sys.Clock, std.sys.Random, std.sys.Fs, std.sys.Env }
+    fails { SyncError, Usage, InvalidIcs, std.Malformed, std.sys.IoError } {
+    if std.text.trim(fields.title) == "" { fail Usage { message: "Give the event a title." } }
+    if fields.finish < fields.start || (fields.date && fields.finish == fields.start) || fields.start < -8520336000 || fields.finish > 7289654400 {
+        fail Usage { message: "End must be after start, within 1700–2200." }
+    }
+    let name = if fields.date { "UTC" } else if fields.zone!="" { fields.zone.clone() } else { current_zone_name()? }
+    if !time.is_valid_zone_name(name) { fail Usage { message: "Invalid local time zone" } }
+    let zone = if !fields.date && fields.zone!="" { load_zone(name)? } else { local.clone() }
+    for value in [fields.start, fields.finish] {
+        if !fields.date && zone.resolve_local(value) is .Gap { .. } {
+            fail Usage { message: "That time is skipped by daylight saving." }
+        }
+    }
+    let delays: Vec<str> = Vec.new()
+    if fields.alarms != "" {
+        for delay in std.text.split(fields.alarms, ",") {
+            if duration_ns(delay)? % 60000000000 != 0 { fail Usage { message: "Use whole minutes for reminders." } }
+            delays.push(std.text.trim(delay).clone())
+        }
+    }
+    let start = When { wall: fields.start, date: fields.date }
+    let end = When { wall: fields.finish, date: fields.date }
+    let wire = new_wire(fields.title, start, end, name, zone, fields.place, fields.notes, delays)?
+    let extra = ""
+    if fields.url != "" {
+        if fields.url.contains("\r") || fields.url.contains("\n") { fail Usage { message: "Invalid URL" } }
+        extra = "URL:${fields.url}\n"
+    }
+    if fields.repeat != "" {
+        if !(fields.repeat is "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY") { fail Usage { message: "Invalid recurrence" } }
+        extra = "${extra}RRULE:FREQ=${fields.repeat}\n"
+    }
+    std.text.replace(wire, "\nEND:VEVENT\n", "\n${extra}END:VEVENT\n")
+}
+
+fn rid(key: str) -> icalendar.Entry fails { SyncError } {
+    let params = if key.len() == 8 { ";VALUE=DATE" } else { "" }
+    let value = key.clone()
+    if key.starts_with("TZID=") {
+        let pair = std.text.rsplit_once(key, ":") catch { _ => fail SyncError { message: "Invalid instance" } }
+        params = ";${pair.before}"
+        value = pair.after.clone()
+    }
+    .Property(icalendar.Property { name: "RECURRENCE-ID", parameters: params, value })
+}
+
+fn rewrite(before: Document, item: Appointment, fields: Entry, fresh: str, cancel: bool, cal: Connection, zones: Map<str,time.TimeZone>) -> str
+    needs { std.sys.Clock } fails { InvalidIcs, std.Malformed, SyncError } {
+    let old = item.fields
+    let single = item.occurrence != ""
+    let changed = fields.start != old.start || fields.finish != old.finish || fields.date != old.date
+    let times = changed || single
+    let root = calendar(before.wire)?
+    let event = event_component(before.wire)?
+    let next: Vec<icalendar.Entry> = Vec.new()
+    let replace = ["DTSTAMP","LAST-MODIFIED","SEQUENCE"].to_vec()
+    if fields.title != old.title { replace.push("SUMMARY") }
+    if fields.notes != old.notes { replace.push("DESCRIPTION") }
+    if fields.place != old.place { replace.push("LOCATION") }
+    if fields.url != old.url { replace.push("URL") }
+    if times {
+        replace.push("DTSTART"); replace.push("DTEND"); replace.push("DURATION")
+    }
+    if single {
+        replace.push("RRULE"); replace.push("EXDATE"); replace.push("RDATE")
+        next.push(rid(item.occurrence)?)
+    }
+    if cancel { replace.push("STATUS"); next.push(property("STATUS","CANCELLED")) }
+    for entry in event.entries {
+        if entry is .Property(p) {
+            if replace.contains(p.name) { continue }
+            if p.name == "ATTENDEE" && fields.response != old.response && cal.email is .Some(email)
+                && std.text.eq_ignore_ascii_case(person_data(p)?.address,email) {
+                let updated = p.clone()
+                updated.parameters = change_partstat(p.parameters,response_code(fields.response)?)
+                next.push(.Property(updated))
+                continue
+            }
+        }
+        if entry is .Component(c) && fields.alarms != old.alarms && reminder(c)? is .Some(_) { continue }
+        next.push(entry.clone())
+    }
+    for entry in event_component(fresh)?.entries {
+        if entry is .Property(p) && replace.contains(p.name) {
+            if (p.name is "DTSTART" | "DTEND") && !fields.date && !old.date {
+                let wall = if p.name=="DTSTART" { fields.start } else { fields.finish }
+                let stamp = wall-offset(zones.get_cloned(""),wall,true)
+                let value = compact_time(stamp)
+                let params = ""
+                if item.kind=="FLOAT" { value=compact_time(wall)[0..15].clone() }
+                if item.kind.starts_with("TZID=") {
+                    let name = item.kind[5..item.kind.len()].clone()
+                    let .Some(tz) = zones.get_view(name) else { fail SyncError { message:"Unknown zone $name" } }
+                    params=";${item.kind}"
+                    value=compact_time(local_wall(stamp,tz))[0..15].clone()
+                }
+                next.push(.Property(icalendar.Property { name:p.name.clone(), parameters:params, value }))
+            } else { next.push(entry.clone()) }
+        }
+        if entry is .Component(_) && fields.alarms != old.alarms { next.push(entry.clone()) }
+    }
+    let seq = before.item.event.sequence.to_i64()+1
+    next.push(property("SEQUENCE","$seq"))
+    next.push(property("LAST-MODIFIED",compact_time(timestamp(std.sys.Clock.wall()).seconds)))
+    for i in 0..root.entries.len() {
+        if root.entries[i] is .Component(c) && c.name == "VEVENT" {
+            root.entries[i] = .Component(icalendar.Component { name: "VEVENT", entries: next.clone() })
+        }
+    }
+    icalendar.serialize([root].to_vec())
+}
+
+// Retrieve the original DTSTART before showing a series-wide editor. An
+// occurrence's projected date must never become a new series anchor by accident.
+pub fn series(item: Appointment) -> Appointment needs { std.sys.Fs, std.sys.Env }
+    fails { InvalidIcs, std.sys.IoError, SyncError, std.Malformed, std.Overflow } {
+    let zone = local_zone(.None)?
+    let zones: Map<str,time.TimeZone> = Map.new()
+    zones.insert("",zone.clone())
+    let doc = read_document(item.path,.None,mut zones)?
+    if doc.digest!=item.revision { fail SyncError { message:"Event changed. Reopen the series." } }
+    let event = event_component(doc.wire)?
+    let plan = project_event(event,.None,zones,.None,false)?.schedule
+    let .Some(start) = plan.start else { fail InvalidIcs { message:"Missing series start" } }
+    if plan.rule.is_none() { fail SyncError { message:"This event has no recurrence rule" } }
+    let result = item.clone()
+    result.whole = true
+    result.occurrence = ""
+    result.instant = start.instant
+    let end = start.instant+event_span(plan,false)?
+    result.fields.start = if result.fields.date { start.wall } else { local_wall(start.instant,zone) }
+    result.fields.finish = if result.fields.date { end+zone_offset(end,start) } else { local_wall(end,zone) }
+    result
+}
+
+pub fn write_entry(dir: str, fields: Entry, previous: Option<Appointment>, remove: bool)
+    needs { std.sys.Fs, std.sys.Env, std.sys.Clock, std.sys.Random }
+    fails { SyncError, Usage, InvalidIcs, std.Malformed, std.Overflow, std.sys.IoError } {
+    let cal = connection(dir)?
+    if cal.info.read_only { fail SyncError { message: "Read-only calendar" } }
+    let zone = local_zone(.None)?
+    let .Some(item) = previous else {
+        let _ = create_local(cal, template(fields,zone)?, zone)?
+        return
+    }
+    if item.path != "$dir/${slug(item.path)}" || !item.path.ends_with(".ics") { fail SyncError { message: "Wrong calendar" } }
+    std.sys.Fs.make_dir_all("$dir/.caldir")?
+    std.sys.Fs.with_lock("$dir/.caldir/blood.lock", .ExclusiveNonBlocking, { =>
+        check_state(dir)?
+        if connection(dir)? != cal { fail SyncError { message: "Calendar changed" } }
+        let zones: Map<str,time.TimeZone> = Map.new()
+        zones.insert("",zone.clone())
+        let doc = read_document(item.path,.None,mut zones)?
+        if doc.digest != item.revision { fail SyncError { message: "Event changed on disk. Reopen it before editing." } }
+        let detached = doc.item.event.id.recurrence_id.is_some()
+        if remove && item.occurrence == "" && !detached {
+            if item.whole {
+                let group = local_events(dir,.None,mut zones)?
+                for other in group.docs {
+                    if other.item.event.id.uid==doc.item.event.id.uid && other.path!=item.path {
+                        fail SyncError { message:"This series has exceptions. Delete individual occurrences instead." }
+                    }
+                }
+            }
+            unchanged(doc)?
+            std.sys.Fs.remove(item.path)?
+        } else {
+            let fresh = template(fields,zone)?
+            let wire = rewrite(doc,item,fields,fresh,remove,cal,zones)?
+            let edited = document(wire,item.path,.None,.None,mut zones)?
+            unchanged(doc)?
+            if item.occurrence != "" {
+                let group = local_events(dir,.None,mut zones)?
+                if group.ids.contains(edited.item.event.id) { fail SyncError { message: "Occurrence already edited" } }
+                let _ = install(edited,dir,.None)?
+            } else {
+                let file = std.sys.AtomicFile.create(item.path,384)?
+                file.write_all(std.bytes.of_str(edited.wire).view_of()) catch {
+                    error => { std.sys.AtomicFile.abort(move file); fail error }
+                }
+                std.sys.AtomicFile.commit(move file)?
+            }
+        }
+    })?
+}
+
+// Confirm exactly the local and remote revisions the user reviewed. Recompute
+// under Caldir's lock and let apply_plan recheck local files before writing.
+fn signature(config: Connection, plan: Plan) -> str {
+    let parts: Vec<str> = Vec.new()
+    parts.push(std.json.encode(plan.report))
+    parts.push(std.json.encode(config.params))
+    for doc in plan.local.docs { parts.push(doc.digest.clone()) }
+    for doc in plan.remote.docs { parts.push(doc.digest.clone()) }
+    digest(std.json.encode(parts))
+}
+
+pub fn sync_book(root: str, ticket: str) -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock }
+    fails { std.sys.IoError, std.json.Bad, ProviderError, SyncError, InvalidIcs, std.Malformed, std.Overflow, Usage } {
+    let preview = ticket==""
+    let expected = std.text.split(ticket,",")
+    let keys: Vec<str> = Vec.new()
+    let lines: Vec<str> = Vec.new()
+    let zone = local_zone(.None)?
+    let cals = discover(root)?.filter { info => info.provider.is_some() }
+    cals.sort_by_key { info => info.path.clone() }
+    if !preview && expected.len()!=cals.len() { fail SyncError { message:"Calendars changed. Review sync again." } }
+    for i in 0..cals.len() {
+        let dir = cals[i].path
+        let opts = Options { dir: dir.clone(), mode: if preview { "status" } else { "sync" } }
+        let window = sync_window(opts,zone)?
+        let zones: Map<str,time.TimeZone> = Map.new()
+        zones.insert("",zone.clone())
+        let config = connection(dir)?
+        let name = slug(dir)
+        if preview {
+            let plan = sync_plan(opts,config,window,mut zones)?
+            let report = plan.report
+            if report.pending_push { fail SyncError { message:"$name has an unresolved push. Check Caldir history first." } }
+            keys.push(signature(config,plan))
+            let deletes = report.outgoing.filter { change => change.action=="delete" }.len()
+            let local = report.incoming.filter { change => change.action=="delete" }.len()
+            lines.push("$name   ↓ ${report.incoming.len()}   ↑ ${report.outgoing.len()}")
+            if deletes+local>0 { lines.push("Deletions   $local local · $deletes remote") }
+        } else {
+            let result = std.sys.Fs.with_lock("$dir/.caldir/blood.lock", .ExclusiveNonBlocking, { =>
+                let plan = sync_plan(opts,config,window,mut zones)?
+                if signature(config,plan)!=expected[i] {
+                    fail SyncError { message:"$name changed after preview. Review sync again." }
+                }
+                apply_plan(opts,config,plan,mut zones)?
+            })?
+            lines.push("$name   ${result.applied} changes applied")
+        }
+    }
+    if lines.len()==0 { return "Local calendars only" }
+    let text = std.text.join(lines,"\n")
+    if preview { return "${std.text.join(keys,",")}\n$text" }
+    text
+}
+
+pub fn import_file(dir: str, file: str) -> u64 needs { std.sys.Fs, std.sys.Env }
+    fails { std.sys.IoError, InvalidIcs, std.Malformed, std.Overflow, SyncError } {
+    import_calendar(dir,file)?.len()
+}
+
+pub struct Defaults { name: str = "", alarms: str = "", twelve: bool = false }
+pub fn defaults(root: str) -> Defaults needs { std.sys.Env, std.sys.Fs } {
+    let cfg = settings() catch {
+        std.sys.IoError { .. } | std.Malformed | Usage { .. } | SyncError { .. } => { return Defaults {} }
+    }
+    if data_dir(cfg)!=root { return Defaults {} }
+    Defaults { name: cfg.default_calendar.clone() ?? "", alarms: std.text.join(cfg.reminders,", "), twelve: cfg.format=="12h" }
+}

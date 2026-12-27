@@ -1,0 +1,231 @@
+namespace rencal
+
+test "renCal month navigation clamps at leap day and crosses years" {
+    let day = caldir.parse_time("2024-01-31",0)?/DAY
+    assert date(shift(day,1))=="2024-02-29"
+    assert date(shift(day,-1))=="2023-12-31"
+    assert date(week(day,false))=="2024-01-29"
+    assert date(week(day,true))=="2024-01-28"
+    assert date(page(day,"Year",1))=="2025-01-31"
+    assert day_of(-1)==-1
+    assert clock(-60,false)=="23:59"
+    assert clock(43200,true)=="12:00pm"
+}
+
+test "renCal overlapping chains release their columns at the boundary" {
+    let b = [Block { id: 0,start: 0,end: 40,column: 0,columns: 0 },
+             Block { id: 1,start: 10,end: 20,column: 0,columns: 0 },
+             Block { id: 2,start: 20,end: 45,column: 0,columns: 0 },
+             Block { id: 3,start: 45,end: 50,column: 0,columns: 0 }].to_vec()
+    pack(mut b)
+    assert b[0].columns==2
+    assert b[1].column==1
+    assert b[2].column==1
+    assert b[3].columns==1
+}
+
+test "renCal quick compose distinguishes names, dates, duration and clock time" {
+    let item = caldir.quick("Lunch with Sarah tomorrow at 1pm for 45m",20000)?
+    assert item.title=="Lunch with Sarah"
+    assert item.start==20001*DAY+13*3600
+    assert item.finish==item.start+2700
+    assert caldir.quick("Day off tomorrow",20000)?.date
+    assert caldir.quick("Project 42",20000)?.title=="Project 42"
+}
+
+test "renCal storage preserves extra fields, checks revisions, respects read-only" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/Home"
+        std.sys.Fs.make_dir_all("$dir/.caldir")?
+        let f = caldir.Entry { title: "Lunch, café", start: 20000*DAY+36000, finish: 20000*DAY+39600,
+            date: false, place: "Main; station", notes: "One\nTwo", alarms: "15m" }
+        caldir.write_entry(dir,f,.None,false)?
+        let first = caldir.read_book(root,19999,20002)?
+        assert first.events.len()==1
+        let item = first.events[0]
+        assert item.fields.place==f.place
+        assert item.fields.alarms=="15m"
+        assert item.fields.notes==f.notes
+        let wire = std.sys.Fs.read_text(item.path)?
+        let extra = std.text.replace(wire,"END:VEVENT","X-PRIVATE:keep\r\nEND:VEVENT")
+        std.sys.write_text(item.path,extra)?
+        let stale = try {
+            caldir.write_entry(dir,f,.Some(item.clone()),true)?
+            false
+        } catch { caldir.SyncError { .. } => true, _ => ? }
+        assert stale
+        let before = caldir.read_book(root,19999,20002)?
+        f.title = "Updated lunch"
+        caldir.write_entry(dir,f,.Some(before.events[0].clone()),false)?
+        let text = std.sys.Fs.read_text(item.path)?
+        assert text.contains("X-PRIVATE:keep")
+        assert text.contains("SUMMARY:Updated lunch")
+        let after = caldir.read_book(root,19999,20002)?
+        std.sys.write_text("$dir/.caldir/config.toml","read_only = true\n")?
+        let denied = try {
+            caldir.write_entry(dir,f,.Some(after.events[0].clone()),true)?
+            false
+        } catch { caldir.SyncError { .. } => true, _ => ? }
+        assert denied
+        std.sys.Fs.remove("$dir/.caldir/config.toml")?
+        caldir.write_entry(dir,f,.Some(after.events[0].clone()),true)?
+        assert caldir.read_book(root,19999,20002)?.events.is_empty()
+    }
+}
+
+test "renCal single recurring edit and cancellation keep the master intact" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/Work"
+        std.sys.Fs.make_dir_all(dir)?
+        let f = caldir.Entry { title:"Standup", start:20000*DAY+36000, finish:20000*DAY+39600, date:false, repeat:"WEEKLY" }
+        caldir.write_entry(dir,f,.None,false)?
+        let b = caldir.read_book(root,20000,20021)?
+        assert b.events.len()==3
+        let change = b.events[1].fields.clone()
+        change.title = "Moved"
+        change.start = change.start+DAY
+        change.finish = change.finish+DAY
+        caldir.write_entry(dir,change,.Some(b.events[1].clone()),false)?
+        let updated = caldir.read_book(root,20000,20021)?
+        assert updated.events.len()==3
+        assert updated.events[1].fields.title=="Moved"
+        assert updated.events[1].fields.start==change.start
+        caldir.write_entry(dir,b.events[0].fields,.Some(b.events[0].clone()),true)?
+        let final_book = caldir.read_book(root,20000,20021)?
+        assert final_book.events.len()==2
+        assert final_book.events[1].fields.title=="Standup"
+    }
+}
+
+test "renCal all-day spans use an exclusive end" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/Work"
+        std.sys.Fs.make_dir_all(dir)?
+        let f = caldir.Entry { title:"Offsite", start:20000*DAY, finish:20003*DAY, date:true }
+        caldir.write_entry(dir,f,.None,false)?
+        let book = caldir.read_book(root,20001,20002)?
+        assert book.events.len()==1
+        assert last(book.events[0].fields)==20002
+        assert caldir.read_book(root,20003,20004)?.events.is_empty()
+    }
+}
+
+test "renCal importing two events preserves distinct UTC and floating clocks after a move" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/Local"
+        std.sys.Fs.make_dir_all(dir)?
+        let first = "BEGIN:VEVENT\nUID:x\nDTSTAMP:20260101T000000Z\nDTSTART:20260203T120000Z\nDTEND:20260203T130000Z\nSUMMARY:UTC\nEND:VEVENT\n"
+        let second = "BEGIN:VEVENT\nUID:y\nDTSTAMP:20260101T000000Z\nDTSTART:20260203T163000\nDTEND:20260203T173000\nSUMMARY:Floating\nEND:VEVENT\n"
+        let file = "$root/import.ics"
+        std.sys.write_text(file,"BEGIN:VCALENDAR\nVERSION:2.0\n$first${second}END:VCALENDAR\n")?
+        assert caldir.import_file(dir,file)?==2
+        let start = caldir.parse_time("2026-02-03",0)?/DAY
+        let book = caldir.read_book(root,start-1,start+2)?
+        assert book.events.len()==2
+        for e in book.events {
+            let f = e.fields.clone()
+            f.start = f.start+3600
+            f.finish = f.finish+3600
+            caldir.write_entry(dir,f,.Some(e.clone()),false)?
+            let wire = std.sys.Fs.read_text(e.path)?
+            if f.title=="UTC" { assert wire.contains("DTSTART:20260203T130000Z") }
+            else { assert wire.contains("DTSTART:20260203T173000\r\n") }
+        }
+    }
+}
+
+test "renCal recurrence spans DST in the stored zone" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/Local"
+        std.sys.Fs.make_dir_all(dir)?
+        let f = "BEGIN:VEVENT\nUID:zone\nDTSTAMP:20260101T000000Z\nDTSTART;TZID=America/New_York:20260301T090000\nDTEND;TZID=America/New_York:20260301T100000\nRRULE:FREQ=WEEKLY;COUNT=2\nSUMMARY:Review\nEND:VEVENT\n"
+        std.sys.write_text("$dir/zone.ics","BEGIN:VCALENDAR\nVERSION:2.0\n${f}END:VCALENDAR\n")?
+        let start = caldir.parse_time("2026-03-01",0)?/DAY
+        let b = caldir.read_book(root,start-1,start+10)?
+        assert b.events.len()==2
+        assert b.events[1].instant-b.events[0].instant==7*DAY-3600
+        let fields = b.events[1].fields.clone()
+        fields.title = "Review 2"
+        caldir.write_entry(dir,fields,.Some(b.events[1].clone()),false)?
+        let next = caldir.read_book(root,start-1,start+10)?
+        assert next.events.len()==2
+        let wire = std.sys.Fs.read_text(next.events[1].path)?
+        assert wire.contains("DTSTART;TZID=America/New_York:20260308T090000")
+        assert wire.contains("RECURRENCE-ID;TZID=America/New_York:20260308T090000")
+    }
+}
+
+test "renCal resolves a Windows time zone across the US daylight saving change" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/Local"
+        std.sys.Fs.make_dir_all(dir)?
+        let f = "BEGIN:VEVENT\nUID:outlook\nDTSTAMP:20260101T000000Z\nDTSTART;TZID=Eastern Standard Time:20260307T090000\nDURATION:PT30M\nRRULE:FREQ=DAILY;COUNT=2\nSUMMARY:Call\nEND:VEVENT\n"
+        std.sys.write_text("$dir/outlook.ics","BEGIN:VCALENDAR\nVERSION:2.0\n${f}END:VCALENDAR\n")?
+        let day = caldir.parse_time("2026-03-07",0)?/DAY
+        let book = caldir.read_book(root,day-1,day+3)?
+        assert book.warnings.is_empty()
+        assert book.events.len()==2
+        assert book.events[0].instant==day*DAY+14*3600
+        assert book.events[1].instant==(day+1)*DAY+13*3600
+    }
+}
+
+test "renCal one unreadable ICS does not empty an otherwise valid calendar" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/Local"
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.write_text("$dir/malformed.ics","incomplete")?
+        caldir.write_entry(dir,caldir.quick("Doctor tomorrow at noon",20000)?,.None,false)?
+        let b = caldir.read_book(root,20000,20003)?
+        assert b.events.len()==1
+        assert b.warnings.len()==1
+        assert b.warnings[0].contains("malformed.ics")
+    }
+}
+
+test "renCal opening a later occurrence for series edits keeps the first date" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/Local"
+        std.sys.Fs.make_dir_all(dir)?
+        let f = caldir.Entry { title:"Calls",start:20000*DAY+36000,finish:20000*DAY+39600,
+            date:false,repeat:"WEEKLY",zone:"Asia/Tokyo" }
+        caldir.write_entry(dir,f,.None,false)?
+        let b = caldir.read_book(root,19999,20020)?
+        assert b.events.len()==3
+        let master = caldir.series(b.events[2])?
+        assert master.fields.start==b.events[0].fields.start
+        let before = master.fields.clone()
+        before.title = "Team calls"
+        caldir.write_entry(dir,before,.Some(master.clone()),false)?
+        let updated = caldir.read_book(root,19999,20020)?
+        assert updated.events.len()==3
+        for item in updated.events {
+            assert item.fields.title=="Team calls"
+            assert item.kind=="TZID=Asia/Tokyo"
+        }
+    }
+}

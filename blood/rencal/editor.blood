@@ -1,0 +1,171 @@
+namespace rencal
+
+fn dismiss(mut s: State) needs { gtk.Ui } {
+    if s.modal!="" { gtk.Ui.close("dialog"); s.modal="" }
+    s.edit = .None
+    s.choices.clear()
+    s.results.clear()
+    gtk.Ui.focus("board")
+}
+
+fn dialog(mut s: State, kind: str, title_text: str) needs { gtk.Ui } {
+    dismiss(mut s)
+    s.modal = kind.clone()
+    gtk.Ui.window("dialog",title_text,510,0)
+    gtk.Ui.add("dialog","col","form","10","form","",-1,-1)
+    gtk.Ui.add("form","label","form-title",title_text,"header","",-1,32)
+    gtk.Ui.add("form","formscroll","form-scroll","","","",-1,-1)
+    gtk.Ui.add("form-scroll","col","fields","8","","",-1,-1)
+    gtk.Ui.add("form","label","issue","","danger","",-1,19)
+    gtk.Ui.add("form","row","actions","8","","",-1,0)
+}
+fn present(focus: str, action: str, text: str) needs { gtk.Ui } {
+    gtk.Ui.add("actions","label","","","","",-1,0)
+    if action!="Escape" { gtk.Ui.add("actions","button","","Cancel","","Escape",0,0) }
+    if text!="" { gtk.Ui.add("actions","button","accept",text,"primary",action,0,0) }
+    gtk.Ui.show("dialog")
+    gtk.Ui.focus(focus)
+}
+fn hint(text: str) needs { gtk.Ui } {
+    gtk.Ui.add("fields","label","",text,"muted","",-1,20)
+}
+fn row(id: str, label: str) needs { gtk.Ui } {
+    gtk.Ui.add("fields","row",id,"8","","",-1,0)
+    gtk.Ui.add(id,"label","",label,"muted","",100,0)
+}
+struct Input { id: str, label: str, hint: str }
+fn field(input: Input, value: str) needs { gtk.Ui } {
+    let id = input.id
+    row("row$id",input.label)
+    gtk.Ui.add("row$id","entry",id,input.hint,"","save",-1,0)
+    gtk.Ui.set(id,value)
+}
+fn select(id: str, name: str, items: str, index: u64) needs { gtk.Ui } {
+    row("row$id",name)
+    gtk.Ui.add("row$id","select",id,items,"","",-1,0)
+    gtk.Ui.set(id,"$index")
+}
+fn checked(id: str, label: str, value: bool) needs { gtk.Ui } {
+    gtk.Ui.add("fields","check",id,label,"","",-1,26)
+    gtk.Ui.set(id,if value { "1" } else { "0" })
+}
+fn index_of(id: str) -> u64 needs { gtk.Ui } { std.num.parse_u64(gtk.value(id)) ?? 0 }
+fn show_time(id: str, label: str, wall: i64, is_date: bool) needs { gtk.Ui } {
+    row("row$id",label)
+    gtk.Ui.add("row$id","date",id,"YYYY-MM-DD","","save",-1,0)
+    gtk.Ui.set(id,date(day_of(wall)))
+    gtk.Ui.add("row$id","entry","clock$id","HH:MM","","save",86,0)
+    gtk.Ui.set("clock$id",if is_date { if id=="from" { "09:00" } else { "10:00" } } else { clock(wall,false) })
+    gtk.Ui.visible("clock$id",!is_date)
+}
+fn read_time(id: str, all: bool) -> i64 needs { gtk.Ui } fails { caldir.Usage } {
+    let d = gtk.value(id)
+    let t = if all { "" } else { gtk.value("clock$id") }
+    if d.len()!=10 || (!all && std.text.trim(t)=="") { fail caldir.Usage { message: "Enter date as YYYY-MM-DD and time as HH:MM" } }
+    caldir.parse_time("$d $t",0)?
+}
+
+fn edit(mut s: State, fields: caldir.Entry, prior: Option<caldir.Appointment>, preferred: u64)
+    needs { gtk.Ui } {
+    let creating = prior.is_none()
+    let locked = !creating && s.book.calendars[preferred].locked
+    let heading_text = if creating { "New event" } else if locked { "Event details" } else { "Edit event" }
+    dialog(mut s,"edit",heading_text)
+    s.edit = prior.clone()
+    gtk.Ui.add("fields","entry","title","Event title","","save",-1,38)
+    gtk.Ui.set("title",fields.title)
+    let labels: Vec<str> = Vec.new()
+    let index: u64 = 0
+    for i in 0..s.book.calendars.len() {
+        let cal = s.book.calendars[i]
+        if (creating && cal.locked) || (!creating && i!=preferred) { continue }
+        if preferred==i || (creating && cal.dir=="${s.root}/${s.defaults.name}") { index = labels.len() }
+        s.choices.push(cal.dir.clone())
+        labels.push(std.text.replace(cal.name,"\n"," "))
+    }
+    if labels.is_empty() {
+        hint("Create a writable calendar to add events.")
+        present("title","calendar","Add calendar")
+        return
+    }
+    select("destination","Calendar",std.text.join(labels,"\n"),index)
+    gtk.Ui.add("fields","row","date-row","8","","",-1,0)
+    gtk.Ui.add("date-row","check","all","All day","","all-day",100,0)
+    gtk.Ui.set("all",if fields.date { "1" } else { "0" })
+    let zone = if prior is .Some(e) && e.kind.starts_with("TZID=") && e.kind!="TZID=${s.zone}" {
+        "Shown in ${s.zone} · stored in ${e.kind[5..e.kind.len()]}"
+    } else { s.zone.clone() }
+    if creating {
+        gtk.Ui.add("date-row","entry","zone","Time zone (IANA)","","save",-1,0)
+        gtk.Ui.set("zone",s.zone)
+        gtk.Ui.visible("zone",!fields.date)
+    } else { gtk.Ui.add("date-row","label","",zone,"muted","",-1,0) }
+    show_time("from","Starts",fields.start,fields.date)
+    show_time("to","Ends",if fields.date { fields.finish-DAY } else { fields.finish },fields.date)
+    if creating { select("repeat","Repeat","Never\nDaily\nWeekly\nMonthly\nYearly",0) }
+    if prior is .Some(e) {
+        if e.occurrence!="" && !locked {
+            gtk.Ui.add("fields","row","scope","6","","",-1,0)
+            gtk.Ui.add("scope","label","","Editing this occurrence only","muted","",-1,0)
+            button("scope","Edit series","series")
+        }
+        if e.whole { hint("Editing the entire series, except detached occurrences.") }
+        if e.guests!="" { hint("Guests   ${e.guests}") }
+        if fields.response!="" {
+            select("rsvp","Invitation","Keep ${fields.response}\nAccept\nMaybe\nDecline",0)
+        }
+    }
+    field(Input { id:"location", label:"Location", hint:"Place or video meeting" },fields.place)
+    field(Input { id:"url", label:"Link", hint:"https://" },fields.url)
+    field(Input { id:"alarms", label:"Reminders", hint:"15m, 1h, 1d" },if creating && fields.alarms=="" { s.defaults.alarms } else { fields.alarms })
+    row("notes-row","Notes")
+    gtk.Ui.add("notes-row","scroll","notes-scroll","","","",-1,65)
+    gtk.Ui.add("notes-scroll","notes","notes","","","",-1,-1)
+    gtk.Ui.set("notes",fields.notes)
+    if locked { gtk.Ui.sensitive("fields",false) }
+    if !creating {
+        if !locked { button("actions","Delete","delete") }
+        button("actions","Duplicate","duplicate")
+        if fields.url!="" || fields.place.starts_with("https://") { button("actions","Open link","link") }
+    }
+    present(if locked { "duplicate" } else { "title" },"save",if locked { "" } else { "Save" })
+}
+
+fn create(mut s: State, start: i64, finish: i64, all: bool) needs { gtk.Ui } {
+    edit(mut s,caldir.Entry { title:"", start, finish, date:all },.None,0)
+}
+
+fn submit_event(mut s: State, remove: bool)
+    needs { gtk.Ui, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Env }
+    fails { caldir.Usage, caldir.SyncError, caldir.InvalidIcs, std.sys.IoError, std.Malformed, std.Overflow } {
+    if s.choices.is_empty() { fail caldir.Usage { message: "Add a calendar first" } }
+    let dir = s.choices[index_of("destination")].clone()
+    if remove && s.edit is .Some(item) {
+        caldir.write_entry(dir,item.fields,s.edit,true)?
+    } else {
+        let all = gtk.value("all")=="1"
+        let start = read_time("from",all)?
+        let finish = read_time("to",all)? + (if all { DAY } else { 0 })
+        if s.edit is .Some(before) && !all && !before.fields.date {
+            if start==before.fields.start-before.fields.start%60 { start=before.fields.start }
+            if finish==before.fields.finish-before.fields.finish%60 { finish=before.fields.finish }
+        }
+        if finish<=start && !(s.edit is .Some(before) && before.fields.start==start && before.fields.finish==finish) {
+            fail caldir.Usage { message:"End must be after start." }
+        }
+        let fields = caldir.Entry { title: std.text.trim(gtk.value("title")).clone(), start, finish, date: all,
+            place: gtk.value("location"), url: gtk.value("url"), notes: gtk.value("notes"), alarms: gtk.value("alarms") }
+        if s.edit is .Some(item) {
+            if item.fields.response!="" {
+                fields.response = [item.fields.response.clone(),"accept","maybe","decline"][index_of("rsvp")].clone()
+            }
+        } else {
+            fields.repeat = ["","DAILY","WEEKLY","MONTHLY","YEARLY"][index_of("repeat")].clone()
+            if !all { fields.zone = std.text.trim(gtk.value("zone")).clone() }
+        }
+        caldir.write_entry(dir,fields,s.edit,false)?
+        s.day = day_of(start)
+    }
+    s.dirty = true
+    dismiss(mut s)
+}

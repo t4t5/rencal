@@ -1,0 +1,106 @@
+namespace rencal
+
+const DAY: i64 = 86400
+const MONTHS: [str;12] = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+const DAYS: [str;7] = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
+const VIEWS: [str;4] = ["Day","Week","Month","Year"]
+
+@derive(std.Json)
+struct Preferences {
+    mode: str = "Month", theme: u64 = 0, sunday: bool = false,
+    twelve: bool = false, sidebar: bool = true, hidden: Vec<str>, groups: Vec<Group>, group: str = ""
+}
+
+struct State {
+    root: str, prefs: Preferences, book: caldir.Book, day: i64, now: i64, zone: str,
+    by_day: Map<i64,Vec<u64>>, cursor: u64 = 0,
+    defaults: caldir.Defaults, settings: str, skin: Palette, loaded: i64 = 0, status: str = "", modal: str = "",
+    edit: Option<caldir.Appointment> = .None, choices: Vec<str>, results: Vec<str>,
+    dirty: bool = false, busy: str = "", notified: Set<str>, jump: bool = true,
+    filter: str = "", ticket: str = ""
+}
+
+fn date(day: i64) -> str { std.time.format_date(std.time.civil_from_days(day)) }
+fn day_of(wall: i64) -> i64 { (wall - ((wall % DAY + DAY) % DAY)) / DAY }
+fn weekday(day: i64) -> i64 { ((day+3)%7+7)%7 }
+fn first_day(day: i64) -> i64 { day - std.time.civil_from_days(day).day.to_i64() + 1 }
+fn week(day: i64, sunday: bool) -> i64 { day - (weekday(day) + (if sunday { 1 } else { 0 }))%7 }
+fn month(day: i64) -> str { MONTHS[std.time.civil_from_days(day).month.to_u64()-1].clone() }
+fn heading(day: i64) -> str {
+    let d = std.time.civil_from_days(day)
+    "${month(day)} ${d.year}"
+}
+fn shift(day: i64, by: i64) -> i64 {
+    let d = std.time.civil_from_days(day)
+    let n = d.year.to_i64()*12 + d.month.to_i64()-1+by
+    let a = std.time.days_from_civil(std.time.Date { year: (n/12).to_i32(), month: std.time.Month((n%12+1).to_u8()), day: 1 })
+    let b = first_day(a+32)
+    std.num.min(a+d.day.to_i64()-1,b-1)
+}
+fn january(day: i64) -> i64 { shift(first_day(day),1-std.time.civil_from_days(day).month.to_i64()) }
+fn page(day: i64, mode: str, by: i64) -> i64 {
+    match mode {
+        "Day" => day+by,
+        "Week" => day+by*7,
+        "Year" => shift(day,by*12),
+        _ => shift(day,by)
+    }
+}
+fn two(n: i64) -> str { if n<10 { "0$n" } else { "$n" } }
+fn clock(wall: i64, twelve: bool) -> str {
+    let min = (wall-day_of(wall)*DAY)/60
+    let h = min/60
+    if !twelve { return "${two(h)}:${two(min%60)}" }
+    let suffix = if h<12 { "am" } else { "pm" }
+    "${(h+11)%12+1}:${two(min%60)}$suffix"
+}
+fn title(f: caldir.Entry) -> str { if f.title == "" { "(Untitled)" } else { f.title.clone() } }
+fn span(f: caldir.Entry, twelve: bool) -> str {
+    if f.date { return "All day" }
+    "${clock(f.start,twelve)} – ${clock(f.finish,twelve)}"
+}
+fn last(f: caldir.Entry) -> i64 { day_of(std.num.max(f.start,f.finish-1)) }
+fn visible(s: State, i: u64) -> bool {
+    !s.prefs.hidden.contains(s.book.calendars[s.book.events[i].calendar].dir)
+}
+fn index_days(mut s: State) {
+    s.by_day.clear()
+    let until = shift(s.loaded,24)
+    for i in 0..s.book.events.len() {
+        let f = s.book.events[i].fields
+        let day = std.num.max(s.loaded-366,day_of(f.start))
+        let end = std.num.min(until,last(f)+1)
+        while day<end {
+            s.by_day.push_entry(day,i)
+            day=day+1
+        }
+    }
+}
+fn on_day(s: State, day: i64) -> Vec<u64> {
+    let .Some(ids) = s.by_day.get_view(day) else { return Vec.new() }
+    ids.filter { i => visible(s,i) }
+}
+fn event_color(s: State, i: u64) -> str { ink(s,s.book.events[i].calendar) }
+fn tip(s: State, i: u64) -> str {
+    let e = s.book.events[i]
+    let where_text = if e.fields.place == "" { "" } else { "\n${e.fields.place}" }
+    "${title(e.fields)}\n${span(e.fields,s.prefs.twelve)} · ${s.book.calendars[e.calendar].name}$where_text"
+}
+fn settings_path(root: str) -> str needs { std.sys.Env } {
+    let home = std.sys.Env.var("HOME") ?? ""
+    let base = std.sys.Env.var("XDG_CONFIG_HOME") ?? "$home/.config"
+    let hash = std.crypto.sha256(root)
+    "$base/rencal-blood/${std.enc.hex_str(hash)}.json"
+}
+fn preferences(path: str, defaults: caldir.Defaults) -> Preferences needs { std.sys.Fs } {
+    let text = std.sys.Fs.read_text(path) ?? ""
+    let p: Preferences = std.json.decode(text) ?? Preferences { hidden: Vec.new(), groups: Vec.new(), twelve: defaults.twelve }
+    if !(p.mode is "Day" | "Week" | "Month" | "Year") { p.mode = "Month" }
+    if p.theme >= THEMES.len() { p.theme = 0 }
+    p
+}
+fn persist(s: State) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dir = std.path.parent(s.settings) ?? "."
+    std.sys.Fs.make_dir_all(dir)?
+    std.sys.Fs.write_atomic(s.settings,std.json.encode(s.prefs))?
+}

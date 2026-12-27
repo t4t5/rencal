@@ -1,0 +1,123 @@
+namespace caldir
+
+// The account worker owns the loopback listener, provider state, and the
+// calendar configurations. Only field descriptions and display names go
+// to the UI. Responses come back on the worker's private stdin.
+@derive(std.Json)
+pub struct Question { label: str, help: str, secret: bool }
+@derive(std.Json)
+pub struct Prompt { message: str, fields: Vec<Question>, calendars: Vec<str> }
+
+pub fn available_providers() -> Vec<str> needs { std.sys.Env, std.sys.Fs } { providers() }
+
+fn ask_desktop(prompt: Prompt, mut input: std.io.StdinLineReader) -> Vec<str>
+    needs { std.sys.Stdio } fails { SyncError, std.sys.IoError, std.Malformed, std.json.Bad } {
+    std.sys.Stdio.write_out("${std.json.encode(prompt)}\n")?
+    let line = input.next_line() catch {
+        std.io.TooLong { .. } => fail SyncError { message: "Input too long" }, _ => ?
+    }
+    let .Some(text) = line else { fail SyncError { message: "Cancelled" } }
+    let answers: Vec<str> = std.json.decode(text)?
+    if answers.len()!=prompt.fields.len()+prompt.calendars.len() {
+        fail SyncError { message: "Incomplete response" }
+    }
+    answers
+}
+
+fn desktop_fields(reply: std.json.Value, mut input: std.io.StdinLineReader) -> str
+    needs { std.sys.Stdio } fails { SyncError, std.sys.IoError, std.Malformed, std.json.Bad } {
+    let .List { items } = member(reply,"fields") else { fail SyncError { message: "Missing provider fields" } }
+    let fields: Vec<Question> = Vec.new()
+    for i in 0..items.len() {
+        let field = items[i]
+        let kind = required_text(field,"field_type")?
+        if !(kind is "text" | "url" | "password") { fail SyncError { message: "Unknown provider field" } }
+        fields.push(Question { label: required_text(field,"label")?, secret: kind=="password",
+            help: member(field,"help").as_str() ?? "" })
+    }
+    let prompt = Prompt { message: member(reply,"instructions").as_str() ?? "Account details",
+        fields, calendars: Vec.new() }
+    let answers = ask_desktop(prompt,mut input)?
+    let data: Vec<str> = Vec.new()
+    for i in 0..items.len() {
+        let key = required_text(items[i],"id")?
+        data.push("${std.json.encode(key)}:${std.json.encode(answers[i])}")
+    }
+    let body = std.text.join(data,",")
+    "{$body}"
+}
+
+fn login(provider: str, mut input: std.io.StdinLineReader) -> std.json.Value
+    needs { std.sys.Net, std.sys.Stdio, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed, std.json.Bad, SyncError, ProviderError } {
+    let addr = std.sys.SocketAddr.v4(std.sys.Ipv4Addr.LOCALHOST,0)
+    let listener = std.sys.Net.listen(addr,std.sys.ListenOptions { reuse_addr:false })?
+    defer std.sys.Net.close_quiet(move listener)
+    let port = std.sys.Net.local_port(listener)?
+    let redirect = "http://localhost:$port/callback"
+    let cal = Connection { info: CalendarInfo { path:"", provider:.Some(provider.clone()) }, params:Vec.new() }
+    let data = "{}"
+    for _ in 0..32 {
+        let fields = "\"options\":{\"hosted\":true,\"redirect_uri\":\"$redirect\"},\"data\":$data"
+        let reply = request(cal,"connect",fields,360000000000)?
+        let status = required_text(reply,"status")?
+        if status=="done" {
+            let cals = member(reply,"calendars")
+            if !cals.is_null() { return cals }
+            let id = required_text(reply,"account_identifier")?
+            return request(cal,"list_calendars","\"account_identifier\":${std.json.encode(id)}",15000000000)?
+        }
+        if status!="needs_input" { fail SyncError { message: "Unknown connection state" } }
+        let step = required_text(reply,"step")?
+        data = match step {
+            "credentials" | "needs_setup" => desktop_fields(reply,mut input)?,
+            "hosted_o_auth" | "hosted_oauth" | "o_auth_redirect" | "oauth_redirect" => {
+                let hosted = step.starts_with("hosted")
+                let url = required_text(reply,if hosted { "url" } else { "authorization_url" })?
+                if !url.starts_with("https://") || url.contains("\n") || url.contains("\r") {
+                    fail SyncError { message:"Expected an HTTPS sign-in link" }
+                }
+                callback(listener,reply,hosted,redirect)?
+            },
+            _ => fail SyncError { message:"Unknown provider step" }
+        }
+    }
+    fail SyncError { message:"Too many sign-in steps" }
+}
+
+pub fn link_account(root: str, provider: str) -> str
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Net, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed, std.json.Bad, SyncError, ProviderError } {
+    if !providers().contains(provider) { fail SyncError { message:"Provider unavailable" } }
+    let input = std.io.StdinLineReader.new(std.io.Options {})
+    let .List { items } = login(provider,mut input)? else { fail SyncError { message:"Expected calendars" } }
+    let known: Set<str> = Set.new()
+    for info in discover(root)? {
+        if info.provider==.Some(provider.clone()) { known.insert(remote_key(provider,connection(info.path)?.params)) }
+    }
+    let choices: Vec<Candidate> = Vec.new()
+    for i in 0..items.len() {
+        let item = items[i]
+        let value = candidate(item,provider)?
+        if known.contains(value.remote) { continue }
+        known.insert(value.remote.clone())
+        choices.push(move value)
+    }
+    if choices.is_empty() { return "No new calendars found" }
+    let prompt = Prompt { message:"Select calendars to connect",fields:Vec.new(),
+        calendars:choices.map { c => if c.writable { c.title.clone() } else { "${c.title}  (read only)" } } }
+    let selected = ask_desktop(prompt,mut input)?
+    let count: i64 = 0
+    for i in 0..choices.len() {
+        if selected[i]!="1" { continue }
+        let base = summary_slug(choices[i].title)
+        let path = "$root/$base"
+        let n: i64 = 1
+        while std.sys.Fs.exists(path)? { n=n+1; path="$root/$base-$n" }
+        std.sys.Fs.create_dir_mode(path,448)?
+        std.sys.Fs.create_dir_mode("$path/.caldir",448)?
+        std.sys.Fs.write_atomic("$path/.caldir/config.toml",choices[i].config)?
+        count=count+1
+    }
+    "Connected $count calendars. Press S to review sync."
+}

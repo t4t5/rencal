@@ -1,0 +1,9 @@
+Package {
+    name: "gtk"
+    version: "0.1.0"
+    caps: []
+    ffi: .Some { value: Ffi {
+        symbols: ["bg_*"]
+        linux: Link { c_sources: ["bridge.c"], libs: ["gtk-4", "pangocairo-1.0", "pango-1.0", "cairo", "gio-2.0", "gobject-2.0", "glib-2.0"] }
+    } }
+}

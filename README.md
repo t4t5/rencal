@@ -77,6 +77,10 @@ See the [renCal documentation](https://rencal.org/docs/installation/).
 | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | ![Connect account](https://github.com/user-attachments/assets/24899b23-d64f-4395-96e7-ca4acc14a4e9) | ![Theme selector](https://github.com/user-attachments/assets/86f0460f-6e71-48f4-b78a-8cfad3b602ab) |
 
+## Blood desktop port
+
+Try the experimental Linux version with `just blood-demo`. It uses GTK 4 and the Blood Caldir worktree with disposable local calendars. See [building, testing and current limitations](blood/README.md).
+
 ## Development
 
 See the [app layout and dependency rules](app/AGENTS.md#layout) for where to find code and add new files.

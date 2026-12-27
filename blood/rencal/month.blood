@@ -1,0 +1,166 @@
+namespace rencal
+
+// Text flags are Pango alignment (0/1/2), monospace (4), semibold (8).
+fn mini(s: State, day: i64, x: i64, y: i64, width: i64, height: i64, annual: bool) needs { gtk.Ui } {
+    let p = s.skin
+    let start = first_day(day)
+    let base = week(start,s.prefs.sunday)
+    let h = (height-36)/7
+    let name = month(day)
+    let year = std.time.civil_from_days(day).year
+    if annual {
+        gtk.Ui.text(x+6,y,width-10,32,p.fg,16,8,name)
+        gtk.Ui.hit(x,y,width,32,"month:$start","Open $name")
+    } else {
+        gtk.Ui.text(x+8,y,60,32,p.fg,23,4,std.text.ascii_upper_str(name[0..3].clone()))
+        gtk.Ui.text(x+68,y,90,32,p.brand,23,4,"$year")
+        gtk.Ui.hit(x,y,150,32,"Year","View year")
+        for i in 0..2 {
+            let left = x+width-72+34*i.to_i64()
+            gtk.Ui.text(left,y,32,32,p.fg,20,1,if i==0 { "‹" } else { "›" })
+            gtk.Ui.hit(left,y,32,32,if i==0 { "ctrl+u" } else { "ctrl+d" },"Change month")
+        }
+    }
+    for col in 0..7 {
+        let c = col.to_i64()
+        let left = x+width*c/7
+        let w = x+width*(c+1)/7-left
+        let dow = weekday(base+c).to_u64()
+        let label = std.text.ascii_upper_str(DAYS[dow][0..if annual { 1 } else { 3 }].clone())
+        gtk.Ui.text(left,y+32,w,h,p.muted,11,5,label)
+        for row in 0..6 {
+            let d = base+c+7*row.to_i64()
+            let inside = first_day(d)==start
+            if annual && !inside { continue }
+            let top = y+32+h*(row.to_i64()+1)
+            let today = day_of(s.now)==d
+            let selected = s.day == d
+            if selected || dow>=5 { gtk.Ui.rect(left,top,w,h,if selected { p.selected } else { p.soft }) }
+            let color = if today { p.today } else if inside { p.fg } else { p.muted }
+            let number = std.time.civil_from_days(d).day.to_i64()
+            gtk.Ui.text(left,top,w,h-4,color,if annual { 12 } else { 14 },if today { 13 } else { 5 },"$number")
+            let dots: Vec<u64> = Vec.new()
+            for i in on_day(s,d) {
+                let cal = s.book.events[i].calendar
+                if !dots.contains(cal) { dots.push(cal) }
+                if dots.len()==4 { break }
+            }
+            for j in 0..dots.len() {
+                gtk.Ui.rect(left+(w-dots.len().to_i64()*6)/2+6*j.to_i64()+1,top+h-5,4,3,ink(s,dots[j]))
+            }
+            gtk.Ui.hit(left,top,w,h,if annual { "month:$d" } else { "day:$d" },date(d))
+        }
+    }
+}
+
+fn year_view(s: State, w: i64, h: i64) needs { gtk.Ui } {
+    let start = january(s.day)
+    let cols: i64 = if w<830 { 3 } else { 4 }
+    let height = std.num.max(190,h/(12/cols))
+    gtk.Ui.begin("board",height*(12/cols))
+    for i in 0..12 {
+        let m = i.to_i64()
+        mini(s,shift(start,m),m%cols*w/cols+6,m/cols*height,w/cols-12,height-6,true)
+    }
+    gtk.Ui.finish()
+}
+
+// Assign one lane across the full visible span. Short appointments can fill
+// the holes below a multi-day event without pushing its continuation down.
+@derive(Copy)
+struct Strip { id: u64, col: i64, end: i64, lane: i64 }
+fn strips(s: State, start: i64) -> Vec<Strip> {
+    let result: Vec<Strip> = Vec.new()
+    let used: Vec<i64> = Vec.new()
+    for pass in 0..2 {
+        for i in 0..s.book.events.len() {
+            let f = s.book.events[i].fields
+            if day_of(f.start)>=start+7 { break }
+            if last(f)<start || !visible(s,i) { continue }
+            let bar = f.date || last(f)>day_of(f.start)
+            if bar != (pass==0) { continue }
+            let col = std.num.max(0,day_of(f.start)-start)
+            let end = std.num.min(7,last(f)-start+1)
+            let mask: i64 = 0
+            for j in col.to_u64()..end.to_u64() { mask = mask | (1i64 << j.to_i64()) }
+            let lane = used.len()
+            for j in 0..used.len() {
+                if used[j] & mask == 0 { lane = j; break }
+            }
+            if lane==used.len() { used.push(0) }
+            used[lane] = used[lane] | mask
+            result.push(Strip { id: i, col, end, lane: lane.to_i64() })
+        }
+    }
+    result
+}
+
+fn month_view(s: State, w: i64, h: i64) needs { gtk.Ui } {
+    let p = s.skin
+    let start = first_day(s.day)
+    let base = week(start,s.prefs.sunday)
+    let rows = std.num.max(5,(shift(start,1)-base+6)/7)
+    let height = std.num.max(h,rows*78+32)
+    gtk.Ui.begin("board",height)
+    for col in 0..7 {
+        let c = col.to_i64()
+        let x = w*c/7
+        let cw = w*(c+1)/7-x
+        let dow = weekday(base+c).to_u64()
+        if dow>=5 { gtk.Ui.rect(x,0,cw,height,p.soft) }
+        gtk.Ui.text(x,0,cw,32,p.muted,12,5,std.text.ascii_upper_str(DAYS[dow][0..3].clone()))
+        gtk.Ui.rect(x,32,1,height,p.line)
+    }
+    for row in 0..rows.to_u64() {
+        let r = row.to_i64()
+        let y = 32+(height-32)*r/rows
+        let rh = 32+(height-32)*(r+1)/rows-y
+        let a = base+7*r
+        let lines = strips(s,a)
+        let capacity = (rh-30)/21
+        gtk.Ui.rect(0,y,w,1,p.line)
+        for col in 0..7 {
+            let c = col.to_i64()
+            let day = a+c
+            let x = w*c/7
+            let cw = w*(c+1)/7-x
+            let d = std.time.civil_from_days(day)
+            if day==s.day { gtk.Ui.rect(x+1,y+1,cw-1,rh-1,p.selected) }
+            gtk.Ui.hit(x,y,cw,rh,"day:$day","Double-click to create an event")
+            let today = day_of(s.now)==day
+            let color = if today { p.bg } else if first_day(day)==start { p.fg } else { p.muted }
+            if today { gtk.Ui.rect(x+cw-29,y+4,24,21,p.today) }
+            gtk.Ui.text(x+cw-29,y+4,24,21,color,13,5,"${d.day.to_i64()}")
+            if d.day.to_i64()==1 { gtk.Ui.text(x+4,y+4,cw-38,21,p.muted,11,6,std.text.ascii_upper_str(month(day)[0..3].clone())) }
+            gtk.Ui.hit(x+cw-30,y+2,28,25,"open:$day","Open day")
+            let count: i64 = 0
+            for line in lines {
+                if line.col<=c && c<line.end && line.lane>=capacity { count = count+1 }
+            }
+            if count>0 {
+                gtk.Ui.text(x+6,y+4,cw-35,21,p.today,12,0,"+$count")
+                gtk.Ui.hit(x+2,y+2,cw-34,24,"open:$day","View all")
+            }
+        }
+        for line in lines {
+            if line.lane>=capacity { continue }
+            let i = line.id
+            let f = s.book.events[i].fields
+            let color = event_color(s,i)
+            let x = w*line.col/7+4
+            let top = y+29+line.lane*21
+            let width = w*line.end/7-x-3
+            if f.date || day_of(f.start)!=last(f) {
+                gtk.Ui.rect(x,top,width,19,"${color}33")
+                gtk.Ui.text(x+5,top,width-9,19,color,12,8,title(f))
+            } else {
+                let tw: i64 = if s.prefs.twelve { 60 } else { 40 }
+                gtk.Ui.rect(x,top,2,18,color)
+                gtk.Ui.text(x+6,top,tw,18,color,11,4,clock(f.start,s.prefs.twelve))
+                gtk.Ui.text(x+tw+6,top,width-tw-8,18,p.fg,12,0,title(f))
+            }
+            gtk.Ui.hit(x,top,width,20,"event:$i",tip(s,i))
+        }
+    }
+    gtk.Ui.finish()
+}

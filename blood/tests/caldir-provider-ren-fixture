@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""A disposable Caldir provider. All state is confined to the test directory."""
+import json
+import os
+import sys
+from pathlib import Path
+
+request = json.load(sys.stdin)
+command = request["command"]
+params = request["params"]
+remote = Path(os.environ["RENCAL_TEST_REMOTE"])
+if command == "connect":
+    if not params["data"]:
+        data = {"status": "needs_input", "step": "needs_setup", "instructions": "Test setup",
+                "fields": [{"id": "label", "field_type": "text", "label": "Name"}]}
+    else:
+        assert params["data"] == {"label": "Fixture"}
+        data = {"status": "done", "account_identifier": "fixture@example.test"}
+elif command == "list_calendars":
+    data = [{"name": "Office Hours", "read_only": False, "color": "#5566aa",
+             "remote": {"provider": "ren-fixture", "number": 3}}]
+elif command == "list_events":
+    data = [path.read_text() for path in remote.glob("*.ics")]
+elif command == "create_event":
+    data = params["event"]
+    (remote / "pushed.ics").write_text(data)
+else:
+    raise AssertionError(command)
+print(json.dumps({"status": "success", "data": data}))

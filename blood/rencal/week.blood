@@ -1,0 +1,122 @@
+namespace rencal
+
+const HOUR: i64 = 72
+const AXIS: i64 = 72
+
+@derive(Copy)
+struct Block { id: u64, start: i64, end: i64, column: i64, columns: i64 }
+
+// Partition connected overlaps. A half-open end frees its column exactly at
+// the next start. Each connected group has its own independent width.
+fn pack(mut blocks: Vec<Block>) {
+    let begin: u64 = 0
+    while begin<blocks.len() {
+        let limit = blocks[begin].end
+        let ends: Vec<i64> = Vec.new()
+        let i = begin
+        while i<blocks.len() && blocks[i].start<limit {
+            let col = ends.len()
+            for j in 0..ends.len() {
+                if ends[j]<=blocks[i].start { col = j; break }
+            }
+            if col==ends.len() { ends.push(0) }
+            ends[col] = blocks[i].end
+            blocks[i].column = col.to_i64()
+            limit = std.num.max(limit,ends[col])
+            i = i+1
+        }
+        for j in begin..i { blocks[j].columns = ends.len().to_i64() }
+        begin = i
+    }
+}
+fn slots(s: State, day: i64) -> Vec<Block> {
+    let items: Vec<Block> = Vec.new()
+    for i in on_day(s,day) {
+        let f = s.book.events[i].fields
+        if f.date { continue }
+        let start = std.num.max(0,(f.start-day*DAY)*HOUR/3600)
+        let end = std.num.min(24*HOUR,std.num.max(start+20,(f.finish-day*DAY)*HOUR/3600))
+        items.push(Block { id: i, start, end, column: 0, columns: 1 })
+    }
+    pack(mut items)
+    items
+}
+
+fn time_view(s: State, w: i64) needs { gtk.Ui } {
+    let p = s.skin
+    let single = s.prefs.mode=="Day"
+    let start = if single { s.day } else { week(s.day,s.prefs.sunday) }
+    let count: i64 = if single { 1 } else { 7 }
+    let width = w-AXIS
+    let height = HOUR*24
+    let all: i64 = 0
+    for c in 0..count.to_u64() {
+        let n = on_day(s,start+c.to_i64()).filter { i => s.book.events[i].fields.date }.len()
+        all = std.num.max(all,n.to_i64())
+    }
+    gtk.Ui.begin("head",48+std.num.min(all,4)*21)
+    gtk.Ui.text(4,0,AXIS-10,44,p.muted,11,5,if single { "DAY" } else { "WEEK" })
+    for c in 0..count.to_u64() {
+        let col = c.to_i64()
+        let day = start+col
+        let x = AXIS+width*col/count
+        let cw = AXIS+width*(col+1)/count-x
+        let d = std.time.civil_from_days(day)
+        let name = DAYS[weekday(day).to_u64()]
+        if day==s.day { gtk.Ui.rect(x,0,cw,43,p.selected) }
+        let label = if single { "$name  ${d.day.to_i64()} ${month(day)}" } else { "${name[0..3]} ${d.day.to_i64()}" }
+        gtk.Ui.text(x,0,cw,43,if day_of(s.now)==day { p.today } else { p.fg },14,9,label)
+        gtk.Ui.hit(x,0,cw,43,"open:$day","Open day")
+        let y: i64 = 44
+        for i in on_day(s,day) {
+            let f = s.book.events[i].fields
+            if !f.date { continue }
+            let color = event_color(s,i)
+            gtk.Ui.rect(x+2,y,cw-4,19,"${color}33")
+            gtk.Ui.text(x+6,y,cw-12,19,color,12,8,title(f))
+            gtk.Ui.hit(x+2,y,cw-4,19,"event:$i",tip(s,i))
+            y = y+21
+        }
+    }
+    gtk.Ui.finish()
+    gtk.Ui.begin("board",height)
+    for j in 0..24 {
+        let y = j.to_i64()*HOUR
+        gtk.Ui.rect(AXIS,y,width,1,p.line)
+        gtk.Ui.rect(AXIS,y+HOUR/2,width,1,p.soft)
+        gtk.Ui.text(0,y,AXIS-8,20,p.muted,11,6,clock(j.to_i64()*3600,s.prefs.twelve))
+    }
+    for c in 0..count.to_u64() {
+        let col = c.to_i64()
+        let day = start+col
+        let x = AXIS+width*col/count
+        let cw = AXIS+width*(col+1)/count-x
+        gtk.Ui.rect(x,0,1,height,p.line)
+        if weekday(day)>=5 { gtk.Ui.rect(x,0,cw,height,p.soft) }
+        for j in 0..96 {
+            let t = day*DAY+j.to_i64()*900
+            gtk.Ui.hit(x,j.to_i64()*HOUR/4,cw,HOUR/4,"slot:$t","Add at ${clock(t,s.prefs.twelve)}")
+        }
+        for b in slots(s,day) {
+            let f = s.book.events[b.id].fields
+            let color = event_color(s,b.id)
+            let left = x+3+b.column*(cw-4)/b.columns
+            let bw = (cw-4)/b.columns-3
+            let h = b.end-b.start-1
+            gtk.Ui.rect(left,b.start,bw,h,p.bg)
+            gtk.Ui.rect(left,b.start,bw,h,"${color}30")
+            gtk.Ui.rect(left,b.start,3,h,color)
+            gtk.Ui.text(left+7,b.start,bw-11,20,color,13,8,title(f))
+            if h>=35 { gtk.Ui.text(left+7,b.start+18,bw-11,17,p.fg,11,0,span(f,s.prefs.twelve)) }
+            if h>=55 { gtk.Ui.text(left+7,b.start+36,bw-11,17,p.muted,12,0,f.place) }
+            gtk.Ui.hit(left,b.start,bw,h,"event:${b.id}",tip(s,b.id))
+            if h>=28 { gtk.Ui.hit(left,b.end-7,bw,6,"resize:${b.id}","Drag to change end time") }
+        }
+        if day==day_of(s.now) {
+            let y = (s.now-day*DAY)*HOUR/3600
+            gtk.Ui.rect(x,y,cw,2,p.brand)
+            gtk.Ui.rect(x,y-2,6,6,p.brand)
+        }
+    }
+    gtk.Ui.finish()
+}

@@ -1,0 +1,105 @@
+namespace rencal
+
+fn account_worker(provider: str, root: str)
+    needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process }
+    fails { std.sys.IoError } {
+    let message = try {
+        caldir.link_account(root,provider)?
+    } catch {
+        caldir.SyncError { message } => message,
+        caldir.ProviderError { message, .. } => message,
+        std.sys.IoError { kind, path } => "$kind ($path)",
+        std.Malformed | std.json.Bad { .. } => "Invalid provider response"
+    }
+    std.sys.Stdio.write_out("result ${std.json.encode(message)}\n")?
+}
+fn provider_picker(mut s: State) needs { gtk.Ui, std.sys.Env, std.sys.Fs } {
+    dialog(mut s,"providers","Connect account")
+    if std.sys.Env.var("RENCAL_BLOOD_DEMO").is_some() {
+        hint("The disposable demo uses local calendars.")
+        present("accept","Escape","Done")
+        return
+    }
+    s.choices = caldir.available_providers()
+    if s.choices.is_empty() {
+        hint("No Caldir providers found on PATH.")
+        hint("Install a caldir-provider executable to connect an account.")
+        present("accept","Escape","Done")
+        return
+    }
+    select("provider","Provider",std.text.join(s.choices,"\n"),0)
+    hint("Choose an installed Caldir provider to sign in.")
+    present("provider","login","Connect")
+}
+
+fn importing(mut s: State, file: str) needs { gtk.Ui } {
+    dialog(mut s,"import","Import iCalendar")
+    s.filter = file.clone()
+    hint(file)
+    let names: Vec<str> = Vec.new()
+    for cal in s.book.calendars {
+        if cal.locked { continue }
+        names.push(std.text.replace(cal.name,"\n"," "))
+        s.choices.push(cal.dir.clone())
+    }
+    if names.is_empty() {
+        hint("Add a writable calendar first.")
+        present("accept","Escape","Done")
+        return
+    }
+    select("target","Calendar",std.text.join(names,"\n"),0)
+    present("target","import-file","Import")
+}
+fn account_action(mut s: State, key: str) needs { gtk.Ui } {
+    if key=="Escape" || key=="eof" || key.starts_with("line result ") {
+        if key.starts_with("line result ") {
+            let message: str = std.json.decode(key[12..key.len()]) ?? "Invalid provider reply"
+            dialog(mut s,"report","Connect account")
+            for line in std.text.split(message,"\n") { hint(line) }
+            present("accept","Escape","Done")
+        } else { dismiss(mut s) }
+        gtk.Ui.cancel()
+        s.status = ""
+        s.busy = ""
+        s.dirty = true
+        return
+    }
+    if key=="answer" && s.modal=="credentials" {
+        let values = s.choices.map { id => gtk.value(id) }
+        gtk.Ui.reply(std.json.encode(values))
+        dismiss(mut s)
+        return
+    }
+    if key=="browser" && s.modal=="authorize" {
+        gtk.Ui.open(s.filter)
+        return
+    }
+    if key.starts_with("line https://") {
+        dialog(mut s,"authorize","Authorize account")
+        s.filter = key[5..key.len()].clone()
+        hint("Complete sign-in in your browser, then return to renCal.")
+        hint(s.filter)
+        present("accept","browser","Open browser")
+        return
+    }
+    if !key.starts_with("line {") { return }
+    let prompt: caldir.Prompt = std.json.decode(key[5..key.len()]) catch {
+        std.json.Bad { .. } => { gtk.Ui.cancel(); s.busy=""; s.status="Invalid sign-in prompt"; return }
+    }
+    dialog(mut s,"credentials","Connect account")
+    for line in std.text.split(prompt.message,"\n") { hint(line) }
+    for i in 0..prompt.fields.len() {
+        let question = prompt.fields[i]
+        if question.help!="" { hint(question.help) }
+        let id = "answer$i"
+        row("row$i",question.label)
+        gtk.Ui.add("row$i",if question.secret { "secret" } else { "entry" },id,"","","answer",-1,34)
+        s.choices.push(id)
+    }
+    for i in 0..prompt.calendars.len() {
+        let id = "calendar$i"
+        checked(id,prompt.calendars[i],false)
+        s.choices.push(id)
+    }
+    present(if s.choices.len()>0 { s.choices[0] } else { "accept" },"answer","Continue")
+}

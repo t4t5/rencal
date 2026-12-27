@@ -1,0 +1,253 @@
+namespace rencal
+
+fn navigate(mut s: State, key: str) {
+    match key {
+        "Day" | "d" => { s.prefs.mode="Day" },
+        "Week" | "w" => { s.prefs.mode="Week" },
+        "Month" | "m" => { s.prefs.mode="Month" },
+        "Year" | "y" => { s.prefs.mode="Year" },
+        "prev" | "Page_Up" | "wheel-" => { s.day=page(s.day,s.prefs.mode,-1) },
+        "next" | "Page_Down" | "wheel+" => { s.day=page(s.day,s.prefs.mode,1) },
+        "t" | "today" => { s.day=day_of(s.now) },
+        "Left" | "h" => { s.day=s.day-1 },
+        "Right" | "l" => { s.day=s.day+1 },
+        "Up" | "k" => { s.day=s.day-7 },
+        "Down" | "j" => { s.day=s.day+7 },
+        "ctrl+d" => { s.day=shift(s.day,1) },
+        "ctrl+u" => { s.day=shift(s.day,-1) },
+        "sidebar" | "ctrl+b" => { s.prefs.sidebar = !s.prefs.sidebar },
+        _ => {}
+    }
+}
+
+fn number(key: str) -> i64 {
+    let parts = std.text.split(key,":")
+    if parts.len()!=2 { return 0 }
+    std.num.parse_i64(parts[1]) ?? 0
+}
+fn drag(mut s: State, action: str) needs { gtk.Ui } {
+    let args = std.text.split(action," ")
+    if args.len()!=4 { return }
+    let from = number(args[2])
+    let to = number(args[3])
+    let timed = args[3].starts_with("slot:")
+    if !timed && !args[3].starts_with("day:") { return }
+    if args[1].starts_with("event:") || args[1].starts_with("resize:") {
+        let i = number(args[1]).to_u64()
+        if i>=s.book.events.len() { return }
+        let item = s.book.events[i].clone()
+        let fields = item.fields.clone()
+        if args[1].starts_with("resize:") {
+            fields.finish = std.num.max(fields.start+900,to+900)
+        } else {
+            let delta = (to-from)*(if timed { 1 } else { DAY })
+            fields.start = fields.start+delta
+            fields.finish = fields.finish+delta
+        }
+        edit(mut s,fields,.Some(item.clone()),item.calendar)
+    } else if timed {
+        create(mut s,std.num.min(from,to),std.num.max(from,to)+900,false)
+    } else {
+        create(mut s,std.num.min(from,to)*DAY,(std.num.max(from,to)+1)*DAY,true)
+    }
+}
+
+fn sync_result(mut s: State, key: str) needs { gtk.Ui } {
+    let preview = s.busy=="preview"
+    s.busy = ""
+    s.dirty = true
+    let failed = key.starts_with("error ")
+    let text = std.text.trim(key[if failed { 6 } else { 5 }..key.len()]).clone()
+    dialog(mut s,"report",if failed { "Sync error" } else if preview { "Review calendar sync" } else { "Sync complete" })
+    let lines = std.text.split(text,"\n")
+    if preview && !failed && lines.len()>1 {
+        s.ticket = lines[0].clone()
+        for i in 1..lines.len() { hint(lines[i]) }
+    } else { for line in lines { hint(line) } }
+    if preview && !failed && lines.len()>1 {
+        hint("Pull remote changes and push local edits and deletions.")
+        hint("The provider is checked again when sync starts.")
+        present("accept","confirm-sync","Sync")
+    } else { present("accept","Escape","Done") }
+}
+
+fn reminders(mut s: State) needs { gtk.Ui, std.sys.Clock } {
+    let now = std.sys.Clock.wall().ns/1000000000
+    for e in s.book.events {
+        if e.fields.alarms=="" || s.prefs.hidden.contains(s.book.calendars[e.calendar].dir) { continue }
+        for alarm in std.text.split(e.fields.alarms,", ") {
+            if alarm.len()<=1 { continue }
+            let minutes = std.num.parse_i64(alarm[0..alarm.len()-1]) ?? 0
+            let at = e.instant-minutes*60
+            let key = "${e.path}:$at"
+            if now>=at && now<at+60 && !s.notified.contains(key) {
+                gtk.Ui.notify(title(e.fields),"${span(e.fields,s.prefs.twelve)}  ${e.fields.place}")
+                s.notified.insert(key)
+            }
+        }
+    }
+}
+fn dispatch(mut s: State, action: str) needs { gtk.Ui, std.sys.Fs, std.sys.Env, std.sys.Clock, std.sys.Random }
+    fails { caldir.Usage, caldir.SyncError, caldir.InvalidIcs, std.sys.IoError, std.Malformed, std.Overflow } {
+    let key = action.clone()
+    if key=="tick" {
+        reminders(mut s)
+        if s.prefs.theme==5 { s.skin=palette(5); style(s.skin) }
+        return
+    }
+    if key.starts_with("done ") || key.starts_with("error ") { sync_result(mut s,key); return }
+    if s.busy=="account" { account_action(mut s,key); return }
+    if s.busy!="" { return }
+    if key=="Escape" { dismiss(mut s); s.status=""; return }
+    if s.modal!="" {
+        match key {
+            "save" | "group-apply" | "remove-group" if s.modal=="groups" => { apply_group(mut s,key=="remove-group")?; return },
+            "connect" if s.modal=="settings" => { provider_picker(mut s); return },
+            "import" if s.modal=="settings" => { dismiss(mut s); gtk.Ui.file(); return },
+            "import-file" if s.modal=="import" => {
+                let dir = s.choices[index_of("target")].clone()
+                let n = caldir.import_file(dir,s.filter)?
+                dismiss(mut s)
+                s.dirty = true
+                dialog(mut s,"report","Import complete")
+                hint("Imported $n events")
+                present("accept","Escape","Done")
+                return
+            },
+            "login" if s.modal=="providers" => {
+                let provider = s.choices[index_of("provider")].clone()
+                dismiss(mut s)
+                s.busy = "account"
+                s.status = "Connecting to $provider…   Esc to cancel"
+                gtk.Ui.spawn("--account",provider,s.root)
+                return
+            },
+            "result+" | "result-" if !s.results.is_empty() => {
+                let count=s.results.len()
+                s.cursor=if key=="result+" { (s.cursor+1)%count } else { (s.cursor+count-1)%count }
+                results(mut s)
+                gtk.Ui.scroll("matches-scroll",std.num.max(0,s.cursor.to_i64()-6)*42)
+                return
+            },
+            _ if key=="choose" || key.starts_with("choose:") => {
+                let i = if key=="choose" { s.cursor } else { number(key).to_u64() }
+                if i>=s.results.len() { return }
+                key = s.results[i].clone()
+                dismiss(mut s)
+            },
+            "all-day" if s.modal=="edit" => {
+                let visible = gtk.value("all")!="1"
+                gtk.Ui.visible("clockfrom",visible)
+                gtk.Ui.visible("clockto",visible)
+                if s.edit.is_none() { gtk.Ui.visible("zone",visible) }
+                return
+            },
+            "series" if s.modal=="edit" => {
+                if s.edit is .Some(before) {
+                    let series = caldir.series(before)?
+                    edit(mut s,series.fields,.Some(series.clone()),series.calendar)
+                }
+                return
+            },
+            "save" | "ctrl+s" if s.modal=="edit" => { submit_event(mut s,false)?; return },
+            "delete" if s.modal=="edit" => {
+                s.modal = "delete"
+                let target = if s.edit is .Some(item) && item.whole { "the entire series" } else { "this event" }
+                gtk.Ui.set("issue","Delete $target? Press Delete again to confirm.")
+                gtk.Ui.sensitive("fields",false)
+                gtk.Ui.sensitive("accept",false)
+                return
+            },
+            "delete" if s.modal=="delete" => { submit_event(mut s,true)?; return },
+            "duplicate" | "ctrl+D" if s.edit.is_some() => {
+                if s.edit is .Some(item) {
+                    let copy = item.fields.clone()
+                    copy.title = "${copy.title} (copy)"
+                    copy.response = ""
+                    let cal = item.calendar
+                    edit(mut s,copy,.None,cal)
+                }
+                return
+            },
+            "link" if s.modal=="edit" => {
+                let link = gtk.value("url")
+                if link=="" { link=gtk.value("location") }
+                if link.starts_with("https://") || link.starts_with("http://") { gtk.Ui.open(link) }
+                else { fail caldir.Usage { message: "Expected an http or https link" } }
+                return
+            },
+            "calendar" if s.modal=="edit" => { prompt(mut s,"calendar"); return },
+            "apply" if s.modal=="settings" => {
+                s.prefs.theme = index_of("theme-index")
+                s.prefs.sunday = gtk.value("sunday")=="1"
+                s.prefs.twelve = gtk.value("twelve")=="1"
+                s.prefs.sidebar = gtk.value("side-check")=="1"
+                s.skin = palette(s.prefs.theme)
+                style(s.skin)
+                dismiss(mut s)
+                return
+            },
+            "submit" | "save" if s.modal is "new" | "goto" | "calendar" => { submit_prompt(mut s)?; return },
+            "confirm-sync" if s.modal=="report" => {
+                dismiss(mut s)
+                s.busy = "sync"; s.status = "Syncing calendars…"
+                gtk.Ui.worker("--apply=${s.ticket}",s.root)
+                return
+            },
+            _ => { return }
+        }
+    }
+    match key {
+        "groups" => { group_dialog(mut s) },
+        "g" => { next_group(mut s) },
+        "connect" => { provider_picker(mut s) },
+        "import" => { gtk.Ui.file() },
+        _ if key.starts_with("file ") => { importing(mut s,key[5..key.len()].clone()) },
+        "a" | "Return" => { create(mut s,s.day*DAY+32400,s.day*DAY+36000,false) },
+        "c" | "new" => { prompt(mut s,"new") },
+        "period" | "goto" => { prompt(mut s,"goto") },
+        "calendar" => { prompt(mut s,"calendar") },
+        "slash" | "ctrl+f" | "ctrl+p" | "search" => { search(mut s,"search") },
+        "i" | "invites" => { search(mut s,"invites") },
+        "ctrl+k" | "commands" => { search(mut s,"commands") },
+        "question" | "help" => { help_dialog(mut s) },
+        "ctrl+comma" | "settings" => { settings_dialog(mut s) },
+        "ctrl+r" | "reload" => { s.dirty=true },
+        "ctrl+T" | "theme" => {
+            s.prefs.theme = (s.prefs.theme+1)%THEMES.len()
+            s.skin = palette(s.prefs.theme)
+            style(s.skin)
+        },
+        "sync" | "s" => {
+            s.status = "Checking calendars…"; s.busy="preview"
+            gtk.Ui.worker("--preview",s.root)
+        },
+        _ if key.starts_with("toggle:") => {
+            let i = number(key).to_u64()
+            if i<s.book.calendars.len() {
+                let dir = s.book.calendars[i].dir.clone()
+                s.prefs.group = ""
+                if s.prefs.hidden.contains(dir) { s.prefs.hidden = s.prefs.hidden.filter { name => name!=dir } }
+                else { s.prefs.hidden.push(dir) }
+            }
+        },
+        _ if key.starts_with("double day:") => {
+            let day = number(key)
+            create(mut s,day*DAY,(day+1)*DAY,true)
+        },
+        _ if key.starts_with("day:") => { s.day=number(key) },
+        _ if key.starts_with("open:") => { s.day=number(key); s.prefs.mode="Day" },
+        _ if key.starts_with("month:") => { s.day=number(key); s.prefs.mode="Month" },
+        _ if key.starts_with("slot:") => { create(mut s,number(key),number(key)+3600,false) },
+        _ if key.starts_with("drag ") => { drag(mut s,key) },
+        _ if key.starts_with("event:") || key.starts_with("resize:") => {
+            let i = number(key).to_u64()
+            if i<s.book.events.len() {
+                let e = s.book.events[i].clone()
+                s.day = day_of(e.fields.start)
+                edit(mut s,e.fields,.Some(e.clone()),e.calendar)
+            }
+        },
+        _ => { navigate(mut s,key) }
+    }
+}

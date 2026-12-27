@@ -1,0 +1,52 @@
+namespace gtk
+
+// A single-threaded GTK event loop. Widget names and actions are owned by
+// GTK. No pointers or Blood closures outlive an FFI call.
+pub extern service Ui {
+    fn init(id: [u8]) -> i32 = "bg_init";
+    fn css(style: [u8]) = "bg_css";
+    fn window(id: [u8], title: [u8], w: i64, h: i64) = "bg_window";
+    fn show(id: [u8]) = "bg_show";
+    fn close(id: [u8]) = "bg_close";
+    fn add(parent: [u8], kind: [u8], id: [u8], text: [u8], class_name: [u8], action: [u8], width: i64, height: i64) = "bg_add";
+    fn set(id: [u8], text: [u8]) = "bg_set";
+    fn sensitive(id: [u8], enabled: bool) = "bg_sensitive";
+    fn visible(id: [u8], visible: bool) = "bg_visible";
+    fn focus(id: [u8]) = "bg_focus";
+    fn active(id: [u8], active: bool) = "bg_active";
+    fn get(id: [u8], mut data: [u8]) -> u64 = "bg_get";
+    fn next(mut data: [u8]) -> u64 = "bg_next";
+    fn width(id: [u8]) -> i64 = "bg_width";
+    fn height(id: [u8]) -> i64 = "bg_height";
+    fn scroll(id: [u8], y: i64) = "bg_scroll";
+    fn begin(id: [u8], height: i64) = "bg_begin";
+    fn rect(x: i64, y: i64, w: i64, h: i64, color: [u8]) = "bg_rect";
+    fn text(x: i64, y: i64, w: i64, h: i64, color: [u8], size: i64, flags: i64, text: [u8]) = "bg_text";
+    fn hit(x: i64, y: i64, w: i64, h: i64, action: [u8], tip: [u8]) = "bg_hit";
+    fn finish() = "bg_finish";
+    fn open(url: [u8]) = "bg_open";
+    fn notify(title: [u8], body: [u8]) = "bg_notify";
+    fn spawn(mode: [u8], argument: [u8], path: [u8]) = "bg_spawn";
+    fn reply(value: [u8]) = "bg_reply";
+    fn cancel() = "bg_cancel";
+    fn file() = "bg_file";
+    fn worker(arg: [u8], path: [u8]) = "bg_worker";
+    fn watch(path: [u8]) = "bg_watch";
+    fn unwatch() = "bg_unwatch";
+}
+
+pub fn value(id: str) -> str needs { Ui } {
+    let empty = Vec.new<u8>()
+    let len = Ui.get(id, mut empty.items.slice_mut(0, 0))
+    let buf = Vec.filled<u8>(len, 0)
+    let n = Ui.get(id, mut buf.items.slice_mut(0, len))
+    std.text.from_utf8_slice(buf.view_of()[0..n]) ?? ""
+}
+
+pub fn next_action() -> str needs { Ui } {
+    let empty = Vec.new<u8>()
+    let len = Ui.next(mut empty.items.slice_mut(0, 0))
+    let buf = Vec.filled<u8>(len, 0)
+    let n = Ui.next(mut buf.items.slice_mut(0, len))
+    std.text.from_utf8_slice(buf.view_of()[0..n]) ?? ""
+}

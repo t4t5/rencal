@@ -1,0 +1,65 @@
+namespace rencal
+
+@derive(std.Json)
+struct Group { name: str, members: Vec<str> }
+
+fn use_group(mut s: State, name: str) {
+    s.prefs.group = name.clone()
+    s.prefs.hidden.clear()
+    for group in s.prefs.groups {
+        if group.name!=name { continue }
+        for cal in s.book.calendars {
+            if !group.members.contains(cal.dir) { s.prefs.hidden.push(cal.dir.clone()) }
+        }
+        break
+    }
+}
+fn next_group(mut s: State) {
+    let next = ""
+    if s.prefs.groups.len()>0 {
+        next = s.prefs.groups[0].name.clone()
+        for i in 0..s.prefs.groups.len() {
+            if s.prefs.groups[i].name==s.prefs.group {
+                next = if i+1<s.prefs.groups.len() { s.prefs.groups[i+1].name.clone() } else { "" }
+                break
+            }
+        }
+    }
+    use_group(mut s,next)
+}
+
+fn group_dialog(mut s: State) needs { gtk.Ui } {
+    dialog(mut s,"groups","Calendar groups")
+    hint("Select a group or save the calendars currently visible.")
+    let names = ["All calendars"].to_vec()
+    let index: u64 = 0
+    for group in s.prefs.groups {
+        names.push(group.name.clone())
+        if group.name==s.prefs.group { index = names.len()-1 }
+    }
+    select("group-list","Group",std.text.join(names,"\n"),index)
+    field(Input { id:"group-name", label:"Save as", hint:"Name for visible calendars" },"")
+    button("actions","Remove","remove-group")
+    present("group-list","group-apply","Apply")
+}
+fn apply_group(mut s: State, remove: bool) needs { gtk.Ui } fails { caldir.Usage } {
+    let name = std.text.trim(gtk.value("group-name")).clone()
+    let i = index_of("group-list")
+    if remove {
+        if i==0 { fail caldir.Usage { message:"Choose a saved group to remove." } }
+        let chosen = s.prefs.groups[i-1].name.clone()
+        s.prefs.groups = s.prefs.groups.filter { group => group.name!=chosen }
+        use_group(mut s,"")
+    } else if name!="" {
+        if name=="All calendars" || name.contains("\n") { fail caldir.Usage { message:"Use a different name." } }
+        let members = s.book.calendars.filter { cal => !s.prefs.hidden.contains(cal.dir) }.map { cal => cal.dir.clone() }
+        if members.is_empty() { fail caldir.Usage { message:"Show at least one calendar first." } }
+        s.prefs.groups = s.prefs.groups.filter { group => group.name!=name }
+        s.prefs.groups.push(Group { name:name.clone(),members })
+        use_group(mut s,name)
+    } else {
+        let selected = if i==0 { "" } else { s.prefs.groups[i-1].name.clone() }
+        use_group(mut s,selected)
+    }
+    dismiss(mut s)
+}

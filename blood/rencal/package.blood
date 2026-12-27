@@ -1,0 +1,8 @@
+Package {
+    name: "rencal"
+    entry: "rencal.main"
+    deps: [
+        Dep { name: "gtk", allow_ffi: true, caps: [] }
+        Dep { name: "caldir", caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Stdio, .Tty], allow_ffi: true }
+    ]
+}

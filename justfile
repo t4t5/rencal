@@ -171,3 +171,19 @@ package-macos:
 # Upgrade a cached Tauri rencal-bin package to the local NSH deb in a temporary pacman root
 test-upgrade previous:
     app/packaging/linux/test-upgrade.sh {{quote(previous)}}
+
+# Run the Linux Blood port against disposable local calendars
+blood-demo:
+    blood/run.sh demo
+
+# Build the Blood desktop executable in target/rencal-blood/
+blood-build:
+    blood/run.sh build
+
+# Exercise the Blood model, provider sync and GTK desktop with private fixtures
+blood-test:
+    blood/run.sh test
+
+# Drive an optimized build on an isolated Sway compositor with Mako
+blood-test-wayland: blood-build
+    NIX_CONFIG='extra-experimental-features = nix-command flakes' nix-shell -p sway grim wtype mako dbus jq python3 adwaita-icon-theme --run 'bash blood/tests/wayland.sh'

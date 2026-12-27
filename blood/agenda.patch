@@ -1,0 +1,76 @@
+--- agenda.blood
++++ agenda.blood
+@@ -46,7 +46,10 @@
+     x_properties: Vec<XValue>
+ }
+ 
+-struct Occurrence { event: AgendaEvent, path: str, instant: i64, wall: i64, last_day: i64 }
++struct Occurrence {
++    event: AgendaEvent, path: str, instant: i64, wall: i64, last_day: i64,
++    revision: str, finish: i64, kind: str, master: bool
++}
+ 
+ fn pad_two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
+ 
+@@ -147,7 +150,6 @@
+     let zones: Map<str, time.TimeZone> = Map.new()
+     zones.insert("", zone.clone())
+     let sources: Vec<AgendaSource> = Vec.new()
+-    let overrides: Map<Identity, u64> = Map.new()
+     for entry in files(cal.info.path)? {
+         if !entry.name.ends_with(".ics") { continue }
+         let path = "${cal.info.path}/${entry.name}"
+@@ -155,9 +157,18 @@
+             InvalidIcs { message } => fail InvalidIcs { message: "invalid event in ICS file $path: $message" },
+             _ => ?
+         }
+-        let ev = doc.projection.item.event
+-        if !ev.recurring && ev.id.recurrence_id is .Some(_) { overrides.insert(ev.id.clone(), sources.len()) }
+         sources.push(move doc)
++    }
++    expand_sources(mut out, cal, window, zone, filter, sources, zones)?
++}
++
++fn expand_sources(mut out: Vec<Occurrence>, cal: Connection, window: Window, zone: time.TimeZone,
++                  filter: InviteFilter, sources: Vec<AgendaSource>, zones: Map<str,time.TimeZone>)
++    fails { std.Malformed, InvalidIcs } {
++    let overrides: Map<Identity, u64> = Map.new()
++    for i in 0..sources.len() {
++        let ev = sources[i].projection.item.event
++        if !ev.recurring && ev.id.recurrence_id is .Some(_) { overrides.insert(ev.id.clone(), i) }
+     }
+     for i in 0..sources.len() {
+         let doc = sources[i]
+@@ -197,7 +208,9 @@
+             else if schedule.duration is .Some(_) { item.end = .Some(event_time(end, first)) }
+             let shown = if item.all_day { wall } else { local_wall(time, zone) }
+             let last_day = if item.all_day { day_of(end + zone_offset(end, first)) - 1 } else { day_of(shown) }
+-            out.push(Occurrence { event: item, path: doc.path.clone(), instant: time, wall: shown, last_day })
+-        }
+-    }
+-}
++            out.push(Occurrence { event: item, path: doc.path.clone(), instant: time, wall: shown, last_day,
++                revision: doc.revision.clone(), finish: local_wall(end, zone),
++                kind: first.kind.clone(), master: schedule.rule.is_some() })
++        }
++    }
++}
+--- agenda_source.blood
++++ agenda_source.blood
+@@ -1,6 +1,6 @@
+ namespace caldir
+ 
+-struct AgendaSource { path: str, key: str, component: icalendar.Component, projection: Projection }
++struct AgendaSource { revision: str, path: str, key: str, component: icalendar.Component, projection: Projection }
+ 
+ fn recurrence_label(prop: icalendar.Property, zones: Map<str, time.TimeZone>) -> str fails { InvalidIcs, std.Malformed } {
+     let value = date_value(prop.value, prop.parameters, zones)?
+@@ -69,7 +69,7 @@
+             key = "${key}__${recurrence_label(p, zones)?}"
+         }
+     }
+-    AgendaSource { path: path.clone(), key, component: component.clone(), projection }
++    AgendaSource { revision: digest(bytes.view_of()), path: path.clone(), key, component: component.clone(), projection }
+ }
+ 
+ // Preserve the order used by the Rust CLI for overlapping TEXT escapes.

@@ -1,0 +1,70 @@
+namespace rencal
+
+struct Palette {
+    bg: str, fg: str, today: str, brand: str, muted: str = "", line: str = "",
+    soft: str = "", selected: str = "", light: bool = false
+}
+const THEMES: [str;6] = ["Ren","Ren Light","Tokyo Night","Nord","Catppuccin Latte","Omarchy"]
+
+fn valid_color(color: str) -> bool {
+    if color.len()!=7 || !color.starts_with("#") { return false }
+    for i in 1..7 {
+        if color.byte(i) > 127 { return false }
+        if !"0123456789abcdefABCDEF".contains(color[i..i+1]) { return false }
+    }
+    true
+}
+
+fn palette(index: u64) -> Palette needs { std.sys.Fs, std.sys.Env } {
+    let p = match index {
+        1 => Palette { bg: "#fafafa", fg: "#131313", today: "#1f75e0", brand: "#e2530a", light: true },
+        2 => Palette { bg: "#1a1b26", fg: "#c0caf5", today: "#7dcfff", brand: "#f7768e" },
+        3 => Palette { bg: "#2e3440", fg: "#eceff4", today: "#88c0d0", brand: "#81a1c1" },
+        4 => Palette { bg: "#eff1f5", fg: "#4c4f69", today: "#1e66f5", brand: "#fe640b", light: true },
+        _ => Palette { bg: "#131313", fg: "#f6f6f6", today: "#3a93ff", brand: "#ff610b" }
+    }
+    if index == 5 {
+        let home = std.sys.Env.var("HOME") ?? ""
+        let path = std.sys.Env.var("XDG_CONFIG_HOME") ?? "$home/.config"
+        let raw = std.sys.Fs.read_text("$path/omarchy/current/theme/colors.toml") ?? ""
+        for line in std.text.split(raw,"\n") {
+            let pair = std.text.split(line,"=")
+            if pair.len()!=2 { continue }
+            let color = std.text.replace(std.text.trim(pair[1]),"\"","")
+            if !valid_color(color) { continue }
+            match std.text.trim(pair[0]) {
+                "background" => { p.bg = color.clone() },
+                "foreground" => { p.fg = color.clone() },
+                "accent" => { p.today = color.clone() },
+                "color3" => { p.brand = color.clone() },
+                _ => {}
+            }
+        }
+        p.light = p.bg.byte(1) >= 97
+    }
+    p.muted = "${p.fg}9e"
+    p.line = "${p.fg}25"
+    p.soft = "${p.fg}0d"
+    p.selected = "${p.fg}20"
+    p
+}
+fn ink(s: State, i: u64) -> str {
+    let c = s.book.calendars[i].color
+    if valid_color(c) { return c.clone() }
+    if s.skin.light { return ["#1f75ba","#c35416","#388046","#ac347b","#6751ad"][i%5].clone() }
+    ["#6db9fa","#ff9759","#a6d78b","#ee92be","#b7a0fe"][i%5].clone()
+}
+fn style(p: Palette) needs { gtk.Ui } {
+    let css = "window, viewport, scrolledwindow, popover > contents, listview, textview text { background: ${p.bg}; color: ${p.fg}; }"
+    css.push("window { font-family: Inter, sans-serif; font-size: 14px; }")
+    css.push("button, entry, textview, dropdown { color: ${p.fg}; border-radius: 3px; box-shadow: none; border: 0; background: ${p.soft}; min-height: 30px; }")
+    css.push("button { padding: 2px 10px; font-weight: 500; } button:hover, entry:focus-within, .active { background: ${p.selected}; }")
+    css.push(".controls { padding: 12px; background: ${p.bg}; } .side { border-right: 1px solid ${p.line}; } .form { padding: 16px; }")
+    css.push(".muted { color: ${p.muted}; font-size: 13px; } .header { font-size: 20px; font-weight: bold; }")
+    css.push("button.flat { background: transparent; } button.flat:hover { background: ${p.soft}; }")
+    css.push("button.primary { background: ${p.today}; color: ${p.bg}; font-weight: bold; } .danger { color: #ef6262; }")
+    css.push("button:focus-visible, entry:focus-within { outline: 1px solid ${p.today}; outline-offset: -1px; }")
+    css.push("entry selection, textview text selection { background: ${p.today}; color: ${p.bg}; }")
+    css.push("textview { padding: 8px; } .status { padding: 6px 12px; background: ${p.soft}; }")
+    gtk.Ui.css(css)
+}

@@ -1,0 +1,134 @@
+namespace rencal
+
+fn watch(s: State) needs { gtk.Ui } {
+    gtk.Ui.unwatch()
+    gtk.Ui.watch(s.root)
+    for c in s.book.calendars {
+        gtk.Ui.watch(c.dir)
+        gtk.Ui.watch("${c.dir}/.caldir")
+    }
+}
+
+fn load_book(root: str, day: i64) -> caldir.Book needs { std.sys.Fs, std.sys.Env }
+    fails { caldir.SyncError, caldir.InvalidIcs, std.sys.IoError } {
+    let start = january(day)
+    caldir.read_book(root,start-366,shift(start,24))?
+}
+
+fn refresh(mut s: State) needs { gtk.Ui, std.sys.Fs, std.sys.Env }
+    fails { caldir.SyncError, caldir.InvalidIcs, std.sys.IoError } {
+    s.book = load_book(s.root,s.day)?
+    s.loaded = january(s.day)
+    s.dirty = false
+    s.status = std.text.join(s.book.warnings," · ")
+    index_days(mut s)
+    watch(s)
+}
+
+fn worker(mode: str, root: str) needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, std.sys.Stdio } {
+    let message = try {
+        let ticket = if mode=="--preview" { "" } else { mode[8..mode.len()].clone() }
+        let output = caldir.sync_book(root,ticket)?
+        std.sys.Stdio.write_out(output)?
+        return
+    } catch {
+        caldir.SyncError { message } => message,
+        caldir.InvalidIcs { message } => message,
+        caldir.ProviderError { message, .. } => message,
+        caldir.Usage { message } => message,
+        std.sys.IoError { kind, path } => "$kind ($path)",
+        std.Overflow | std.Malformed | std.json.Bad { .. } => "Cannot process the provider response"
+    }
+    std.sys.Stdio.eprintln(message)
+    std.sys.Process.exit(1)
+}
+
+fn run(root: str) needs { gtk.Ui, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Stdio }
+    fails { caldir.InvalidIcs, caldir.SyncError, std.sys.IoError } {
+    let now = caldir.clock()
+    let day = day_of(now)
+    let defaults = caldir.defaults(root)
+    let path = settings_path(root)
+    let prefs = preferences(path,defaults)
+    let s = State { by_day:Map.new(), defaults, settings: path, root: root.clone(), day, now, zone: caldir.zone_name(), prefs: prefs.clone(),
+        skin: palette(prefs.theme), book: load_book(root,day)?, loaded: january(day),
+        choices: Vec.new(), results: Vec.new(), notified: Set.new() }
+    s.status = std.text.join(s.book.warnings," · ")
+    if gtk.Ui.init("org.rencal.Blood")==0 { fail caldir.SyncError { message: "Could not open a GTK display" } }
+    shell(s)
+    index_days(mut s)
+    watch(s)
+    while true {
+        let action = gtk.next_action()
+        if action is "quit" | "ctrl+q" {
+            if s.busy=="sync" {
+                s.status="Finishing sync. Close the window once it completes."
+                paint(mut s)
+                continue
+            }
+            break
+        }
+        if action=="changed" { s.dirty = true }
+        if action=="filter" && (s.modal is "search" | "commands" | "invites") {
+            s.cursor = 0
+            results(mut s)
+            gtk.Ui.scroll("matches-scroll",0)
+            continue
+        }
+        if action=="resize" { paint(mut s); if s.modal is "search" | "commands" | "invites" { results(mut s) }; continue }
+        if action=="tick" { s.now = caldir.clock() }
+        let before = s.prefs.clone()
+        let old = s.day
+        let issue = try {
+            dispatch(mut s,action)?
+            if date(s.day)<"1701-01-01" || date(s.day)>"2199-12-31" { s.day = old }
+            if old!=s.day || s.prefs.mode!=before.mode { s.jump = true }
+            if std.json.encode(before)!=std.json.encode(s.prefs) { persist(s)? }
+            if s.modal=="" && s.busy=="" && (s.dirty || s.loaded!=january(s.day)) { refresh(mut s)? }
+            ""
+        } catch {
+            caldir.InvalidIcs { message } => message,
+            caldir.SyncError { message } => message,
+            caldir.Usage { message } => message,
+            std.sys.IoError { kind, path } => "$kind ($path)",
+            std.Malformed => "Invalid text or time",
+            std.Overflow => "Value out of range"
+        }
+        if issue!="" {
+            if s.modal!="" { gtk.Ui.set("issue",issue) } else { s.status = issue.clone() }
+            std.sys.Stdio.eprintln(issue)
+        }
+        paint(mut s)
+    }
+    gtk.Ui.cancel()
+    gtk.Ui.close("main")
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Random, std.sys.Net } {
+    let args = std.os.args()
+    if args.len()==1 && args[0]=="--help" {
+        std.sys.Stdio.eprintln("renCal for Blood   [--root CALENDAR_DIRECTORY]\nWithout --root, use the calendar directory in Caldir settings.")
+        return
+    }
+    if args.len()==2 && (args[0]=="--preview" || args[0].starts_with("--apply=") && args[0].len()>8) { worker(args[0],args[1]); return }
+    let message = try {
+        if args.len()==3 && args[0]=="--account" { account_worker(args[1],args[2])?; return }
+        let root = if args.len()==2 && args[0]=="--root" { args[1].clone() }
+            else if args.len()==0 {
+                let path = caldir.default_root()?
+                if !std.sys.Fs.exists(path)? { std.sys.Fs.make_dir_all(path)? }
+                path
+            }
+            else { fail caldir.Usage { message: "Usage: renCal [--root CALENDAR_DIRECTORY]" } }
+        provide { gtk.Ui } { run(root)? }
+        return
+    } catch {
+        caldir.SyncError { message } => message,
+        caldir.InvalidIcs { message } => message,
+        caldir.Usage { message } => message,
+        std.sys.IoError { kind, path } => "$kind ($path)",
+        std.Malformed => "Invalid configuration"
+    }
+    std.sys.Stdio.eprintln("renCal: $message")
+    std.sys.Process.exit(1)
+}

@@ -1,0 +1,133 @@
+namespace rencal
+
+const COMMANDS: [str;21] = [
+    "Calendar groups|groups|", "Next calendar group|g|G",
+    "Connect account|connect|", "Import iCalendar file|import|",
+    "New event|new|C", "Add to selected day|a|A", "Search events|search|/",
+    "Go to date|goto|.", "Today|today|T", "Day view|Day|D", "Week view|Week|W",
+    "Month view|Month|M", "Year view|Year|Y", "Toggle sidebar|sidebar|Ctrl+B",
+    "Invitations|invites|I", "Add calendar|calendar|", "Sync calendars|sync|S",
+    "Reload from disk|reload|Ctrl+R", "Change theme|theme|Ctrl+Shift+T",
+    "Settings|settings|Ctrl+,", "Keyboard shortcuts|help|?"
+]
+
+fn settings_dialog(mut s: State) needs { gtk.Ui } {
+    dialog(mut s,"settings","Settings")
+    select("theme-index","Theme",std.text.join(THEMES.to_vec(),"\n"),s.prefs.theme)
+    checked("sunday","Start weeks on Sunday",s.prefs.sunday)
+    checked("twelve","Use a 12-hour clock",s.prefs.twelve)
+    checked("side-check","Show sidebar",s.prefs.sidebar)
+    hint("Time zone   ${s.zone}")
+    hint("Calendars   ${s.root}")
+    button("actions","Connect account","connect")
+    button("actions","Import…","import")
+    present("theme-index","apply","Apply")
+}
+
+fn help_dialog(mut s: State) needs { gtk.Ui } {
+    dialog(mut s,"help","Keyboard shortcuts")
+    for text in ["H / L   or   ← / →|Previous / next day","K / J   or   ↑ / ↓|Previous / next week",
+                 "Ctrl+U / Ctrl+D|Previous / next month","Page Up / Down|Previous / next period",
+                 "D  W  M  Y|Day, week, month, year","T  /  .|Today / go to date",
+                 "C  /  A|Compose / add on selection","Ctrl+S / Esc|Save / cancel",
+                 "Ctrl+K  /  /|Commands / search","Ctrl+B  /  Ctrl+,|Sidebar / settings",
+                 "I  /  S|Invitations / sync","Ctrl+Shift+T|Next theme","Ctrl+Q|Quit"] {
+        let pair = std.text.split(text,"|")
+        gtk.Ui.add("fields","row","info","4","","",0,0)
+        gtk.Ui.add("info","label","",pair[0],"muted","",180,24)
+        gtk.Ui.add("info","label","",pair[1],"","",-1,24)
+    }
+    hint("Drag across days or times to create an event.")
+    hint("Drag events to move them or their bottom edge to resize.")
+    present("accept","Escape","Done")
+}
+
+fn prompt(mut s: State, kind: str) needs { gtk.Ui } {
+    let title_text = match kind { "goto" => "Go to date", "calendar" => "Add local calendar", _ => "Compose event" }
+    dialog(mut s,kind,title_text)
+    let sample = match kind { "goto" => "2027-04-12 or next Friday", "calendar" => "Calendar name", _ => "Lunch with Sarah tomorrow at 1pm for 1h" }
+    gtk.Ui.add("fields","entry","prompt",sample,"","submit",-1,38)
+    if kind=="calendar" { field(Input { id:"color", label:"Color", hint:"#rrggbb" },"#569ff7") }
+    if kind=="new" { hint("Review time, calendar and other details before saving.") }
+    present("prompt","submit",if kind=="new" { "Review" } else { "Continue" })
+}
+
+fn submit_prompt(mut s: State) needs { gtk.Ui, std.sys.Fs } fails { caldir.Usage, std.sys.IoError } {
+    let value = std.text.trim(gtk.value("prompt")).clone()
+    if value=="" { fail caldir.Usage { message: "Enter a value first." } }
+    if s.modal=="calendar" {
+        let color = gtk.value("color")
+        if !valid_color(color) || value.starts_with(".") || value.contains("/") || value.contains("\n") || value.contains("\r") {
+            fail caldir.Usage { message: "Use a simple calendar name and a #rrggbb color." }
+        }
+        let path = "${s.root}/$value"
+        if std.sys.Fs.exists(path)? { fail caldir.Usage { message: "Calendar already exists." } }
+        std.sys.Fs.create_dir_mode(path,448)?
+        std.sys.Fs.create_dir_mode("$path/.caldir",448)?
+        std.sys.write_text("$path/.caldir/config.toml","color = \"$color\"\n")?
+        s.dirty = true
+        dismiss(mut s)
+    } else if s.modal=="goto" {
+        s.day = day_of(caldir.parse_time(value,day_of(s.now))?)
+        dismiss(mut s)
+    } else {
+        let fields = caldir.quick(value,day_of(s.now))?
+        edit(mut s,fields,.None,0)
+    }
+}
+
+fn results(mut s: State) needs { gtk.Ui } {
+    let w = gtk.Ui.width("matches")
+    if w<=0 { return }
+    let q = std.text.ascii_lower_str(std.text.trim(gtk.value("query")).clone())
+    let labels: Vec<str> = Vec.new()
+    let details: Vec<str> = Vec.new()
+    s.results.clear()
+    if s.modal=="commands" {
+        for item in COMMANDS {
+            let fields = std.text.split(item,"|")
+            if !std.text.ascii_lower_str(fields[0]).contains(q) { continue }
+            labels.push(fields[0].clone())
+            details.push(fields[2].clone())
+            s.results.push(fields[1].clone())
+        }
+    } else {
+        // Nearest upcoming matches first, then earlier matches, newest first.
+        for pass in 0..2 {
+            for j in 0..s.book.events.len() {
+                let i = if pass==0 { j } else { s.book.events.len()-1-j }
+                let e = s.book.events[i]
+                let f = e.fields
+                if (last(f)<s.day)!=(pass==1) || !visible(s,i) { continue }
+                if s.modal=="invites" && f.response=="" { continue }
+                if !std.text.ascii_lower_str("${f.title} ${f.place} ${f.notes} ${e.guests}").contains(q) { continue }
+                labels.push(title(f))
+                details.push("${date(day_of(f.start))}   ${span(f,s.prefs.twelve)}")
+                s.results.push("event:$i")
+                if s.results.len()>=150 { break }
+            }
+            if s.results.len()>=150 { break }
+        }
+    }
+    gtk.Ui.begin("matches",std.num.max(80,labels.len().to_i64()*42))
+    if labels.is_empty() { gtk.Ui.text(6,0,w-12,44,s.skin.muted,14,0,"No matches") }
+    for i in 0..labels.len() {
+        let y = i.to_i64()*42
+        let right: i64 = if s.modal=="commands" { 115 } else { 216 }
+        if i==s.cursor { gtk.Ui.rect(0,y,w,40,s.skin.selected) }
+        gtk.Ui.text(9,y,w-right-14,40,s.skin.fg,14,0,labels[i])
+        gtk.Ui.text(w-right,y,right-8,40,s.skin.muted,12,2,details[i])
+        gtk.Ui.hit(0,y,w,40,"choose:$i",labels[i])
+    }
+    gtk.Ui.finish()
+}
+
+fn search(mut s: State, kind: str) needs { gtk.Ui } {
+    let name = match kind { "commands" => "Commands", "invites" => "Invitations", _ => "Search events" }
+    s.cursor = 0
+    dialog(mut s,kind,name)
+    gtk.Ui.add("fields","filter","query","Type to filter…","","filter",-1,36)
+    gtk.Ui.add("fields","scroll","matches-scroll","","","",-1,-380)
+    gtk.Ui.add("matches-scroll","canvas","matches","","","",-1,-1)
+    present("query","choose","Open")
+}
