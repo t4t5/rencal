@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
+import { toViewerZonedDateTime, type EventTime } from "@/lib/event-time"
 import { parseEventText } from "@/lib/magic-parser"
+
+const toWallclock = (et: EventTime) =>
+  toViewerZonedDateTime(et).toPlainDateTime().toString({ smallestUnit: "minute" })
 
 describe("parseEventText", () => {
   it("parses a multi-day range: 'Holiday from june 15 to june 18'", () => {
@@ -20,5 +24,25 @@ describe("parseEventText", () => {
     expect(result.end).not.toBeNull()
     expect(result.end?.kind).toBe("date")
     expect(result.end?.value.toString()).toBe("2026-06-19")
+  })
+
+  const friday = new Date(2026, 0, 2, 18) // 2026-01-02 18:00
+  const monday = new Date(2026, 0, 5, 8) // 2026-01-05 08:00
+
+  it.each([
+    ["lunch friday 1pm-2pm", friday, "2026-01-09T13:00", "2026-01-09T14:00"],
+    ["lunch friday 1pm-2pm", monday, "2026-01-09T13:00", "2026-01-09T14:00"],
+    ["lunch every friday 1pm-2pm", monday, "2026-01-09T13:00", "2026-01-09T14:00"],
+    ["party friday 10pm-1am", monday, "2026-01-09T22:00", "2026-01-10T01:00"],
+    // Naming the weekday twice still spans a week.
+    ["trip friday 3pm to friday 1pm", monday, "2026-01-09T15:00", "2026-01-16T13:00"],
+    ["trip this friday 3pm to friday 1pm", monday, "2026-01-09T15:00", "2026-01-16T13:00"],
+    ["trip this weekend 9am to next weekend 5pm", monday, "2026-01-10T09:00", "2026-01-17T17:00"],
+    ["trip in 4 days 9am to next friday 5pm", monday, "2026-01-09T09:00", "2026-01-16T17:00"],
+  ])("parses a weekday time range: '%s' (typed at %s)", (text, referenceDate, start, end) => {
+    const result = parseEventText(text, referenceDate)
+
+    expect(result.start && toWallclock(result.start)).toBe(start)
+    expect(result.end && toWallclock(result.end)).toBe(end)
   })
 })
