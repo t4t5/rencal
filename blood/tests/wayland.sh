@@ -29,7 +29,7 @@ done
 [[ -n $SWAYSOCK && -n $WAYLAND_DISPLAY ]]
 export SWAYSOCK WAYLAND_DISPLAY
 mako >"$out/mako.log" 2>&1 &
-cat > "$root/Personal/notice.ics" <<ICS
+cat > "$root/personal/notice.ics" <<ICS
 BEGIN:VCALENDAR
 VERSION:2.0
 BEGIN:VEVENT
@@ -56,8 +56,8 @@ makoctl list | grep -q 'Wayland reminder'
 grim "$out/wayland-reminder.png"
 makoctl dismiss
 swaymsg -t get_tree | jq -e '.. | objects | select(.focused and .app_id=="org.rencal.Blood")' >/dev/null
-wtype -s 300 -k w -s 700 -k c -s 600 -d 45 'Walk tomorrow at 11am' -s 200 -k Return -s 600 -M ctrl -k s -m ctrl -s 1000
-grep -qr 'SUMMARY:Walk' "$root/Personal"
+wtype -s 300 -k w -s 700 -k c -s 600 -d 45 'Walk tomorrow at 11am' -s 200 -k Return -s 1000
+grep -qr 'SUMMARY:Walk' "$root/personal"
 grim "$out/wayland-week.png"
 swaymsg '[app_id="org.rencal.Blood"] kill' >/dev/null
 wait "$app"

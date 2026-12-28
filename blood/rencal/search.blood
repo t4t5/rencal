@@ -1,0 +1,130 @@
+namespace rencal
+
+const COMMANDS: [str;23] = [
+    "Add event to selected day|a|A", "Duplicate selected event|D|Shift+D", "Search events…|search|/",
+    "Compose new event|new|C", "Invitations|invites|I",
+    "Day view|Day|D", "Week view|Week|W", "Month view|Month|M", "Year view|Year|Y",
+    "Toggle week numbers|week-numbers|", "Toggle sidebar|sidebar|Ctrl+B",
+    "Switch calendar group…|switch|G", "Manage calendar groups|groups|",
+    "Go to date…|goto|.", "Go to today|today|T", "Set theme…|themes|Ctrl+Shift+T",
+    "Go to settings|settings|Ctrl+,", "Show keyboard shortcuts|help|?",
+    "Connect account|connect|", "Import iCalendar file|import|", "Add calendar|calendar|",
+    "Sync calendars|sync|S", "Reload from disk|reload|Ctrl+R"
+]
+
+fn palette_open(kind:str) -> bool { kind is "zones" | "search" | "commands" | "invites" | "themes" }
+fn result_height(kind:str) -> i64 { if kind=="zones" || kind=="commands" || kind=="themes" { 36 } else { 48 } }
+fn matches(text:str,query:str) -> bool {
+    let lower=std.text.ascii_lower_str(text)
+    for token in std.text.split(query," ") {
+        if !lower.contains(token) { return false }
+    }
+    true
+}
+
+fn nearest(book:caldir.Book,hidden:Vec<str>,now:i64,q:str,invites:bool) -> Vec<u64> {
+    let ids:Vec<u64> = Vec.new()
+    for i in 0..book.events.len() {
+        let e=book.events[i]
+        let f=e.fields
+        if hidden.contains(book.calendars[e.calendar].dir) || invites && f.response=="" { continue }
+        if !matches("${f.title} ${f.place} ${f.notes} ${e.guests}",q) { continue }
+        ids.push(i)
+    }
+    ids.sort_by_key { i => (book.events[i].fields.start-now).abs() }
+    let seen:Set<str> = Set.new()
+    let found:Vec<u64> = Vec.new()
+    for i in ids {
+        if seen.insert(book.events[i].path.clone()) { found.push(i) }
+        if found.len()==150 { break }
+    }
+    found
+}
+
+fn results(mut s: State) needs { gtk.Ui } {
+    let q=std.text.ascii_lower_str(std.text.trim(gtk.value("query")).clone())
+    let labels:Vec<str> = Vec.new()
+    let details:Vec<str> = Vec.new()
+    s.results.clear()
+    let blank=s.modal=="search" && q.len()<2
+    gtk.Ui.visible("matches-scroll",!blank)
+    if blank { return }
+    if s.modal=="commands" {
+        for item in COMMANDS {
+            let fields=std.text.split(item,"|")
+            if !matches(fields[0],q) || fields[1]=="D" && s.selected<0 { continue }
+            labels.push(fields[0].clone())
+            details.push(shortcut(s.prefs,fields[1],fields[2]))
+            s.results.push(fields[1].clone())
+        }
+    } else if s.modal=="zones" {
+        let current=if s.menu_key=="zones:0" { s.prefs.zone1.clone() } else { s.prefs.zone2.clone() }
+        if current!="" && q=="" {
+            labels.push("Remove $current")
+            details.push("")
+            s.results.push("set-zone:")
+        }
+        for name in std.text.split(ZONE_NAMES," ") {
+            if name==s.zone || name==s.prefs.zone1 || name==s.prefs.zone2 { continue }
+            let label=std.text.replace(name,"_"," ")
+            if !matches(label,q) { continue }
+            labels.push(label)
+            details.push("")
+            s.results.push("set-zone:$name")
+            if labels.len()>=120 { break }
+        }
+    } else if s.modal=="themes" {
+        for i in 0..THEMES.len() {
+            if !matches(THEMES[i],q) { continue }
+            labels.push(THEMES[i].clone())
+            details.push(if i==s.prefs.theme { "✓" } else { "" })
+            s.results.push("palette:$i")
+        }
+    } else {
+        for i in nearest(s.book,s.prefs.hidden,s.now,q,s.modal=="invites") {
+            let item=s.book.events[i]
+            let f=item.fields
+            labels.push(title(f))
+            let day=day_of(f.start)
+            let stamp=if f.date { "All day" } else { clock(f.start,s.prefs.twelve) }
+            details.push("${DAYS[weekday(day).to_u64()][0..3]}, ${std.time.civil_from_days(day).day.to_i64()} ${month(day)[0..3]} · $stamp")
+            s.results.push("event:$i")
+        }
+    }
+    let w=gtk.Ui.width("matches")
+    if w<=0 { return }
+    let h=result_height(s.modal)
+    let p=s.skin
+    gtk.Ui.begin("matches",std.num.max(54,labels.len().to_i64()*h+8))
+    if labels.is_empty() {
+        let msg=match s.modal { "invites" => "No invitations", "search" => "No events found.", _ => "No matches" }
+        gtk.Ui.text(6,0,w-12,54,p.muted,14,1,msg)
+    }
+    for i in 0..labels.len() {
+        let y=i.to_i64()*h+4
+        if i==s.cursor { gtk.Ui.rect(0,y,w,h,p.selected) }
+        if h==36 {
+            gtk.Ui.text(16,y,w-160,h,p.fg,14,0,labels[i])
+            gtk.Ui.text(w-140,y,122,h,p.muted,12,6,details[i])
+        } else {
+            let id=number(s.results[i]).to_u64()
+            gtk.Ui.rect(14,y+6,3,h-12,event_color(s,id))
+            gtk.Ui.text(25,y+5,w-41,20,p.fg,15,0,labels[i])
+            gtk.Ui.text(25,y+25,w-41,17,p.muted,12,0,details[i])
+        }
+        gtk.Ui.hit(4,y,w-8,h,"choose:$i","")
+    }
+    gtk.Ui.finish()
+}
+fn search(mut s:State,kind:str) needs { gtk.Ui } {
+    dismiss(mut s)
+    s.modal=kind.clone()
+    let name=match kind { "zones" => "Search time zones…", "commands" => "Type a command…", "invites" => "Filter invitations…", "themes" => "Set theme…", _ => "Search your events..." }
+    s.cursor=0
+    gtk.Ui.layer("dialog","top",672,"Escape")
+    gtk.Ui.add("dialog","filter","query",name,"query","filter",-1,48)
+    gtk.Ui.add("dialog","formscroll","matches-scroll","","","",-1,std.num.min(400,gtk.Ui.height("main")-130))
+    gtk.Ui.add("matches-scroll","canvas","matches","","","",-1,-1)
+    gtk.Ui.visible("matches-scroll",kind!="search")
+    gtk.Ui.focus("query")
+}

@@ -4,6 +4,13 @@ namespace gtk
 // GTK. No pointers or Blood closures outlive an FFI call.
 pub extern service Ui {
     fn init(id: [u8]) -> i32 = "bg_init";
+    fn assets(font: [u8], icons: [u8]) = "bg_assets";
+    fn layer(id: [u8], placement: [u8], width: i64, outside: [u8]) = "bg_layer";
+    fn clear(id: [u8]) = "bg_clear";
+    fn label(id: [u8], value: [u8]) = "bg_label";
+    fn listen(id: [u8], action: [u8]) = "bg_listen";
+    fn expand(id: [u8], value: bool) = "bg_expand";
+    fn track(id: [u8], step:i64) = "bg_track";
     fn css(style: [u8]) = "bg_css";
     fn window(id: [u8], title: [u8], w: i64, h: i64) = "bg_window";
     fn show(id: [u8]) = "bg_show";
@@ -12,17 +19,24 @@ pub extern service Ui {
     fn set(id: [u8], text: [u8]) = "bg_set";
     fn sensitive(id: [u8], enabled: bool) = "bg_sensitive";
     fn visible(id: [u8], visible: bool) = "bg_visible";
+    fn cycle(order:[u8]) = "bg_cycle";
+    fn capture(enabled:bool) = "bg_capture";
     fn focus(id: [u8]) = "bg_focus";
     fn active(id: [u8], active: bool) = "bg_active";
     fn get(id: [u8], mut data: [u8]) -> u64 = "bg_get";
     fn next(mut data: [u8]) -> u64 = "bg_next";
     fn width(id: [u8]) -> i64 = "bg_width";
     fn height(id: [u8]) -> i64 = "bg_height";
+    fn band(id:[u8], scroller:[u8], margin:i64) -> i64 = "bg_band";
+    fn limit(id:[u8], height:i64) = "bg_limit";
     fn scroll(id: [u8], y: i64) = "bg_scroll";
     fn begin(id: [u8], height: i64) = "bg_begin";
     fn rect(x: i64, y: i64, w: i64, h: i64, color: [u8]) = "bg_rect";
     fn text(x: i64, y: i64, w: i64, h: i64, color: [u8], size: i64, flags: i64, text: [u8]) = "bg_text";
+    fn lines() -> i64 = "bg_lines";
+    fn outline(x:i64, y:i64, w:i64, h:i64, color:[u8]) = "bg_outline";
     fn hit(x: i64, y: i64, w: i64, h: i64, action: [u8], tip: [u8]) = "bg_hit";
+    fn zone(x: i64, y: i64, w: i64, h: i64, action: [u8], tip: [u8], role: i64) = "bg_region";
     fn finish() = "bg_finish";
     fn open(url: [u8]) = "bg_open";
     fn notify(title: [u8], body: [u8]) = "bg_notify";

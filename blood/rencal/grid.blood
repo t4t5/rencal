@@ -1,0 +1,85 @@
+namespace rencal
+
+fn month_view(s: State,w:i64,h:i64) needs { gtk.Ui } {
+    let p=s.skin
+    let base=s.top_week
+    let rh=row_height(w)
+    let rows=(h+rh-1)/rh
+    let font=numeral(p)
+    gtk.Ui.begin("head",31)
+    for col in 0..7 {
+        let c=col.to_i64()
+        let x=w*c/7
+        let cw=w*(c+1)/7-x
+        let dow=weekday(base+c).to_u64()
+        if dow>=5 { gtk.Ui.rect(x,0,cw,31,p.soft) }
+        gtk.Ui.text(x,0,cw,30,p.muted,11,font+1,std.text.ascii_upper_str(DAYS[dow][0..3].clone()))
+    }
+    gtk.Ui.rect(0,30,w,1,p.line)
+    gtk.Ui.finish()
+    gtk.Ui.begin("board",0)
+    for row in 0..(rows+2).to_u64() {
+        let r=row.to_i64()-1
+        let y=r*rh
+        let a=base+7*r
+        let lines=strips(s,a)
+        let capacity=(rh-28)/20
+        let limits:Vec<i64> = Vec.new()
+        for col in 0..7 {
+            let c=col.to_i64()
+            let day=a+c
+            let x=w*c/7
+            let cw=w*(c+1)/7-x
+            let d=std.time.civil_from_days(day)
+            if weekday(day)>=5 { gtk.Ui.rect(x,y,cw,rh,p.soft) }
+            if day==s.day { gtk.Ui.rect(x,y,cw-1,rh-1,p.selected) }
+            gtk.Ui.zone(x,y,cw,rh,"day:$day","",1)
+            let today=day_of(s.now)==day
+            if today || day==s.day { gtk.Ui.rect(x+cw-25,y+4,20,20,if today { p.today } else { p.selected }) }
+            gtk.Ui.text(x+cw-25,y+4,20,20,if today { p.on_today } else { p.fg },12,font+1,"${d.day.to_i64()}")
+            if d.day.to_i64()==1 || day==s.day { gtk.Ui.text(x+4,y+4,cw-33,20,p.muted,12,font+2,face(p,month(day))) }
+            if s.prefs.weeks && c==0 { gtk.Ui.text(x+4,y+4,19,20,p.muted,11,font,"${planner.week_number(day,s.prefs.sunday)}") }
+            gtk.Ui.rect(x+cw-1,y,1,rh,p.line)
+            let next=first_day(day+7)!=first_day(day)
+            if next { gtk.Ui.rect(x,y+rh-2,cw,3,"${p.fg}47") }
+            if d.day.to_i64()==1 && c>0 { gtk.Ui.rect(x-1,y,2,rh,"${p.fg}47") }
+            let required:i64=0
+            for line in lines {
+                if line.col<=c && c<line.end { required=std.num.max(required,line.lane+1) }
+            }
+            let limit=if required>capacity { capacity-1 } else { capacity }
+            limits.push(limit)
+            if required>capacity {
+                let count=lines.filter { line => line.col<=c && c<line.end && line.lane>=limit }.len()
+                let top=y+28+limit*20
+                gtk.Ui.text(x+5,top,cw-10,17,p.muted,11,0,"+$count more")
+                gtk.Ui.hit(x+4,top,cw-8,18,"more:$day","View all")
+            }
+        }
+        gtk.Ui.rect(0,y+rh-1,w,1,p.line)
+        for line in lines {
+            if line.lane>=limits[line.col.to_u64()] { continue }
+            let i=line.id
+            let f=s.book.events[i].fields
+            let color=colors(s,i)
+            let x=w*line.col/7+4
+            let top=y+28+line.lane*20
+            let width=w*line.end/7-x-5
+            let chosen=s.selected==i.to_i64()
+            if f.date || day_of(f.start)!=last(f) {
+                gtk.Ui.rect(x,top,width,17,color.fill)
+                if chosen { gtk.Ui.rect(x,top,width,17,p.selected) }
+                gtk.Ui.text(x+4,top,width-8,17,color.text,12,0,title(f))
+            } else {
+                let tw:i64=if s.prefs.twelve { 54 } else { 36 }
+                if chosen { gtk.Ui.rect(x,top,width,17,p.selected) }
+                gtk.Ui.rect(x,top,2,16,color.stripe)
+                gtk.Ui.text(x+5,top,tw,16,color.tint,11,font,clock(f.start,s.prefs.twelve))
+                gtk.Ui.text(x+tw+7,top,width-tw-7,16,p.fg,12,0,title(f))
+            }
+            if s.book.events[i].path=="" { gtk.Ui.outline(x,top,width,17,color.stripe) }
+            else { gtk.Ui.hit(x,top,width,18,"event:$i",tip(s,i)) }
+        }
+    }
+    gtk.Ui.finish()
+}

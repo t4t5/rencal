@@ -1,0 +1,51 @@
+namespace chroma
+
+@derive(Copy)
+pub struct Color { r:f64, g:f64, b:f64 }
+pub fn rgb(text:str) -> Color {
+    if text.len()==7 && text.starts_with("#") {
+        let bytes = std.enc.hex_decode_vec(text[1..7]) ?? Vec.new()
+        if bytes.len()==3 { return Color { r:bytes[0].to_f64()/255.0, g:bytes[1].to_f64()/255.0, b:bytes[2].to_f64()/255.0 } }
+    }
+    Color { r:0.0, g:0.0, b:0.0 }
+}
+fn byte_value(x:f64) -> u8 {
+    if x<=0.0 { return 0 }
+    if x>=1.0 { return 255 }
+    std.f64.round(x*255.0).to_i64().to_u8()
+}
+pub fn hex(c:Color) -> str {
+    let channels = [byte_value(c.r),byte_value(c.g),byte_value(c.b)]
+    "#${std.enc.hex_str(channels)}"
+}
+pub fn mix(a:Color,b:Color,w:f64) -> Color {
+    Color { r:a.r*w+b.r*(1.0-w), g:a.g*w+b.g*(1.0-w), b:a.b*w+b.b*(1.0-w) }
+}
+fn linear(c:f64) -> f64 {
+    if c<=0.04045 { c/12.92 } else { std.f64.pow((c+0.055)/1.055,2.4) }
+}
+fn gamma(x:f64) -> f64 {
+    if x < -0.0031308 { return 0.055-1.055*std.f64.pow(-x,1.0/2.4) }
+    if x<=0.0031308 { 12.92*x } else { 1.055*std.f64.pow(x,1.0/2.4)-0.055 }
+}
+fn cube(x:f64) -> f64 { x*x*x }
+
+// Scaling both opponent axes preserves hue without a polar conversion.
+pub fn tone(c:Color, gain:f64, ceiling:f64) -> Color {
+    let r = linear(c.r)
+    let g = linear(c.g)
+    let b = linear(c.b)
+    let l = std.f64.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b)
+    let m = std.f64.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b)
+    let s = std.f64.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b)
+    let light = 0.2104542553*l+0.793617785*m-0.0040720468*s
+    if light>ceiling { light=ceiling }
+    let a = (1.9779984951*l-2.428592205*m+0.4505937099*s)*gain
+    let blue = (0.0259040371*l+0.7827717662*m-0.808675766*s)*gain
+    let x = cube(light+0.3963377774*a+0.2158037573*blue)
+    let y = cube(light-0.1055613458*a-0.0638541728*blue)
+    let z = cube(light-0.0894841775*a-1.291485548*blue)
+    Color { r:gamma(4.0767416621*x-3.3077115913*y+0.2309699292*z),
+            g:gamma(-1.2684380046*x+2.6097574011*y-0.3413193965*z),
+            b:gamma(-0.0041960863*x-0.7034186147*y+1.707614701*z) }
+}

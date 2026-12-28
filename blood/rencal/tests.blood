@@ -13,11 +13,11 @@ test "renCal month navigation clamps at leap day and crosses years" {
 }
 
 test "renCal overlapping chains release their columns at the boundary" {
-    let b = [Block { id: 0,start: 0,end: 40,column: 0,columns: 0 },
-             Block { id: 1,start: 10,end: 20,column: 0,columns: 0 },
-             Block { id: 2,start: 20,end: 45,column: 0,columns: 0 },
-             Block { id: 3,start: 45,end: 50,column: 0,columns: 0 }].to_vec()
-    pack(mut b)
+    let b = [planner.Block { id: 0,start: 0,end: 40,column: 0,columns: 0 },
+             planner.Block { id: 1,start: 10,end: 20,column: 0,columns: 0 },
+             planner.Block { id: 2,start: 20,end: 45,column: 0,columns: 0 },
+             planner.Block { id: 3,start: 45,end: 50,column: 0,columns: 0 }].to_vec()
+    planner.pack(mut b)
     assert b[0].columns==2
     assert b[1].column==1
     assert b[2].column==1
@@ -33,6 +33,18 @@ test "renCal quick compose distinguishes names, dates, duration and clock time" 
     assert caldir.quick("Project 42",20000)?.title=="Project 42"
 }
 
+test "renCal quick compose accepts inclusive dates, repeats and locations" {
+    let day=day_of(caldir.parse_time("2026-04-20",0)?)
+    let trip=caldir.quick("Holiday from june 15 to june 18",day)?
+    assert trip.date && trip.title=="Holiday"
+    assert date(day_of(trip.start))=="2026-06-15" && date(day_of(trip.finish))=="2026-06-19"
+    let run=caldir.quick("Run every friday at 4pm to 5pm in Hyde Park",day)?
+    assert run.title=="Run" && run.repeat=="WEEKLY" && run.place=="Hyde Park"
+    assert date(day_of(run.start))=="2026-04-24" && run.finish-run.start==3600
+    assert caldir.quick("Coffee at Station tomorrow at 9am",day)?.place=="Station"
+    assert caldir.quick("Report every month",day)?.title=="Report"
+}
+
 test "renCal storage preserves extra fields, checks revisions, respects read-only" {
     provide { std.sys.Host } {
         let tmp = std.r#test.TempDir.with_prefix("ren-")?
@@ -41,11 +53,12 @@ test "renCal storage preserves extra fields, checks revisions, respects read-onl
         let dir = "$root/Home"
         std.sys.Fs.make_dir_all("$dir/.caldir")?
         let f = caldir.Entry { title: "Lunch, café", start: 20000*DAY+36000, finish: 20000*DAY+39600,
-            date: false, place: "Main; station", notes: "One\nTwo", alarms: "15m" }
+            date: false, place: "Main; station", free:true, participants:"guest@example.com", notes: "One\nTwo", alarms: "15m" }
         caldir.write_entry(dir,f,.None,false)?
         let first = caldir.read_book(root,19999,20002)?
         assert first.events.len()==1
         let item = first.events[0]
+        assert item.fields.free && item.guests=="guest@example.com"
         assert item.fields.place==f.place
         assert item.fields.alarms=="15m"
         assert item.fields.notes==f.notes
@@ -59,9 +72,13 @@ test "renCal storage preserves extra fields, checks revisions, respects read-onl
         assert stale
         let before = caldir.read_book(root,19999,20002)?
         f.title = "Updated lunch"
+        f.free=false
+        f.participants="guest@example.com, ada@example.org"
         caldir.write_entry(dir,f,.Some(before.events[0].clone()),false)?
         let text = std.sys.Fs.read_text(item.path)?
         assert text.contains("X-PRIVATE:keep")
+        assert !text.contains("TRANSP:TRANSPARENT") && text.contains("ada@example.org")
+        assert std.text.split(text,"guest@example.com").len()==2
         assert text.contains("SUMMARY:Updated lunch")
         let after = caldir.read_book(root,19999,20002)?
         std.sys.write_text("$dir/.caldir/config.toml","read_only = true\n")?
@@ -143,6 +160,32 @@ test "renCal importing two events preserves distinct UTC and floating clocks aft
             if f.title=="UTC" { assert wire.contains("DTSTART:20260203T130000Z") }
             else { assert wire.contains("DTSTART:20260203T173000\r\n") }
         }
+    }
+}
+
+test "renCal a single meeting can become a finite series without losing guests" {
+    provide { std.sys.Host } {
+        let tmp=std.r#test.TempDir.with_prefix("ren-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root=tmp.path()
+        let dir="$root/Meetings"
+        std.sys.Fs.make_dir_all(dir)?
+        let event=caldir.Entry { title:"Design",start:20000*DAY+36000,finish:20000*DAY+39600,
+            date:false,participants:"Guest@example.com, guest@example.com" }
+        caldir.write_entry(dir,event,.None,false)?
+        let book=caldir.read_book(root,19999,20060)?
+        assert book.contacts.len()==1 && book.events.len()==1
+        let first=book.events[0]
+        assert can_repeat(first)
+        let f=first.fields.clone()
+        f.repeat="WEEKLY"
+        f.interval=2
+        f.count=3
+        caldir.write_entry(dir,f,.Some(first.clone()),false)?
+        let repeated=caldir.read_book(root,19999,20060)?
+        assert repeated.events.len()==3 && repeated.contacts.len()==1
+        assert !can_repeat(repeated.events[0])
+        assert repeated.events[2].fields.start==event.start+28*DAY
     }
 }
 
@@ -228,4 +271,86 @@ test "renCal opening a later occurrence for series edits keeps the first date" {
             assert item.kind=="TZID=Asia/Tokyo"
         }
     }
+}
+
+test "renCal continuous month reveals only off-screen weeks" {
+    assert planner.reveal(10,24,4)==10
+    assert planner.reveal(10,38,4)==38
+    assert planner.reveal(10,3,4)==3
+    let jan=caldir.parse_time("2021-01-01",0)?/DAY
+    assert planner.week_number(jan,false)==53
+    assert planner.week_number(jan+3,false)==1
+    assert planner.week_number(jan+2,true)==1
+}
+
+test "renCal reverse drag includes both snapped endpoints" {
+    let selection=planner.selection(10*3600,9*3600+900,900)
+    assert selection.start==9*3600+900
+    assert selection.finish==10*3600+900
+    let same=planner.selection(20000*DAY,20000*DAY,DAY)
+    assert same.finish==20001*DAY
+}
+
+test "renCal simultaneous events share width and later starts nest" {
+    let slots=[planner.Block { id:0, start:0,end:120,column:0,columns:1 },
+               planner.Block { id:1, start:0,end:60,column:0,columns:1 },
+               planner.Block { id:2, start:30,end:90,column:0,columns:1 },
+               planner.Block { id:3, start:120,end:150,column:0,columns:1 }].to_vec()
+    let boxes=planner.arrange(slots,100,30)
+    assert boxes[0].width==70 && boxes[0].overlap==20
+    assert boxes[1].left==50 && boxes[1].width==50
+    assert boxes[2].left==50 && boxes[2].width==50
+    assert boxes[3].left==0 && boxes[3].width==100
+}
+
+test "renCal agenda keyboard traversal picks timed starts and keeps multi-day continuations" {
+    let items=[planner.Row { day:5,id:0,all_day:true,starts:true },
+               planner.Row { day:5,id:1,all_day:false,starts:false },
+               planner.Row { day:5,id:2,all_day:false,starts:true },
+               planner.Row { day:6,id:0,all_day:true,starts:false }].to_vec()
+    assert planner.step(items,5,-1,1) is .Some(r) && r.id==2
+    assert planner.step(items,5,2,1) is .Some(r) && r.id==0 && r.day==6
+    assert planner.step(items,6,0,-1) is .Some(r) && r.id==2
+    assert planner.step(items,5,0,-1) is .Some(r) && r.id==0 && r.day==5
+}
+
+test "renCal theme tokens and unclipped color interpolation" {
+    assert builtin(0).brand=="#ff610b"
+    assert builtin(1).light
+    assert builtin(7).primary=="#0000f2"
+    let color=chroma.rgb("#3a93ff")
+    assert chroma.hex(chroma.tone(color,1.0,1.0))=="#3a93ff"
+    assert chroma.hex(chroma.mix(chroma.rgb("#ffffff"),chroma.rgb("#000000"),0.5))=="#808080"
+}
+
+test "renCal secondary clocks resolve each hour through a DST gap" {
+    provide { std.sys.Host } {
+        // The test runner uses Europe/Stockholm. New York springs forward
+        // on March 8 while Stockholm is still on standard time.
+        let day=caldir.parse_time("2026-03-08",0)?/DAY
+        let ny=caldir.hour_column(day,"America/New_York")?
+        assert clock(ny.hours[7],false)=="01:00"
+        assert clock(ny.hours[8],false)=="03:00"
+        let india=caldir.hour_column(day,"Asia/Kolkata")?
+        assert clock(india.hours[7],false)=="11:30"
+    }
+}
+
+test "renCal remaps user shortcuts without changing menu actions" {
+    let prefs=Preferences { hidden:Vec.new(), groups:Vec.new() }
+    prefs.bindings.push(Binding { action:"new",key:"z" })
+    prefs.bindings.push(Binding { action:"Week",key:"" })
+    assert remap(prefs,"z")=="new"
+    assert remap(prefs,"w")==""
+    assert remap(prefs,"c")==""
+    assert remap(prefs,"ctrl+f")=="ctrl+f"
+    let saved:Preferences=std.json.decode(std.json.encode(prefs))?
+    assert shortcut(saved,"new","C")=="Z"
+    assert shortcut(saved,"Week","W")==""
+}
+
+test "renCal pre-upgrade preferences keep their selected view and calendars" {
+    let loaded:Preferences=std.json.decode("{\"mode\":\"Week\",\"hidden\":[\"/local/Hidden\"],\"groups\":[]}")?
+    assert loaded.mode=="Week" && !loaded.weeks
+    assert loaded.hidden.len()==1 && loaded.bindings.is_empty()
 }

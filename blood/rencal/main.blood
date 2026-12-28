@@ -18,6 +18,8 @@ fn load_book(root: str, day: i64) -> caldir.Book needs { std.sys.Fs, std.sys.Env
 fn refresh(mut s: State) needs { gtk.Ui, std.sys.Fs, std.sys.Env }
     fails { caldir.SyncError, caldir.InvalidIcs, std.sys.IoError } {
     s.book = load_book(s.root,s.day)?
+    s.selected = -1
+    s.jump=true
     s.loaded = january(s.day)
     s.dirty = false
     s.status = std.text.join(s.book.warnings," · ")
@@ -50,16 +52,23 @@ fn run(root: str) needs { gtk.Ui, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sy
     let defaults = caldir.defaults(root)
     let path = settings_path(root)
     let prefs = preferences(path,defaults)
-    let s = State { by_day:Map.new(), defaults, settings: path, root: root.clone(), day, now, zone: caldir.zone_name(), prefs: prefs.clone(),
+    let s = State { columns:Vec.new(), by_day:Map.new(), defaults, settings: path, root: root.clone(), day, now, zone: caldir.zone_name(), prefs: prefs.clone(),
         skin: palette(prefs.theme), book: load_book(root,day)?, loaded: january(day),
         choices: Vec.new(), results: Vec.new(), notified: Set.new() }
     s.status = std.text.join(s.book.warnings," · ")
     if gtk.Ui.init("org.rencal.Blood")==0 { fail caldir.SyncError { message: "Could not open a GTK display" } }
+    gtk.Ui.assets("share/fonts/GeistMono-Regular.ttf","share/icons")
+    refresh_hours(mut s)
     shell(s)
     index_days(mut s)
     watch(s)
     while true {
-        let action = gtk.next_action()
+        let raw=gtk.next_action()
+        let action=if raw.starts_with("key ") {
+            let key=raw[4..raw.len()].clone()
+            if s.modal=="" { remap(s.prefs,key) } else { key.clone() }
+        } else { raw.clone() }
+        if action=="" { continue }
         if action is "quit" | "ctrl+q" {
             if s.busy=="sync" {
                 s.status="Finishing sync. Close the window once it completes."
@@ -68,21 +77,26 @@ fn run(root: str) needs { gtk.Ui, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sy
             }
             break
         }
+        if (action=="revise" || action=="all-day") && s.modal!="edit" { continue }
+        if action=="parse" && !s.composing { continue }
         if action=="changed" { s.dirty = true }
-        if action=="filter" && (s.modal is "search" | "commands" | "invites") {
+        if action=="filter" && palette_open(s.modal) {
             s.cursor = 0
             results(mut s)
             gtk.Ui.scroll("matches-scroll",0)
             continue
         }
-        if action=="resize" { paint(mut s); if s.modal is "search" | "commands" | "invites" { results(mut s) }; continue }
+        if action=="resize" { paint(mut s); if palette_open(s.modal) { results(mut s) }; continue }
         if action=="tick" { s.now = caldir.clock() }
         let before = s.prefs.clone()
         let old = s.day
         let issue = try {
             dispatch(mut s,action)?
             if date(s.day)<"1701-01-01" || date(s.day)>"2199-12-31" { s.day = old }
+            if old!=s.day && s.modal=="" && action!="Tab" && action!="ISO_Left_Tab" { s.selected = -1 }
+            if s.prefs.hidden.len()!=before.hidden.len() || s.prefs.group!=before.group { s.selected = -1; s.jump=true }
             if old!=s.day || s.prefs.mode!=before.mode { s.jump = true }
+            if s.prefs.mode is "Week" | "Day" { refresh_hours(mut s) }
             if std.json.encode(before)!=std.json.encode(s.prefs) { persist(s)? }
             if s.modal=="" && s.busy=="" && (s.dirty || s.loaded!=january(s.day)) { refresh(mut s)? }
             ""
@@ -95,8 +109,8 @@ fn run(root: str) needs { gtk.Ui, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sy
             std.Overflow => "Value out of range"
         }
         if issue!="" {
-            if s.modal!="" { gtk.Ui.set("issue",issue) } else { s.status = issue.clone() }
-            std.sys.Stdio.eprintln(issue)
+            if s.modal!="" { gtk.Ui.set("issue",issue); gtk.Ui.visible("issue",true) } else { s.status = issue.clone() }
+            if action!="parse" { std.sys.Stdio.eprintln(issue) }
         }
         paint(mut s)
     }

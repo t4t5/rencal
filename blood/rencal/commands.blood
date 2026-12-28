@@ -1,13 +1,21 @@
 namespace rencal
 
 fn navigate(mut s: State, key: str) {
+    if key=="wheel+" || key=="wheel-" {
+        let delta:i64=if key=="wheel+" { 7 } else { -7 }
+        if s.prefs.mode=="Month" {
+            let next=s.top_week+delta
+            if date(next)>="1700-12-25" && date(next)<="2199-12-31" { s.top_week=next }
+            return
+        }
+    }
     match key {
         "Day" | "d" => { s.prefs.mode="Day" },
         "Week" | "w" => { s.prefs.mode="Week" },
         "Month" | "m" => { s.prefs.mode="Month" },
         "Year" | "y" => { s.prefs.mode="Year" },
-        "prev" | "Page_Up" | "wheel-" => { s.day=page(s.day,s.prefs.mode,-1) },
-        "next" | "Page_Down" | "wheel+" => { s.day=page(s.day,s.prefs.mode,1) },
+        "prev" | "across-" | "Page_Up" | "wheel-" => { s.day=page(s.day,s.prefs.mode,-1) },
+        "next" | "across+" | "Page_Down" | "wheel+" => { s.day=page(s.day,s.prefs.mode,1) },
         "t" | "today" => { s.day=day_of(s.now) },
         "Left" | "h" => { s.day=s.day-1 },
         "Right" | "l" => { s.day=s.day+1 },
@@ -25,30 +33,42 @@ fn number(key: str) -> i64 {
     if parts.len()!=2 { return 0 }
     std.num.parse_i64(parts[1]) ?? 0
 }
-fn drag(mut s: State, action: str) needs { gtk.Ui } {
+fn drag(mut s: State, action: str) needs { gtk.Ui,std.sys.Fs,std.sys.Clock,std.sys.Random,std.sys.Env }
+    fails { caldir.SyncError,caldir.InvalidIcs,caldir.Usage,std.Malformed,std.Overflow,std.sys.IoError } {
     let args = std.text.split(action," ")
     if args.len()!=4 { return }
     let from = number(args[2])
     let to = number(args[3])
     let timed = args[3].starts_with("slot:")
-    if !timed && !args[3].starts_with("day:") { return }
-    if args[1].starts_with("event:") || args[1].starts_with("resize:") {
+    if !timed && !args[3].starts_with("day:") && !args[3].starts_with("all:") { return }
+    if args[1].starts_with("event:") || args[1].starts_with("start:") || args[1].starts_with("resize:") {
         let i = number(args[1]).to_u64()
         if i>=s.book.events.len() { return }
         let item = s.book.events[i].clone()
         let fields = item.fields.clone()
-        if args[1].starts_with("resize:") {
+        let cal=s.book.calendars[item.calendar]
+        if cal.locked { return }
+        if args[1].starts_with("start:") {
+            fields.start=std.num.min(fields.finish-900,to)
+        } else if args[1].starts_with("resize:") {
             fields.finish = std.num.max(fields.start+900,to+900)
         } else {
             let delta = (to-from)*(if timed { 1 } else { DAY })
             fields.start = fields.start+delta
             fields.finish = fields.finish+delta
         }
-        edit(mut s,fields,.Some(item.clone()),item.calendar)
-    } else if timed {
-        create(mut s,std.num.min(from,to),std.num.max(from,to)+900,false)
+        if fields.start==item.fields.start && fields.finish==item.fields.finish { return }
+        if item.occurrence!="" {
+            edit(mut s,fields,.Some(item.clone()),item.calendar)
+        } else {
+            caldir.write_entry(cal.dir,fields,.Some(item.clone()),false)?
+            s.day=day_of(fields.start)
+            s.dirty=true
+        }
     } else {
-        create(mut s,std.num.min(from,to)*DAY,(std.num.max(from,to)+1)*DAY,true)
+        let step:i64=if timed { 1 } else { DAY }
+        let span=planner.selection(from*step,to*step,if timed { 900 } else { DAY })
+        create(mut s,span.start,span.finish,!timed)
     }
 }
 
@@ -91,14 +111,40 @@ fn dispatch(mut s: State, action: str) needs { gtk.Ui, std.sys.Fs, std.sys.Env, 
     fails { caldir.Usage, caldir.SyncError, caldir.InvalidIcs, std.sys.IoError, std.Malformed, std.Overflow } {
     let key = action.clone()
     if key=="tick" {
-        reminders(mut s)
+        if s.prefs.notifications { reminders(mut s) }
         if s.prefs.theme==5 { s.skin=palette(5); style(s.skin) }
         return
     }
     if key.starts_with("done ") || key.starts_with("error ") { sync_result(mut s,key); return }
     if s.busy=="account" { account_action(mut s,key); return }
     if s.busy!="" { return }
-    if key=="Escape" { dismiss(mut s); s.status=""; return }
+    if (key=="Escape" || key=="cancel-confirm") && (s.modal=="scope" || s.modal=="delete") {
+        s.modal="edit"
+        gtk.Ui.visible("confirm",false)
+        gtk.Ui.visible("issue",false)
+        gtk.Ui.visible("event-menu",true)
+        gtk.Ui.sensitive("fields",true)
+        editor_cycle()
+        gtk.Ui.focus("")
+        return
+    }
+    if key=="Escape" && s.modal=="edit" && s.edit.is_some() { submit_event(mut s,.Save)?; return }
+    if key=="Escape" || key=="discard" || key=="ctrl+k" && s.modal=="commands" {
+        if s.modal=="" { s.selected = -1 }
+        dismiss(mut s)
+        s.status=""
+        return
+    }
+    s.anchored=false
+    if s.modal=="menu" && key.starts_with("pick:") {
+        key=key[5..key.len()].clone()
+        dismiss(mut s)
+    }
+    if key=="outside" {
+        if s.modal=="edit" && s.edit.is_some() { submit_event(mut s,.Save)? }
+        else { dismiss(mut s) }
+        return
+    }
     if s.modal!="" {
         match key {
             "save" | "group-apply" | "remove-group" if s.modal=="groups" => { apply_group(mut s,key=="remove-group")?; return },
@@ -122,11 +168,16 @@ fn dispatch(mut s: State, action: str) needs { gtk.Ui, std.sys.Fs, std.sys.Env, 
                 gtk.Ui.spawn("--account",provider,s.root)
                 return
             },
+            "pattern" if s.modal=="edit" => { gtk.Ui.visible("pattern",index_of("repeat")>0); return },
+            _ if s.modal=="edit" && ((key is "people" | "result+" | "result-" | "add-person") || key.starts_with("person:") || key.starts_with("uninvite:")) => {
+                participant_action(mut s,key)?
+                return
+            },
             "result+" | "result-" if !s.results.is_empty() => {
                 let count=s.results.len()
                 s.cursor=if key=="result+" { (s.cursor+1)%count } else { (s.cursor+count-1)%count }
                 results(mut s)
-                gtk.Ui.scroll("matches-scroll",std.num.max(0,s.cursor.to_i64()-6)*42)
+                gtk.Ui.scroll("matches-scroll",std.num.max(0,s.cursor.to_i64()-6)*result_height(s.modal))
                 return
             },
             _ if key=="choose" || key.starts_with("choose:") => {
@@ -137,9 +188,20 @@ fn dispatch(mut s: State, action: str) needs { gtk.Ui, std.sys.Fs, std.sys.Env, 
             },
             "all-day" if s.modal=="edit" => {
                 let visible = gtk.value("all")!="1"
-                gtk.Ui.visible("clockfrom",visible)
-                gtk.Ui.visible("clockto",visible)
-                if s.edit.is_none() { gtk.Ui.visible("zone",visible) }
+                gtk.Ui.visible("time",visible)
+                if s.edit.is_none() {
+                    gtk.Ui.visible("linezone",visible)
+                    revise(mut s)
+                }
+                return
+            },
+            "revise" if s.modal=="edit" && s.edit.is_none() => { revise(mut s); return },
+            "end-date" if s.modal=="edit" => {
+                s.multiday=true
+                gtk.Ui.visible("end-date",false)
+                gtk.Ui.visible("until",true)
+                gtk.Ui.set("to",gtk.value("from"))
+                gtk.Ui.focus("to")
                 return
             },
             "series" if s.modal=="edit" => {
@@ -149,23 +211,31 @@ fn dispatch(mut s: State, action: str) needs { gtk.Ui, std.sys.Fs, std.sys.Env, 
                 }
                 return
             },
-            "save" | "ctrl+s" if s.modal=="edit" => { submit_event(mut s,false)?; return },
-            "delete" if s.modal=="edit" => {
-                s.modal = "delete"
-                let target = if s.edit is .Some(item) && item.whole { "the entire series" } else { "this event" }
-                gtk.Ui.set("issue","Delete $target? Press Delete again to confirm.")
-                gtk.Ui.sensitive("fields",false)
-                gtk.Ui.sensitive("accept",false)
+            "save" | "ctrl+s" if s.modal=="edit" => { submit_event(mut s,.Save)?; return },
+            "details" if s.modal=="edit" => {
+                s.expanded = !s.expanded
+                gtk.Ui.visible("actions",s.expanded)
                 return
             },
-            "delete" if s.modal=="delete" => { submit_event(mut s,true)?; return },
-            "duplicate" | "ctrl+D" if s.edit.is_some() => {
+            "parse" if s.composing => { parse_draft(mut s)?; return },
+            "delete" | "Delete" | "ctrl+Delete" | "BackSpace" if s.modal=="edit" => { confirm_change(mut s,true); return },
+            "once" | "entire" if s.modal=="scope" || s.modal=="delete" => {
+                let remove=s.modal=="delete"
+                let change=if key=="entire" {
+                    if remove { Change.DeleteSeries } else { Change.SaveSeries }
+                } else if remove { Change.Delete } else { Change.Save }
+                submit_event(mut s,change)?
+                return
+            },
+            "Delete" | "ctrl+Delete" if s.modal=="delete" => { submit_event(mut s,.Delete)?; return },
+            "duplicate" | "ctrl+D" | "D" if s.edit.is_some() => {
+                if s.edit is .Some(item) { let copy=item.clone(); duplicate(mut s,copy) }
+                return
+            },
+            "conference" if s.modal=="edit" => {
                 if s.edit is .Some(item) {
-                    let copy = item.fields.clone()
-                    copy.title = "${copy.title} (copy)"
-                    copy.response = ""
-                    let cal = item.calendar
-                    edit(mut s,copy,.None,cal)
+                    let url=meeting(item)
+                    if url!="" { gtk.Ui.open(url) }
                 }
                 return
             },
@@ -177,17 +247,9 @@ fn dispatch(mut s: State, action: str) needs { gtk.Ui, std.sys.Fs, std.sys.Env, 
                 return
             },
             "calendar" if s.modal=="edit" => { prompt(mut s,"calendar"); return },
-            "apply" if s.modal=="settings" => {
-                s.prefs.theme = index_of("theme-index")
-                s.prefs.sunday = gtk.value("sunday")=="1"
-                s.prefs.twelve = gtk.value("twelve")=="1"
-                s.prefs.sidebar = gtk.value("side-check")=="1"
-                s.skin = palette(s.prefs.theme)
-                style(s.skin)
-                dismiss(mut s)
-                return
-            },
-            "submit" | "save" if s.modal is "new" | "goto" | "calendar" => { submit_prompt(mut s)?; return },
+            "calendar" | "groups" | "help" if s.modal=="settings" => { dismiss(mut s) },
+            _ if s.modal=="settings" => { settings_action(mut s,key); return },
+            "submit" | "save" if s.modal is "goto" | "calendar" => { submit_prompt(mut s)?; return },
             "confirm-sync" if s.modal=="report" => {
                 dismiss(mut s)
                 s.busy = "sync"; s.status = "Syncing calendars…"
@@ -197,14 +259,53 @@ fn dispatch(mut s: State, action: str) needs { gtk.Ui, std.sys.Fs, std.sys.Env, 
             _ => { return }
         }
     }
+    if key=="Tab" || key=="ISO_Left_Tab" {
+        step_agenda(mut s,if key=="Tab" { 1 } else { -1 })
+        return
+    }
+    if s.selected>=0 && s.selected.to_u64()<s.book.events.len() {
+        if key=="Return" { key="event:${s.selected}" }
+        if key=="D" { key="copy:${s.selected}" }
+        if key=="Delete" || key=="BackSpace" { key="remove:${s.selected}" }
+    }
+    s.anchored=action.starts_with("event:") || action.starts_with("double ") || action.starts_with("drag ") || action.starts_with("pick:") || action.starts_with("resize:") || action.starts_with("start:")
+    if key=="t" || key=="today" { s.jump=true }
     match key {
+        "views" | "switch" => { open_menu(mut s,key) },
+        _ if key.starts_with("context ") => {
+            s.menu_key=key[8..key.len()].clone()
+            if s.menu_key.starts_with("resize:") || s.menu_key.starts_with("start:") { s.menu_key="event:${number(s.menu_key)}" }
+            if s.menu_key.starts_with("event:") || s.menu_key.starts_with("day:") || s.menu_key.starts_with("slot:") || s.menu_key.starts_with("all:") { open_menu(mut s,"context") }
+        },
+        _ if key.starts_with("group:") => {
+            let n=number(key).to_u64()
+            let name=if n==0 { "" } else { s.prefs.groups[n-1].name.clone() }
+            use_group(mut s,name)
+        },
+        _ if key.starts_with("join:") => {
+            let link=meeting(s.book.events[number(key).to_u64()])
+            if link!="" { gtk.Ui.open(link) }
+        },
+        "week-numbers" => { s.prefs.weeks = !s.prefs.weeks },
+        _ if key.starts_with("zones:") => { s.menu_key=key.clone(); search(mut s,"zones") },
+        _ if key.starts_with("set-zone:") => {
+            let name=key[9..key.len()].clone()
+            if s.menu_key=="zones:0" {
+                s.prefs.zone1=name.clone()
+                if name=="" { s.prefs.zone1=s.prefs.zone2.clone(); s.prefs.zone2="" }
+            } else { s.prefs.zone2=name.clone() }
+        },
+        "themes" => { search(mut s,"themes") },
+        _ if key.starts_with("palette:") => { change_theme(mut s,number(key).to_u64()) },
         "groups" => { group_dialog(mut s) },
         "g" => { next_group(mut s) },
         "connect" => { provider_picker(mut s) },
         "import" => { gtk.Ui.file() },
         _ if key.starts_with("file ") => { importing(mut s,key[5..key.len()].clone()) },
-        "a" | "Return" => { create(mut s,s.day*DAY+32400,s.day*DAY+36000,false) },
-        "c" | "new" => { prompt(mut s,"new") },
+        "a" | "Return" | "c" | "new" => {
+            if (key=="c" || key=="new") && (s.prefs.sidebar || gtk.Ui.width("main")<768) { compose(mut s) }
+            else { let day=s.day; let hour=(s.now-day_of(s.now)*DAY)/3600; add_on_day(mut s,day,hour) }
+        },
         "period" | "goto" => { prompt(mut s,"goto") },
         "calendar" => { prompt(mut s,"calendar") },
         "slash" | "ctrl+f" | "ctrl+p" | "search" => { search(mut s,"search") },
@@ -222,30 +323,29 @@ fn dispatch(mut s: State, action: str) needs { gtk.Ui, std.sys.Fs, std.sys.Env, 
             s.status = "Checking calendars…"; s.busy="preview"
             gtk.Ui.worker("--preview",s.root)
         },
-        _ if key.starts_with("toggle:") => {
-            let i = number(key).to_u64()
-            if i<s.book.calendars.len() {
-                let dir = s.book.calendars[i].dir.clone()
-                s.prefs.group = ""
-                if s.prefs.hidden.contains(dir) { s.prefs.hidden = s.prefs.hidden.filter { name => name!=dir } }
-                else { s.prefs.hidden.push(dir) }
-            }
-        },
-        _ if key.starts_with("double day:") => {
-            let day = number(key)
-            create(mut s,day*DAY,(day+1)*DAY,true)
-        },
-        _ if key.starts_with("day:") => { s.day=number(key) },
+        _ if key.starts_with("double day:") => { add_on_day(mut s,number(key),8) },
+        _ if key.starts_with("double all:") => { let day=number(key); create(mut s,day*DAY,(day+1)*DAY,true) },
+        _ if key.starts_with("double slot:") => { let start=number(key)/3600*3600; create(mut s,start,start+3600,false) },
+        _ if key.starts_with("day:") || key.starts_with("select:") || key.starts_with("all:") => { s.day=number(key); s.jump=true; s.selected = -1 },
+        _ if key.starts_with("more:") => { more_events(mut s,number(key)) },
         _ if key.starts_with("open:") => { s.day=number(key); s.prefs.mode="Day" },
         _ if key.starts_with("month:") => { s.day=number(key); s.prefs.mode="Month" },
-        _ if key.starts_with("slot:") => { create(mut s,number(key),number(key)+3600,false) },
-        _ if key.starts_with("drag ") => { drag(mut s,key) },
-        _ if key.starts_with("event:") || key.starts_with("resize:") => {
-            let i = number(key).to_u64()
+        _ if key.starts_with("slot:") => { s.day=day_of(number(key)); s.selected = -1 },
+        _ if key.starts_with("drag ") => { drag(mut s,key)? },
+        _ if key.starts_with("event:") || key.starts_with("resize:") || key.starts_with("start:") || key.starts_with("copy:") || key.starts_with("remove:") => {
+            let i=number(key).to_u64()
             if i<s.book.events.len() {
-                let e = s.book.events[i].clone()
-                s.day = day_of(e.fields.start)
+                let e=s.book.events[i].clone()
+                if key.starts_with("copy:") { duplicate(mut s,e); return }
+                // Mouse-opened popovers stay beside the event without moving
+                // the calendar behind them. Search navigates to the result.
+                if !s.anchored && (action=="choose" || action.starts_with("choose:")) {
+                    s.day=day_of(e.fields.start)
+                    s.jump=true
+                }
+                s.selected=i.to_i64()
                 edit(mut s,e.fields,.Some(e.clone()),e.calendar)
+                if key.starts_with("remove:") { confirm_change(mut s,true) }
             }
         },
         _ => { navigate(mut s,key) }

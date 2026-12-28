@@ -1,0 +1,143 @@
+namespace rencal
+
+const PAGES:[str;6]=["General","Accounts","Calendars","Reminders","Themes","Shortcuts"]
+fn settings_page(page:str) needs { gtk.Ui } {
+    for name in PAGES {
+        gtk.Ui.visible("page-$name",name==page)
+        gtk.Ui.active("nav-$name",name==page)
+    }
+    gtk.Ui.set("settings-title",page)
+    gtk.Ui.scroll("settings-scroll",0)
+}
+fn setting(parent:str,id:str,text:str,value:bool) needs { gtk.Ui } {
+    gtk.Ui.add(parent,"check",id,text,"","change-$id",-1,30)
+    gtk.Ui.set(id,if value { "1" } else { "0" })
+}
+fn settings_dialog(mut s:State) needs { gtk.Ui } {
+    dismiss(mut s)
+    s.modal="settings"
+    gtk.Ui.window("dialog","Settings",770,534)
+    gtk.Ui.add("dialog","row","preferences","0","","",-1,-1)
+    gtk.Ui.add("preferences","col","nav","4","nav","",174,-1)
+    gtk.Ui.add("preferences","col","content","12","form","",-1,-1)
+    gtk.Ui.add("content","label","settings-title","General","header","",-1,36)
+    gtk.Ui.add("content","scroll","settings-scroll","","","",-1,-1)
+    gtk.Ui.add("settings-scroll","col","pages","0","","",-1,-1)
+    gtk.Ui.add("content","label","issue","","danger","",-1,20)
+    for page in PAGES {
+        gtk.Ui.add("nav","button","nav-$page",page,"flat","page-$page",-1,36)
+        gtk.Ui.add("pages","col","page-$page","9","","",-1,0)
+    }
+    setting("page-General","sunday","Start weeks on Sunday",s.prefs.sunday)
+    setting("page-General","twelve","Use a 12-hour clock",s.prefs.twelve)
+    setting("page-General","weeks","Show week numbers",s.prefs.weeks)
+    setting("page-General","side-check","Show sidebar",s.prefs.sidebar)
+    gtk.Ui.add("page-General","label","","Local time zone     ${s.zone}","muted","",-1,28)
+    gtk.Ui.add("page-General","label","","Calendar directory     ${s.root}","muted","",-1,28)
+    let accounts:Set<str> = Set.new()
+    for i in 0..s.book.calendars.len() {
+        let cal=s.book.calendars[i]
+        if cal.remote!="" && accounts.insert(cal.remote.clone()) {
+            gtk.Ui.add("page-Accounts","label","",cal.remote,"","",-1,32)
+        }
+        let name=if cal.locked { "${cal.name}   ·   Read only" } else { cal.name.clone() }
+        setting("page-Calendars","visibility:$i",name,!s.prefs.hidden.contains(cal.dir))
+    }
+    if accounts.is_empty() { gtk.Ui.add("page-Accounts","label","","No connected accounts","muted","",-1,30) }
+    button("page-Accounts","Connect account","connect")
+    button("page-Calendars","Add local calendar","calendar")
+    button("page-Calendars","Manage calendar groups","groups")
+    button("page-Calendars","Import iCalendar…","import")
+    setting("page-Reminders","notify","Desktop notifications while renCal is open",s.prefs.notifications)
+    gtk.Ui.add("page-Reminders","label","","Default reminder for new events","muted","",-1,24)
+    for choice in ["default","none","5m","10m","15m","30m","1h","1d"] {
+        let label=match choice { "default" => "Caldir default", "none" => "No reminder", _ => "$choice before" }
+        gtk.Ui.add("page-Reminders","button","alarm-$choice",label,"","alarm-$choice",-1,32)
+        gtk.Ui.active("alarm-$choice",s.prefs.alarm_override==choice)
+    }
+    gtk.Ui.add("page-Themes","canvas","samples","","","",-1,393)
+    button("page-Shortcuts","Restore default shortcuts","defaults")
+    for i in 0..KEYS.len() {
+        let pair=std.text.split(KEYS[i],"|")
+        gtk.Ui.add("page-Shortcuts","row","line","8","","",-1,24)
+        gtk.Ui.add("line","label","",pair[1],"","",-1,24)
+        let label=key_name(binding(s.prefs,pair[0],pair[2]))
+        gtk.Ui.add("line","button","bind:$i",label,"","bind:$i",146,24)
+    }
+    settings_page("General")
+    gtk.Ui.show("dialog")
+}
+
+fn change_theme(mut s:State, index:u64) needs { gtk.Ui,std.sys.Env,std.sys.Fs } {
+    if index>=THEMES.len() { return }
+    s.prefs.theme=index
+    s.skin=palette(index)
+    style(s.skin)
+
+}
+fn settings_action(mut s:State,key:str) needs { gtk.Ui,std.sys.Env,std.sys.Fs } {
+    if key.starts_with("capture ") || key.starts_with("bind:") || key=="defaults" { update_keys(mut s,key); return }
+    if s.assigning>=0 { update_keys(mut s,"capture Escape") }
+    if key.starts_with("page-") { settings_page(key[5..key.len()].clone()) }
+    if key.starts_with("palette:") { change_theme(mut s,number(key).to_u64()) }
+    if key.starts_with("alarm-") {
+        gtk.Ui.active("alarm-${s.prefs.alarm_override}",false)
+        s.prefs.alarm_override=key[6..key.len()].clone()
+        gtk.Ui.active(key,true)
+    }
+    if key.starts_with("change-") {
+        let id=key[7..key.len()].clone()
+        let value=gtk.value(id)=="1"
+        match id {
+            "twelve" => { s.prefs.twelve=value },
+            "sunday" => { s.prefs.sunday=value },
+            "weeks" => { s.prefs.weeks=value },
+            "side-check" => { s.prefs.sidebar=value },
+            "notify" => { s.prefs.notifications=value },
+            _ if id.starts_with("visibility:") => {
+                let dir=s.book.calendars[number(id).to_u64()].dir.clone()
+                if s.prefs.hidden.contains(dir)==value {
+                    s.prefs.group=""
+                    if value { s.prefs.hidden=s.prefs.hidden.filter { name => name!=dir } }
+                    else { s.prefs.hidden.push(dir) }
+                    s.selected = -1
+                    s.jump=true
+                }
+            },
+            _ => {}
+        }
+    }
+}
+
+fn swatches(s:State) needs { gtk.Ui } {
+    let w=gtk.Ui.width("samples")
+    if w<=0 { return }
+    let cols:i64=if w>=480 { 3 } else { 2 }
+    let order=[5u64,0,1,4,2,6,3,7,8]
+    let cw=w/cols
+    gtk.Ui.begin("samples",(9+cols-1)/cols*130)
+    for j in 0..order.len() {
+        let i=order[j]
+        let p=builtin(i)
+        let x=j.to_i64()%cols*cw
+        let y=j.to_i64()/cols*130
+        if i==s.prefs.theme {
+            gtk.Ui.rect(x,y,cw-8,120,s.skin.primary)
+            gtk.Ui.rect(x+2,y+2,cw-12,116,s.skin.bg)
+        }
+        gtk.Ui.rect(x+9,y+9,cw-26,74,s.skin.line)
+        gtk.Ui.rect(x+10,y+10,cw-28,72,p.bg)
+        gtk.Ui.rect(x+20,y+24,cw-70,4,p.fg)
+        gtk.Ui.rect(x+cw-39,y+19,13,13,p.brand)
+        let step=(cw-44)/3
+        for k in 0..3 {
+            let left=x+20+k.to_i64()*step
+            gtk.Ui.rect(left,y+40,step-4,32,p.soft)
+            gtk.Ui.rect(left,y+56,step-4,16,p.soft)
+            if k==2 { gtk.Ui.rect(left,y+40,step-4,32,p.selected) }
+        }
+        gtk.Ui.text(x+10,y+84,cw-26,30,s.skin.fg,13,0,THEMES[i])
+        gtk.Ui.hit(x,y,cw-8,120,"palette:$i",THEMES[i])
+    }
+    gtk.Ui.finish()
+}

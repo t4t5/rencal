@@ -6,6 +6,6 @@ let
   base = import (root + "/blood/shell.nix") { inherit pkgs; };
 in base.overrideAttrs (old: {
   nativeBuildInputs = old.nativeBuildInputs ++ (with pkgs; [
-    pkg-config gtk4 xvfb-run xdotool imagemagick adwaita-icon-theme
+    pkg-config gtk4 librsvg xvfb-run xdotool imagemagick adwaita-icon-theme
   ]);
 })

@@ -1,0 +1,94 @@
+namespace rencal
+
+@derive(std.Json)
+struct Binding { action:str, key:str }
+
+// Store only overrides. Action IDs are independent of UI wording and order.
+const KEYS:[str;29]=[
+    "a|Add event to selected day|a", "D|Duplicate selected event|D", "search|Search events|slash",
+    "new|Compose new event|c", "invites|Invitations|i", "sync|Sync calendars|s",
+    "Day|Day view|d", "Week|Week view|w", "Month|Month view|m", "Year|Year view|y",
+    "week-numbers|Toggle week numbers|", "sidebar|Toggle sidebar|ctrl+b", "g|Next calendar group|g",
+    "goto|Go to date|period", "today|Today|t", "h|Previous day|h", "l|Next day|l",
+    "k|Previous week|k", "j|Next week|j", "ctrl+u|Previous month|ctrl+u", "ctrl+d|Next month|ctrl+d",
+    "Tab|Next event|Tab", "ISO_Left_Tab|Previous event|ISO_Left_Tab", "theme|Toggle theme|ctrl+T",
+    "settings|Settings|ctrl+comma", "help|Shortcuts|question", "commands|Commands|ctrl+k",
+    "reload|Reload|ctrl+r", "calendar|Add calendar|"
+]
+
+fn binding(p:Preferences,action:str,fallback:str) -> str {
+    for b in p.bindings { if b.action==action { return b.key.clone() } }
+    fallback.clone()
+}
+fn key_name(raw:str) -> str {
+    match raw {
+        "slash" => "/", "question" => "?", "period" => ".", "ctrl+comma" => "Ctrl+,",
+        "ISO_Left_Tab" => "Shift+Tab", "" => "Unbound",
+        _ => {
+            let parts=std.text.split(raw,"+")
+            let key=parts[parts.len()-1]
+            let label=key.clone()
+            if key.len()==1 {
+                let upper=std.text.ascii_upper_str(key)
+                label=if key==upper && std.text.ascii_lower_str(key)!=key { "Shift+$key" } else { upper.clone() }
+            }
+            if parts.len()>1 { "Ctrl+$label" } else { label.clone() }
+        }
+    }
+}
+fn shortcut(p:Preferences,action:str,original:str) -> str {
+    for b in p.bindings {
+        if b.action==action { return if b.key=="" { "" } else { key_name(b.key) } }
+    }
+    original.clone()
+}
+fn remap(p:Preferences,key:str) -> str {
+    if p.bindings.is_empty() { return key.clone() }
+    for item in KEYS {
+        let pair=std.text.split(item,"|")
+        if key!="" && key==binding(p,pair[0],pair[2]) { return pair[0].clone() }
+    }
+    for item in KEYS {
+        if std.text.split(item,"|")[2]==key { return "" }
+    }
+    key.clone()
+}
+fn update_keys(mut s:State,key:str) needs { gtk.Ui } {
+    if key.starts_with("bind:") {
+        s.assigning=number(key)
+        gtk.Ui.label(key,"Press a key…")
+        gtk.Ui.set("issue","Esc cancels. Backspace clears the shortcut.")
+        gtk.Ui.capture(true)
+        return
+    }
+    gtk.Ui.capture(false)
+    gtk.Ui.set("issue","")
+    if key=="defaults" { s.prefs.bindings.clear() }
+    if s.assigning>=0 && key.starts_with("capture ") && key!="capture Escape" {
+        let change=std.text.split(KEYS[s.assigning.to_u64()],"|")
+        let raw=key[8..key.len()].clone()
+        if raw=="BackSpace" { raw="" }
+        let conflict=false
+        if raw is "Return" | "Delete" | "ctrl+q" | "ctrl+s" | "ctrl+Delete" | "Left" | "Right" | "Up" | "Down" | "ctrl+p" | "ctrl+f" | "Page_Up" | "Page_Down" {
+            gtk.Ui.set("issue","That shortcut is reserved.")
+            conflict=true
+        }
+        for item in KEYS {
+            let pair=std.text.split(item,"|")
+            if raw!="" && pair[0]!=change[0] && binding(s.prefs,pair[0],pair[2])==raw {
+                gtk.Ui.set("issue","Already assigned to ${pair[1]}.")
+                conflict=true
+                break
+            }
+        }
+        if !conflict {
+            s.prefs.bindings=s.prefs.bindings.filter { b => b.action!=change[0] }
+            if raw!=change[2] { s.prefs.bindings.push(Binding { action:change[0].clone(),key:raw.clone() }) }
+        }
+    }
+    s.assigning = -1
+    for i in 0..KEYS.len() {
+        let pair=std.text.split(KEYS[i],"|")
+        gtk.Ui.label("bind:$i",key_name(binding(s.prefs,pair[0],pair[2])))
+    }
+}

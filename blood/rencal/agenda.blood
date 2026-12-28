@@ -1,0 +1,145 @@
+namespace rencal
+
+fn day_rows(s:State, day:i64) -> Vec<planner.Row> {
+    let rows:Vec<planner.Row> = Vec.new()
+    let ids = on_day(s,day)
+    for all in [true,false] {
+        for i in ids {
+            let f=s.book.events[i].fields
+            if (f.date || f.start<=day*DAY && f.finish>=(day+1)*DAY)==all { rows.push(planner.Row { day,id:i,all_day:all,starts:day_of(f.start)==day }) }
+        }
+    }
+    rows
+}
+
+fn step_agenda(mut s:State, delta:i64) {
+    let rows:Vec<planner.Row> = Vec.new()
+    let d = s.day-1
+    while d>=s.loaded-366 && on_day(s,d).is_empty() { d=d-1 }
+    while d<shift(s.loaded,24) {
+        if s.by_day.contains(d) {
+            for r in day_rows(s,d) { rows.push(r) }
+        }
+        if d>s.day && !rows.is_empty() && rows[rows.len()-1].day>s.day { break }
+        d=d+1
+    }
+    if planner.step(rows,s.day,s.selected,delta) is .Some(row) {
+        s.day=row.day
+        s.selected=row.id.to_i64()
+        s.jump=true
+    }
+}
+
+fn meeting(item:caldir.Appointment) -> str {
+    if item.conference!="" { return item.conference.clone() }
+    let f=item.fields
+    for text in [f.url.clone(),f.place.clone(),f.notes.clone()] {
+        for word in std.text.split(std.text.replace(text,"\n"," ")," ") {
+            if word.starts_with("https://") && (word.contains("meet.google.com/") || word.contains("zoom.us/") || word.contains("teams.microsoft.com/")) { return word.clone() }
+        }
+    }
+    ""
+}
+
+fn sidebar(s: State,narrow:bool) needs { gtk.Ui } {
+    let p = s.skin
+    let w = gtk.Ui.width("mini")
+    if w<=0 { return }
+    let mini_h:i64 = if gtk.Ui.height("main")<620 { 248 } else { 304 }
+    let drafting=s.composing && gtk.value("compose")!=""
+    gtk.Ui.visible("mini-clip",!drafting || gtk.Ui.height("main")>700)
+    gtk.Ui.visible("agenda-scroll",!drafting)
+    if drafting { gtk.Ui.limit("form-scroll",std.num.min(480,gtk.Ui.height("main")-180)) }
+    gtk.Ui.limit("mini-clip",if drafting { std.num.max(1,gtk.Ui.height("main")-620) } else { mini_h })
+    gtk.Ui.begin("mini",mini_h)
+    mini(s,s.day,0,0,w,mini_h,false)
+    gtk.Ui.finish()
+    if drafting { return }
+    let days:Vec<i64> = Vec.new()
+    let heights:Vec<i64> = Vec.new()
+    let total:i64=0
+    let y0:i64=0
+    let d=s.loaded-366
+    let stop=shift(s.loaded,24)
+    while d<stop {
+        if d==s.day || s.by_day.contains(d) {
+            let rows=day_rows(s,d)
+            if !rows.is_empty() || d==s.day {
+                if d==s.day { y0=total }
+                let size:i64=38
+                if rows.is_empty() { size=size+32 }
+                for r in rows { size=size+(if r.all_day { 22 } else { 44 }) }
+                days.push(d)
+                heights.push(size)
+                total=total+size
+            }
+        }
+        d=d+1
+    }
+    let viewport=gtk.Ui.height("agenda-scroll")
+    let origin=gtk.Ui.band("agenda","agenda-scroll",512)
+    gtk.Ui.begin("agenda",std.num.max(y0+viewport,total))
+    let y:i64=0
+    for j in 0..days.len() {
+        let day=days[j]
+        let bottom=y+heights[j]
+        if bottom<origin || y>=origin+viewport+1024 {
+            if day==s.day && s.selected>=0 {
+                let offset=y+32
+                for r in day_rows(s,day) {
+                    offset=offset+(if r.all_day { 22 } else { 44 })
+                    if r.id.to_i64()==s.selected { y0=std.num.max(y0,offset-viewport+12); break }
+                }
+            }
+            y=bottom
+            continue
+        }
+        let civil=std.time.civil_from_days(day)
+        let today=day==day_of(s.now)
+        let name=face(p,match day-day_of(s.now) {
+            0 => "Today", 1 => "Tomorrow", -1 => "Yesterday", _ => DAYS[weekday(day).to_u64()].clone()
+        })
+        let offset=12+name.len().to_i64()*9+7
+        gtk.Ui.text(12,y,offset-18,32,if today { p.today } else { p.fg },14,numeral(p),name)
+        gtk.Ui.text(offset,y,w-offset-8,32,if today { p.today } else { p.muted },14,numeral(p),face(p,"${civil.day.to_i64()} ${month(day)[0..3]}"))
+        gtk.Ui.hit(0,y,w,32,"day:$day",date(day))
+        y=y+32
+        let rows=day_rows(s,day)
+        if rows.is_empty() {
+            gtk.Ui.text(12,y,w-24,28,p.muted,14,0,if s.book.calendars.is_empty() { "Add a calendar" } else { "No events" })
+            gtk.Ui.hit(8,y,w-16,28,if s.book.calendars.is_empty() { "calendar" } else { "a" },"Create")
+        }
+        for r in rows {
+            let i=r.id
+            let f=s.book.events[i].fields
+            let color=colors(s,i)
+            let chosen=day==s.day && s.selected==i.to_i64() || s.book.events[i].path==""
+            let height:i64=if r.all_day { 22 } else { 44 }
+            if chosen { gtk.Ui.rect(0,y,w,height,p.selected) }
+            gtk.Ui.hit(6,y,w-12,height,"event:$i",tip(s,i))
+            if r.all_day {
+                let length=std.num.min(w-24,12+title(f).len().to_i64()*8)
+                gtk.Ui.rect(12,y,length,18,color.fill)
+                gtk.Ui.text(16,y,length-8,18,color.text,13,0,title(f))
+            } else {
+                let url=meeting(s.book.events[i])
+                let join=url!="" && f.start-600<=s.now && f.finish>s.now
+                let label=if last(f)==day_of(f.start) { span(f,s.prefs.twelve) } else if r.starts { "Starts ${clock(f.start,s.prefs.twelve)}" } else { "Ends ${clock(f.finish,s.prefs.twelve)}" }
+                gtk.Ui.rect(12,y+4,3,36,color.stripe)
+                gtk.Ui.text(27,y+3,w-44,16,p.muted,12,numeral(p),if url=="" { label.clone() } else { "$label   ◫" })
+                gtk.Ui.text(27,y+19,w-(if join { 108 } else { 44 }),21,p.fg,14,0,title(f))
+                if join {
+                    gtk.Ui.rect(w-68,y+11,54,26,p.primary)
+                    gtk.Ui.text(w-68,y+11,54,26,p.on_primary,12,numeral(p)+1,face(p,"Join"))
+                    gtk.Ui.hit(w-68,y+11,54,26,"join:$i",url)
+                }
+            }
+            if chosen { y0=std.num.max(y0,y-viewport+height+12) }
+            y=y+height
+        }
+        y=bottom
+        gtk.Ui.rect(0,y-1,w,1,p.line)
+    }
+    gtk.Ui.finish()
+    if s.jump || narrow && s.agenda_day!=s.day { gtk.Ui.scroll("agenda-scroll",y0) }
+}

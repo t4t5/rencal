@@ -1,0 +1,69 @@
+namespace rencal
+
+fn participant_fields() needs { gtk.Ui } {
+    line_icon("lineparticipants","user")
+    gtk.Ui.add("lineparticipants","suggest","participants","Add participant","","add-person",-1,0)
+    gtk.Ui.listen("participants","people")
+    for id in ["offers","added"] {
+        gtk.Ui.add("fields","col",id,"2","","",-1,0)
+        gtk.Ui.visible(id,false)
+    }
+}
+
+fn suggestions(mut s:State) needs { gtk.Ui } {
+    s.results.clear()
+    gtk.Ui.clear("offers")
+    let query=std.text.ascii_lower_str(std.text.trim(gtk.value("participants")).clone())
+    if query!="" && !query.contains(",") {
+        for person in s.book.contacts {
+            if s.results.len()==4 { break }
+            if s.added.contains(person.email) || s.results.contains(person.email) || !matches("${person.name} ${person.email}",query) { continue }
+            let i=s.results.len()
+            let label=if person.name=="" { person.email.clone() } else { "${person.name}   ${person.email}" }
+            gtk.Ui.add("offers","option","person:$i",label,if s.cursor==i { "active" } else { "flat" },"person:$i",-1,0)
+            s.results.push(person.email.clone())
+        }
+    }
+    gtk.Ui.visible("offers",!s.results.is_empty())
+}
+
+fn participant_action(mut s:State,key:str) needs { gtk.Ui } fails { caldir.Usage } {
+    if key=="people" { s.cursor=0; suggestions(mut s); return }
+    if key=="result+" || key=="result-" {
+        let n=s.results.len()
+        if n>0 {
+            s.cursor=if key=="result+" { (s.cursor+1)%n } else { (s.cursor+n-1)%n }
+            suggestions(mut s)
+        }
+        return
+    }
+    if key.starts_with("uninvite:") {
+        let i=number(key).to_u64()
+        if i<s.added.len() {
+            let removed=s.added[i].clone()
+            s.added=s.added.filter { a => a!=removed }
+        }
+    } else {
+        let i=if key=="add-person" { s.cursor } else { number(key).to_u64() }
+        let text=if i<s.results.len() { s.results[i].clone() } else { gtk.value("participants") }
+        for address in caldir.addresses(text)? {
+            if !s.added.contains(address) { s.added.push(address.clone()) }
+        }
+        gtk.Ui.set("participants","")
+        gtk.Ui.visible("issue",false)
+        suggestions(mut s)
+    }
+    gtk.Ui.clear("added")
+    for i in 0..s.added.len() {
+        gtk.Ui.add("added","option","uninvite:$i","${s.added[i]}   ×","","uninvite:$i",-1,0)
+    }
+    gtk.Ui.visible("added",!s.added.is_empty())
+    gtk.Ui.focus("participants")
+}
+
+fn participants(s:State) -> str needs { gtk.Ui } {
+    let list=s.added.clone()
+    let rest=std.text.trim(gtk.value("participants"))
+    if rest!="" { list.push(rest.clone()) }
+    std.text.join(list,", ")
+}

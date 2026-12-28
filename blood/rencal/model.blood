@@ -7,16 +7,23 @@ const VIEWS: [str;4] = ["Day","Week","Month","Year"]
 
 @derive(std.Json)
 struct Preferences {
+    bindings:Vec<Binding> = Vec.new(),
     mode: str = "Month", theme: u64 = 0, sunday: bool = false,
-    twelve: bool = false, sidebar: bool = true, hidden: Vec<str>, groups: Vec<Group>, group: str = ""
+    zone1:str = "", zone2:str = "", alarm_override:str = "default", notifications:bool = true, weeks: bool = false, twelve: bool = false, sidebar: bool = true, hidden: Vec<str>, groups: Vec<Group>, group: str = ""
 }
 
 struct State {
+    added:Vec<str> = Vec.new(),
+    assigning:i64 = -1,
     root: str, prefs: Preferences, book: caldir.Book, day: i64, now: i64, zone: str,
     by_day: Map<i64,Vec<u64>>, cursor: u64 = 0,
     defaults: caldir.Defaults, settings: str, skin: Palette, loaded: i64 = 0, status: str = "", modal: str = "",
     edit: Option<caldir.Appointment> = .None, choices: Vec<str>, results: Vec<str>,
     dirty: bool = false, busy: str = "", notified: Set<str>, jump: bool = true,
+    top_week:i64 = 0, selected:i64 = -1, anchored:bool = false, composing:bool = false,
+    columns:Vec<caldir.HourColumn>, zone_day:i64 = -999999, zone_key:str = "",
+    preview:Option<caldir.Entry> = .None, expanded:bool=false, multiday:bool=false,
+    menu_key:str = "", last_mode:str = "", agenda_day:i64 = 0,
     filter: str = "", ticket: str = ""
 }
 
@@ -26,10 +33,6 @@ fn weekday(day: i64) -> i64 { ((day+3)%7+7)%7 }
 fn first_day(day: i64) -> i64 { day - std.time.civil_from_days(day).day.to_i64() + 1 }
 fn week(day: i64, sunday: bool) -> i64 { day - (weekday(day) + (if sunday { 1 } else { 0 }))%7 }
 fn month(day: i64) -> str { MONTHS[std.time.civil_from_days(day).month.to_u64()-1].clone() }
-fn heading(day: i64) -> str {
-    let d = std.time.civil_from_days(day)
-    "${month(day)} ${d.year}"
-}
 fn shift(day: i64, by: i64) -> i64 {
     let d = std.time.civil_from_days(day)
     let n = d.year.to_i64()*12 + d.month.to_i64()-1+by
@@ -77,8 +80,17 @@ fn index_days(mut s: State) {
     }
 }
 fn on_day(s: State, day: i64) -> Vec<u64> {
-    let .Some(ids) = s.by_day.get_view(day) else { return Vec.new() }
-    ids.filter { i => visible(s,i) }
+    let ids:Vec<u64> = Vec.new()
+    if s.by_day.get_view(day) is .Some(stored) { ids=stored.filter { i => visible(s,i) } }
+    if s.preview.is_some() && !s.book.events.is_empty() {
+        let i=s.book.events.len()-1
+        let f=s.book.events[i].fields
+        if s.book.events[i].path=="" && day_of(f.start)<=day && last(f)>=day {
+            ids.push(i)
+            ids.sort_by_key { id => s.book.events[id].fields.start }
+        }
+    }
+    ids
 }
 fn event_color(s: State, i: u64) -> str { ink(s,s.book.events[i].calendar) }
 fn tip(s: State, i: u64) -> str {

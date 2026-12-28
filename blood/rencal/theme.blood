@@ -1,10 +1,10 @@
 namespace rencal
 
 struct Palette {
-    bg: str, fg: str, today: str, brand: str, muted: str = "", line: str = "",
-    soft: str = "", selected: str = "", light: bool = false
+    bg:str, fg:str, muted:str, line:str, surface:str, today:str, brand:str, primary:str,
+    on_primary:str, on_today:str, selected:str, danger:str, soft:str, radius:i64,
+    light:bool = false, sans:bool = false
 }
-const THEMES: [str;6] = ["Ren","Ren Light","Tokyo Night","Nord","Catppuccin Latte","Omarchy"]
 
 fn valid_color(color: str) -> bool {
     if color.len()!=7 || !color.starts_with("#") { return false }
@@ -16,13 +16,7 @@ fn valid_color(color: str) -> bool {
 }
 
 fn palette(index: u64) -> Palette needs { std.sys.Fs, std.sys.Env } {
-    let p = match index {
-        1 => Palette { bg: "#fafafa", fg: "#131313", today: "#1f75e0", brand: "#e2530a", light: true },
-        2 => Palette { bg: "#1a1b26", fg: "#c0caf5", today: "#7dcfff", brand: "#f7768e" },
-        3 => Palette { bg: "#2e3440", fg: "#eceff4", today: "#88c0d0", brand: "#81a1c1" },
-        4 => Palette { bg: "#eff1f5", fg: "#4c4f69", today: "#1e66f5", brand: "#fe640b", light: true },
-        _ => Palette { bg: "#131313", fg: "#f6f6f6", today: "#3a93ff", brand: "#ff610b" }
-    }
+    let p = builtin(index)
     if index == 5 {
         let home = std.sys.Env.var("HOME") ?? ""
         let path = std.sys.Env.var("XDG_CONFIG_HOME") ?? "$home/.config"
@@ -40,31 +34,67 @@ fn palette(index: u64) -> Palette needs { std.sys.Fs, std.sys.Env } {
                 _ => {}
             }
         }
-        p.light = p.bg.byte(1) >= 97
+        let c = chroma.rgb(p.bg)
+        p.light = c.r*0.3+c.g*0.6+c.b*0.1 > 0.5
+        p.primary = p.today.clone()
+        p.on_primary = p.bg.clone()
+        p.on_today = p.bg.clone()
+        p.surface = p.fg.clone()
+        p.muted = "${p.fg}88"
+        p.line = "${p.fg}26"
+        p.soft = "${p.fg}0d"
+        p.selected = "${p.fg}33"
     }
-    p.muted = "${p.fg}9e"
-    p.line = "${p.fg}25"
-    p.soft = "${p.fg}0d"
-    p.selected = "${p.fg}20"
     p
 }
 fn ink(s: State, i: u64) -> str {
+    if s.prefs.theme==7 { return s.skin.primary.clone() }
     let c = s.book.calendars[i].color
     if valid_color(c) { return c.clone() }
     if s.skin.light { return ["#1f75ba","#c35416","#388046","#ac347b","#6751ad"][i%5].clone() }
     ["#6db9fa","#ff9759","#a6d78b","#ee92be","#b7a0fe"][i%5].clone()
 }
+struct Paint { stripe:str, fill:str, text:str, tint:str }
+fn colors(s: State, id:u64) -> Paint {
+    let stripe = event_color(s,id)
+    if s.prefs.theme==7 { return Paint { stripe:stripe.clone(),fill:stripe.clone(),text:"#ffffff",tint:stripe.clone() } }
+    let source = chroma.rgb(stripe)
+    let boosted = chroma.tone(source,1.4,1.0)
+    let fill = chroma.hex(chroma.mix(boosted,chroma.rgb(s.skin.bg),0.2))
+    let tint = if s.skin.light { chroma.hex(chroma.tone(source,1.4,0.45)) }
+        else { chroma.hex(chroma.mix(chroma.rgb(s.skin.fg),boosted,0.6)) }
+    Paint { stripe,fill,text:tint.clone(),tint }
+}
+fn face(p:Palette, text:str) -> str {
+    if p.sans { text.clone() } else { std.text.ascii_upper_str(text) }
+}
+fn numeral(p:Palette) -> i64 { if p.sans { 0 } else { 4 } }
+
 fn style(p: Palette) needs { gtk.Ui } {
+    let card = chroma.hex(chroma.mix(chroma.rgb(p.surface),chroma.rgb(p.bg),0.05))
+    let family = if p.sans { "sans-serif" } else { "Geist Mono, monospace" }
     let css = "window, viewport, scrolledwindow, popover > contents, listview, textview text { background: ${p.bg}; color: ${p.fg}; }"
-    css.push("window { font-family: Inter, sans-serif; font-size: 14px; }")
-    css.push("button, entry, textview, dropdown { color: ${p.fg}; border-radius: 3px; box-shadow: none; border: 0; background: ${p.soft}; min-height: 30px; }")
-    css.push("button { padding: 2px 10px; font-weight: 500; } button:hover, entry:focus-within, .active { background: ${p.selected}; }")
-    css.push(".controls { padding: 12px; background: ${p.bg}; } .side { border-right: 1px solid ${p.line}; } .form { padding: 16px; }")
-    css.push(".muted { color: ${p.muted}; font-size: 13px; } .header { font-size: 20px; font-weight: bold; }")
-    css.push("button.flat { background: transparent; } button.flat:hover { background: ${p.soft}; }")
-    css.push("button.primary { background: ${p.today}; color: ${p.bg}; font-weight: bold; } .danger { color: #ef6262; }")
+    css.push("window { font-family: sans-serif; font-size: 14px; }")
+    css.push("button, entry, textview, dropdown { color: ${p.fg}; border-radius: ${p.radius}px; box-shadow: none; border: 0; background: ${p.soft}; min-height: 30px; }")
+    css.push("button { padding: 2px 12px; font-family: $family; font-weight: normal; } button:hover, entry:focus-within, .active { background: ${p.selected}; }")
+    css.push("button.image-button { min-width: 34px; padding: 2px 0; } button.flat { background: transparent; } button.flat:hover { background: ${p.soft}; }")
+    css.push(".workspace.active { opacity: 0.5; background: transparent; }")
+    css.push(".controls { padding: 12px; } .tools { padding: 12px 12px 0; } .side { border-right: 1px solid ${p.line}; } .form { padding: 16px; }")
+    css.push(".muted, entry placeholder { color: ${p.muted}; } .header { font-size: 18px; font-family: $family; }")
+    css.push("button.primary { background: ${p.primary}; color: ${p.on_primary}; } button.primary:hover { opacity: 0.85; } .danger { color: ${p.danger}; }")
     css.push("button:focus-visible, entry:focus-within { outline: 1px solid ${p.today}; outline-offset: -1px; }")
-    css.push("entry selection, textview text selection { background: ${p.today}; color: ${p.bg}; }")
-    css.push("textview { padding: 8px; } .status { padding: 6px 12px; background: ${p.soft}; }")
+    css.push("entry selection, textview text selection { background: ${p.today}; color: ${p.on_today}; }")
+    css.push("textview { padding: 6px; } .status { padding: 6px 12px; background: ${p.soft}; }")
+    css.push(".scrim { background: rgba(0,0,0,0.5); } .panel, .draft { background: $card; border-radius: ${p.radius}px; }")
+    css.push(".panel { box-shadow: 0 12px 48px rgba(0,0,0,0.45); border: 1px solid ${p.line}; }")
+    css.push(".panel viewport, .panel scrolledwindow, .draft viewport, .draft scrolledwindow, textview text { background: transparent; }")
+    css.push(".draft { margin: 14px 12px 0; } .compact { padding: 12px 14px; font-size: 14px; }")
+    css.push(".compact button, .compact entry, .compact dropdown { min-height: 28px; padding: 2px 3px; font-size: 14px; }")
+    css.push(".compact entry, .compact dropdown, .compact textview { background: transparent; } .compact entry:hover, .compact dropdown:hover, .compact textview:focus-within { background: ${p.soft}; }")
+    css.push(".compact button.flat { color: ${p.muted}; font-family: sans-serif; } .compact dropdown button { font-family: sans-serif; } .compact entry.title { border-bottom: 1px solid ${p.line}; }")
+    css.push(".compact dropdown button { padding: 0; background: transparent; } .compact entry.title { font-size: 16px; font-weight: 500; background: transparent; }")
+    css.push(".menu { padding: 4px; } .menu button { font-family: sans-serif; } .nav button { color: ${p.muted}; font-family: sans-serif; } .nav button.active { color: ${p.fg}; background: ${p.selected}; } .nav { padding: 12px; background: ${p.soft}; }")
+    css.push("entry.query { padding: 8px 14px; background: transparent; border-bottom: 1px solid ${p.line}; outline: none; }")
+    css.push(".foot { border-top: 1px solid ${p.line}; padding: 8px 14px; font-size: 12px; color: ${p.muted}; }")
     gtk.Ui.css(css)
 }

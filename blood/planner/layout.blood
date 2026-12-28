@@ -1,0 +1,131 @@
+namespace planner
+
+@derive(Copy)
+pub struct Block { id: u64, start: i64, end: i64, column: i64, columns: i64 }
+
+// Partition connected overlaps. A half-open end frees its column exactly at
+// the next start. Each connected group has its own independent width.
+pub fn pack(mut blocks: Vec<Block>) {
+    let begin: u64 = 0
+    while begin<blocks.len() {
+        let limit = blocks[begin].end
+        let ends: Vec<i64> = Vec.new()
+        let i = begin
+        while i<blocks.len() && blocks[i].start<limit {
+            let col = ends.len()
+            for j in 0..ends.len() {
+                if ends[j]<=blocks[i].start { col = j; break }
+            }
+            if col==ends.len() { ends.push(0) }
+            ends[col] = blocks[i].end
+            blocks[i].column = col.to_i64()
+            limit = std.num.max(limit,ends[col])
+            i = i+1
+        }
+        for j in begin..i { blocks[j].columns = ends.len().to_i64() }
+        begin = i
+    }
+}
+
+// Day numbers count from 1970-01-01. For calendars beginning on Sunday,
+// use the ISO week of the Monday immediately following that Sunday.
+pub fn week_number(day: i64, sunday: bool) -> i64 {
+    let mon = day - (((day+3+(if sunday { 1 } else { 0 }))%7+7)%7) + (if sunday { 1 } else { 0 })
+    let year = std.time.civil_from_days(mon+3).year
+    let jan = std.time.days_from_civil(std.time.Date { year, month: std.time.Month(1), day:1 })
+    (mon+3-jan)/7+1
+}
+
+// Retain the first fully visible week while moving the selection inside
+// the viewport. This also handles jumps beyond either end of the window.
+pub fn reveal(top: i64, target: i64, rows: i64) -> i64 {
+    if target<top || target>=top+std.num.max(rows,1)*7 { target } else { top }
+}
+
+@derive(Copy)
+pub struct Span { start:i64, finish:i64 }
+
+pub fn selection(a: i64, b: i64, step: i64) -> Span {
+    Span { start:std.num.min(a,b), finish:std.num.max(a,b)+step }
+}
+
+// A single cursor position addresses one event on one day, including
+// continuations of multi-day events. Prefer timed starts on the first Tab.
+@derive(Copy)
+pub struct Row { day:i64, id:u64, all_day:bool, starts:bool }
+pub fn step(rows: Vec<Row>, day:i64, selected:i64, delta:i64) -> Option<Row> {
+    if rows.is_empty() { return .None }
+    let target = rows.len()
+    for j in 0..rows.len() {
+        let r = rows[j]
+        if r.day==day && r.id.to_i64()==selected {
+            let n = std.num.min(rows.len().to_i64()-1,std.num.max(0,j.to_i64()+delta))
+            return .Some(rows[n.to_u64()])
+        }
+        if r.day<day { continue }
+        if target==rows.len() { target=j }
+        if r.day==rows[target].day && !r.all_day && (rows[target].all_day || (!rows[target].starts && r.starts)) { target=j }
+    }
+    if target==rows.len() { target=target-1 }
+    .Some(rows[target])
+}
+
+pub struct Placement { block:Block, left:i64, width:i64, overlap:i64, cluster:i64 }
+
+// Events starting near one another share columns. A later meeting steps
+// inward over the older ones, leaving at least half the day for its title.
+// The caller supplies its own time units and pixel width.
+pub fn arrange(blocks:Vec<Block>,width:i64,threshold:i64) -> Vec<Placement> {
+    let out:Vec<Placement> = Vec.new()
+    let starts:Vec<i64> = Vec.new()
+    let origins:Vec<i64> = Vec.new()
+    let counts:Vec<i64> = Vec.new()
+    for block in blocks {
+        let group=starts.len()
+        let indent:i64=0
+        for prior in out {
+            if prior.block.end<=block.start { continue }
+            let k=prior.cluster.to_u64()
+            if group==starts.len() || starts[k]>starts[group] { group=k }
+            let left=origins[k]+(width-origins[k])*prior.block.column/counts[k]
+            indent=std.num.max(indent,left+width/10)
+        }
+        if group==starts.len() || block.start-starts[group]>=threshold {
+            group=starts.len()
+            starts.push(block.start)
+            origins.push(std.num.min(width/2,indent))
+            counts.push(0)
+        }
+        let col:i64=0
+        for candidate in 0..(counts[group]+1).to_u64() {
+            col=candidate.to_i64()
+            let free = for prior in out {
+                if prior.cluster==group.to_i64() && prior.block.column==col && prior.block.end>block.start { break false }
+            } else { true }
+            if free { break }
+        }
+        counts[group]=std.num.max(counts[group],col+1)
+        let item=block
+        item.column=col
+        out.push(Placement { block:item,cluster:group.to_i64(),left:0,width:0,overlap:0 })
+    }
+    for i in 0..out.len() {
+        let k=out[i].cluster.to_u64()
+        let item=out[i].block
+        let limit=counts[k]
+        for other in out {
+            if other.cluster==out[i].cluster && other.block.column>item.column && other.block.start<item.end && other.block.end>item.start {
+                limit=std.num.min(limit,other.block.column)
+            }
+        }
+        let available=width-origins[k]
+        let left=available*item.column/counts[k]
+        let overlap=if limit==counts[k] { 0 } else { available*2/(5*counts[k]) }
+        out[i].block.columns=counts[k]
+        out[i].left=origins[k]+left
+        out[i].width=available*limit/counts[k]-left+overlap
+        out[i].overlap=overlap
+    }
+    out.sort_by_key { r => r.cluster*(blocks.len().to_i64()+1)+r.block.column }
+    out
+}

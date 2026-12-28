@@ -4,16 +4,19 @@ namespace caldir
 pub struct Calendar {
     dir: str, name: str, color: str, remote: str, locked: bool
 }
+@derive(std.Json)
 pub struct Entry {
     title: str, start: i64, finish: i64, date: bool,
     place: str = "", notes: str = "", url: str = "", alarms: str = "",
-    repeat: str = "", response: str = "", zone: str = ""
+    interval:u64=1, count:u64=0, participants: str = "", free: bool = false, repeat: str = "", response: str = "", zone: str = ""
 }
 pub struct Appointment {
     fields: Entry, path: str, revision: str, calendar: u64, instant: i64,
-    kind: str, occurrence: str, guests: str, whole: bool = false
+    kind: str, occurrence: str, guests: str, whole: bool = false, detached:bool = false, conference:str = ""
 }
+pub struct Contact { name:str, email:str }
 pub struct Book {
+    contacts:Vec<Contact>,
     calendars: Vec<Calendar>, events: Vec<Appointment>, warnings: Vec<str>
 }
 
@@ -36,24 +39,82 @@ pub fn parse_time(text: str, day: i64) -> i64 fails { Usage } {
     parse_when(text, day)?.wall
 }
 
-pub fn quick(text: str, day: i64) -> Entry fails { Usage } {
-    let words = std.text.split(std.text.trim(text), " ").filter { word => word != "" }
-    let duration: i64 = 0
-    if words.len() > 3 && words[words.len()-2] == "for" {
-        duration = (duration_ns(words[words.len()-1])? / 1000000000).to_i64()
-        words = words.slice(0, words.len()-2)
+fn quick_span(words:Vec<str>,day:i64) -> Option<Entry> fails { Usage } {
+    let end=words.len()
+    let duration:i64=0
+    if end>3 && words[end-2]=="for" {
+        duration=(duration_ns(words[end-1])? / 1000000000).to_i64()
+        end=end-2
     }
-    for i in 1..words.len() {
-        let suffix = std.text.join(words.slice(i, words.len()), " ")
-        if (std.num.parse_i64(suffix) ?? -1) >= 0 { continue }
-        let start = parse_when(suffix, day) catch { Usage { .. } => { continue } }
-        let span = if duration != 0 { duration } else if start.date { 86400 } else { 3600 }
-        return Entry { title: std.text.join(words.slice(0, i), " "), start: start.wall,
-            finish: start.wall + span, date: start.date }
+    let until=end
+    for i in 2..end {
+        if words[i] is "to" | "-" | "–" { until=i }
     }
-    Entry { title: std.text.trim(text).clone(), start: day*86400+32400, finish: day*86400+36000, date: false }
+    for i in 1..until {
+        let suffix=std.text.join(words.slice(i,until)," ")
+        if suffix=="at" || (std.num.parse_i64(suffix) ?? -1)>=0 { continue }
+        let start=parse_when(suffix,day) catch { Usage { .. } => { continue } }
+        let finish=start.wall+(if duration!=0 { duration } else if start.date { 86400 } else { 3600 })
+        if until<end {
+            let target=parse_when(std.text.join(words.slice(until+1,end)," "),start.wall/86400) catch { Usage { .. } => { continue } }
+            if start.date!=target.date { continue }
+            finish=target.wall+(if target.date { 86400 } else { 0 })
+            if finish<=start.wall && !start.date { finish=finish+86400 }
+            if finish<=start.wall { fail Usage { message:"End must be after start." } }
+        }
+        let cut=if i>1 && words[i-1]=="from" { i-1 } else { i }
+        return .Some(Entry { title:std.text.join(words.slice(0,cut)," "),start:start.wall,finish,date:start.date })
+    }
+    .None
 }
 
+pub fn quick(text: str, day: i64) -> Entry fails { Usage } {
+    let tokens=std.text.split(std.text.trim(text)," ").filter { word => word!="" }
+    let words:Vec<str> = Vec.new()
+    let repeat=""
+    let i:u64=0
+    while i<tokens.len() {
+        if i>0 && tokens[i]=="every" && i+1<tokens.len() {
+            let next=std.text.ascii_lower_str(tokens[i+1])
+            let frequency=match next {
+                "day" => "DAILY", "week" => "WEEKLY", "month" => "MONTHLY", "year" => "YEARLY",
+                "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday" => "weekday",
+                _ => ""
+            }
+            if frequency!="" {
+                repeat=if frequency=="weekday" { "WEEKLY" } else { frequency.clone() }
+                i=i+(if frequency=="weekday" { 1 } else { 2 })
+                continue
+            }
+        }
+        words.push(tokens[i].clone())
+        i=i+1
+    }
+    let parsed=quick_span(words,day)?
+    let f=parsed.clone() ?? Entry { title:std.text.join(words," "),start:day*86400+32400,finish:day*86400+36000,date:false }
+    if parsed.is_none() {
+        for k in 2..words.len() {
+            let j=words.len()+1-k
+            if !(words[j] is "at" | "in") || j+1==words.len() { continue }
+            if quick_span(words.slice(0,j),day)? is .Some(earlier) {
+                f=earlier.clone()
+                f.place=std.text.join(words.slice(j+1,words.len())," ")
+                break
+            }
+        }
+    } else {
+        for marker in [" at "," in "] {
+            if f.title.contains(marker) {
+                let pair=std.text.rsplit_once(f.title,marker) catch { _ => fail Usage { message:"Invalid location" } }
+                f.place=pair.after.clone()
+                f.title=pair.before.clone()
+                break
+            }
+        }
+    }
+    f.repeat=repeat.clone()
+    f
+}
 // A malformed file must not hide unrelated events. Keep the strict loader
 // for sync and writes, which need an unambiguous view of every identity.
 fn visible_sources(dir: str, mut zones: Map<str,time.TimeZone>, mut warnings: Vec<str>) -> Vec<AgendaSource>
@@ -93,15 +154,25 @@ fn read_daybook(mut book: Book, dir: str, zone: time.TimeZone, window: Window)
     zones.insert("",zone.clone())
     let sources = visible_sources(dir,mut zones,mut book.warnings)?
     expand_sources(mut items,cal,window,zone,.Everything,sources,zones)?
+    let seen:Set<str> = Set.new()
     for item in items {
         let e = item.event
         let finish = if e.all_day { (item.last_day+1)*86400 } else { item.finish }
         let fields = Entry { title: e.title.clone() ?? "", date: e.all_day, start: item.wall,
             finish: finish, place: e.location.clone() ?? "", notes: e.description.clone() ?? "", url: e.url.clone() ?? "",
             alarms: std.text.join(e.reminders.map { a => "${a.minutes_before_start}m" }, ", "),
-            response: e.rsvp.clone() ?? "" }
+            free:e.availability=="free", response: e.rsvp.clone() ?? "" }
+        for guest in e.attendees {
+            if guest.email.contains("@") && seen.insert(std.text.ascii_lower_str(guest.email)) {
+                book.contacts.push(Contact { name:guest.name.clone() ?? "",email:guest.email.clone() })
+            }
+        }
         let names = e.attendees.map { guest => guest.name.clone() ?? guest.email.clone() }
-        book.events.push(Appointment { fields, path: item.path.clone(), revision: item.revision.clone(),
+        let conference=""
+        for prop in e.x_properties {
+            if prop.name=="X-GOOGLE-CONFERENCE" && prop.value.starts_with("https://meet.google.com/") { conference=prop.value.clone() }
+        }
+        book.events.push(Appointment { detached:!item.master && e.recurrence_id.is_some(),conference, fields, path: item.path.clone(), revision: item.revision.clone(),
             calendar: index, instant: item.instant, kind: item.kind.clone(),
             occurrence: if item.master { e.recurrence_id.clone() ?? "" } else { "" },
             guests: std.text.join(names, ", ") })
@@ -111,7 +182,7 @@ fn read_daybook(mut book: Book, dir: str, zone: time.TimeZone, window: Window)
 pub fn read_book(root: str, first: i64, until: i64) -> Book needs { std.sys.Fs, std.sys.Env }
     fails { SyncError, InvalidIcs, std.sys.IoError } {
     let zone = local_zone(.None)?
-    let book = Book { calendars: Vec.new(), events: Vec.new(), warnings: Vec.new() }
+    let book = Book { contacts:Vec.new(), calendars: Vec.new(), events: Vec.new(), warnings: Vec.new() }
     let window = Window { from: day_boundary(first, zone), to: day_boundary(until, zone) }
     let names = files(root)?.filter { f => f.kind == std.sys.FileKind.Dir && !f.name.starts_with(".") }.map { f => f.name.clone() }
     names.sort()
@@ -133,6 +204,21 @@ pub fn read_book(root: str, first: i64, until: i64) -> Book needs { std.sys.Fs, 
 
 fn property(name: str, value: str) -> icalendar.Entry {
     .Property(icalendar.Property { name: name.clone(), value: value.clone(), parameters: "" })
+}
+
+pub fn addresses(text:str) -> Vec<str> fails { Usage } {
+    let result:Vec<str> = Vec.new()
+    let seen:Set<str> = Set.new()
+    if text=="" { return result }
+    for input in std.text.split(text,",") {
+        let address=std.text.trim(input)
+        let parts=std.text.split(address,"@")
+        if parts.len()!=2 || parts[0]=="" || parts[1]=="" || address.contains(" ") || address.contains("\n") || address.contains("\r") || address.contains(":") || address.contains(";") {
+            fail Usage { message:"Use comma-separated email addresses." }
+        }
+        if seen.insert(std.text.ascii_lower_str(address)) { result.push(address.clone()) }
+    }
+    result
 }
 
 fn template(fields: Entry, local: time.TimeZone) -> str
@@ -165,9 +251,14 @@ fn template(fields: Entry, local: time.TimeZone) -> str
         if fields.url.contains("\r") || fields.url.contains("\n") { fail Usage { message: "Invalid URL" } }
         extra = "URL:${fields.url}\n"
     }
+    if fields.free { extra="${extra}TRANSP:TRANSPARENT\n" }
+    for address in addresses(fields.participants)? { extra="${extra}ATTENDEE:mailto:$address\n" }
     if fields.repeat != "" {
         if !(fields.repeat is "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY") { fail Usage { message: "Invalid recurrence" } }
-        extra = "${extra}RRULE:FREQ=${fields.repeat}\n"
+        if fields.interval<1 || fields.interval>999 || fields.count>9999 { fail Usage { message:"Check the repeat interval and number of events." } }
+        let interval=if fields.interval>1 { ";INTERVAL=${fields.interval}" } else { "" }
+        let count=if fields.count>0 { ";COUNT=${fields.count}" } else { "" }
+        extra = "${extra}RRULE:FREQ=${fields.repeat}$interval$count\n"
     }
     std.text.replace(wire, "\nEND:VEVENT\n", "\n${extra}END:VEVENT\n")
 }
@@ -196,6 +287,8 @@ fn rewrite(before: Document, item: Appointment, fields: Entry, fresh: str, cance
     if fields.title != old.title { replace.push("SUMMARY") }
     if fields.notes != old.notes { replace.push("DESCRIPTION") }
     if fields.place != old.place { replace.push("LOCATION") }
+    if fields.repeat!="" && !single && !item.detached && !item.whole { replace.push("RRULE") }
+    if fields.free!=old.free { replace.push("TRANSP") }
     if fields.url != old.url { replace.push("URL") }
     if times {
         replace.push("DTSTART"); replace.push("DTEND"); replace.push("DURATION")
@@ -205,9 +298,11 @@ fn rewrite(before: Document, item: Appointment, fields: Entry, fresh: str, cance
         next.push(rid(item.occurrence)?)
     }
     if cancel { replace.push("STATUS"); next.push(property("STATUS","CANCELLED")) }
+    let present:Set<str> = Set.new()
     for entry in event.entries {
         if entry is .Property(p) {
             if replace.contains(p.name) { continue }
+            if p.name=="ATTENDEE" && fields.participants!="" { present.insert(std.text.ascii_lower_str(person_data(p)?.address)) }
             if p.name == "ATTENDEE" && fields.response != old.response && cal.email is .Some(email)
                 && std.text.eq_ignore_ascii_case(person_data(p)?.address,email) {
                 let updated = p.clone()
@@ -220,6 +315,9 @@ fn rewrite(before: Document, item: Appointment, fields: Entry, fresh: str, cance
         next.push(entry.clone())
     }
     for entry in event_component(fresh)?.entries {
+        if entry is .Property(p) && p.name=="ATTENDEE" && !present.contains(std.text.ascii_lower_str(person_data(p)?.address)) {
+            next.push(entry.clone())
+        }
         if entry is .Property(p) && replace.contains(p.name) {
             if (p.name is "DTSTART" | "DTEND") && !fields.date && !old.date {
                 let wall = if p.name=="DTSTART" { fields.start } else { fields.finish }
@@ -391,4 +489,19 @@ pub fn defaults(root: str) -> Defaults needs { std.sys.Env, std.sys.Fs } {
     }
     if data_dir(cfg)!=root { return Defaults {} }
     Defaults { name: cfg.default_calendar.clone() ?? "", alarms: std.text.join(cfg.reminders,", "), twelve: cfg.format=="12h" }
+}
+
+// Resolve each local hour separately. The offset can change within a day.
+pub struct HourColumn { label:str, hours:Vec<i64> }
+pub fn hour_column(day:i64,name:str) -> HourColumn needs { std.sys.Fs,std.sys.Env }
+    fails { InvalidIcs,std.sys.IoError } {
+    let viewer=local_zone(.None)?
+    let zone=if name=="" { viewer.clone() } else { load_zone(name)? }
+    let values:Vec<i64> = Vec.new()
+    for j in 0..24 {
+        let wall=day*86400+j.to_i64()*3600
+        let at=wall-offset(.Some(viewer.clone()),wall,true)
+        values.push(if name=="" { wall } else { local_wall(at,zone) })
+    }
+    HourColumn { label:zone.offset_at(day*86400+43200).abbrev.clone(), hours:values }
 }

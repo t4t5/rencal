@@ -1,0 +1,84 @@
+namespace rencal
+
+fn menu_item(id:str,name:str,active:bool) needs { gtk.Ui } {
+    gtk.Ui.add("menu","button","item-$id",name,if active { "active" } else { "flat" },"pick:$id",-1,32)
+}
+fn open_menu(mut s:State,kind:str) needs { gtk.Ui } {
+    dismiss(mut s)
+    s.modal="menu"
+    gtk.Ui.layer("dialog",if kind=="context" { "anchor" } else { "@$kind" },192,"Escape")
+    gtk.Ui.add("dialog","col","menu","2","menu","",-1,0)
+    let focus="item-Day"
+    if kind=="views" {
+        for mode in VIEWS {
+            let checked=mode==s.prefs.mode
+            let key=shortcut(s.prefs,mode,mode[0..1].clone())
+            let mark=if checked { "✓  " } else { "    " }
+            menu_item(mode,"$mark$mode           $key",checked)
+            if checked { focus="item-$mode" }
+        }
+    } else if kind=="switch" {
+        menu_item("group:0","All calendars",s.prefs.group=="")
+        for i in 0..s.prefs.groups.len() {
+            let name=s.prefs.groups[i].name
+            menu_item("group:${i+1}",name,s.prefs.group==name)
+        }
+        menu_item("groups","Manage groups…",false)
+        focus="item-group:0"
+    } else if s.menu_key.starts_with("event:") {
+        let i=number(s.menu_key).to_u64()
+        menu_item(s.menu_key,"Edit event",false)
+        focus="item-${s.menu_key}"
+        menu_item("copy:$i","Duplicate event",false)
+        if !s.book.calendars[s.book.events[i].calendar].locked { menu_item("remove:$i","Delete event",false) }
+    } else {
+        menu_item("double ${s.menu_key}","Create event",false)
+        focus="item-double ${s.menu_key}"
+    }
+    gtk.Ui.focus(focus)
+}
+fn confirm_change(mut s:State,remove:bool) needs { gtk.Ui } {
+    let .Some(item)=s.edit else { return }
+    if s.book.calendars[item.calendar].locked { return }
+    s.modal=if remove { "delete" } else { "scope" }
+    let recurring=item.occurrence!=""
+    let question=if recurring { if remove { "Delete repeating event?" } else { "Apply changes to repeating event?" } }
+        else if item.whole { "Delete the entire series?" } else { "Delete this event?" }
+    gtk.Ui.set("issue",question)
+    gtk.Ui.visible("issue",true)
+    gtk.Ui.visible("event-menu",false)
+    gtk.Ui.sensitive("fields",false)
+    gtk.Ui.visible("confirm",true)
+    gtk.Ui.clear("confirm")
+    gtk.Ui.add("confirm","button","cancel","Cancel","flat","cancel-confirm",-1,30)
+    let label=if recurring { "Only this event" } else { "Delete" }
+    gtk.Ui.add("confirm","button","once",label,if remove { "danger" } else { "primary" },"once",0,30)
+    if recurring { gtk.Ui.add("confirm","button","entire","All events",if remove { "danger" } else { "" },"entire",0,30) }
+    gtk.Ui.cycle("cancel once entire")
+    gtk.Ui.focus("once")
+}
+
+fn duplicate(mut s:State,item:caldir.Appointment) needs { gtk.Ui } {
+    let fields=item.fields.clone()
+    fields.response=""
+    edit(mut s,fields,.None,item.calendar)
+}
+
+fn more_events(mut s:State,day:i64) needs { gtk.Ui } {
+    dismiss(mut s)
+    s.modal="menu"
+    s.day=day
+    gtk.Ui.layer("dialog","anchor",310,"Escape")
+    gtk.Ui.add("dialog","col","menu","4","menu","",-1,0)
+    let civil=std.time.civil_from_days(day)
+    let heading="${DAYS[weekday(day).to_u64()]} ${civil.day.to_i64()} ${month(day)}"
+    gtk.Ui.add("menu","button","day-title",heading,"flat","pick:open:$day",-1,32)
+    gtk.Ui.add("menu","formscroll","events-scroll","","","",-1,360)
+    gtk.Ui.add("events-scroll","col","events","3","","",-1,0)
+    for item in day_rows(s,day) {
+        let f=s.book.events[item.id].fields
+        let label=if item.all_day { "All day" } else { clock(f.start,s.prefs.twelve) }
+        gtk.Ui.add("events","button","","$label   ${title(f)}","flat","pick:event:${item.id}",-1,32)
+    }
+    gtk.Ui.focus("day-title")
+}
