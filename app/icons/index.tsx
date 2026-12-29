@@ -2,6 +2,7 @@
 import { Image, type ImageAsset, type JSX, token } from "nsh"
 
 import agentIconSvg from "./svg/agent.svg"
+import appleIconSvg from "./svg/apple.svg"
 import arrowRightIconSvg from "./svg/arrow-right.svg"
 import arrowUpRightIconSvg from "./svg/arrow-up-right.svg"
 import bellIconSvg from "./svg/bell.svg"
@@ -54,6 +55,7 @@ const icon =
   )
 
 export const AgentIcon = icon(agentIconSvg)
+export const AppleIcon = icon(appleIconSvg)
 export const ArrowRightIcon = icon(arrowRightIconSvg)
 export const ArrowUpRightIcon = icon(arrowUpRightIconSvg)
 export const BellIcon = icon(bellIconSvg)

@@ -1,10 +1,11 @@
 import type { JSX } from "nsh"
 
-import { AppleIcon, EtesyncIcon, GoogleIcon, MicrosoftIcon } from "@/icons/providers"
+import { AppleIcon } from "@/icons"
+import { EtesyncIcon, GoogleIcon, MicrosoftIcon } from "@/icons/providers"
 
 import type { ProviderInfo } from "@/api"
 
-type IconType = (props: { class?: string }) => JSX.Element
+export type IconType = (props: { class?: string; color?: string }) => JSX.Element
 
 const providerDisplayName: Record<string, string> = {
   google: "Google",
