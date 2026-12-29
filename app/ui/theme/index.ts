@@ -21,11 +21,30 @@ export type Vars = Record<string, string>
 const BASELINE = baseline.cssVars.theme as Vars
 
 /** Drawn as classes (`surfacesOf`): NSH reads a lone `var()` as a color, so they stay out of its file. */
-const SURFACE_TOKENS = ["button-shadow", "button-shadow-active", "control", "control-shadow"]
+const SHADOWS = [
+  "card",
+  "panel",
+  "toolbar",
+  "popover",
+  "weekday",
+  "month-day",
+  "month-day-selected",
+] as const
+type Shadow = (typeof SHADOWS)[number]
+const SURFACE_TOKENS = [
+  "button-shadow",
+  "button-shadow-active",
+  "control",
+  "control-shadow",
+  ...SHADOWS.map((name) => `${name}-shadow`),
+]
 
 /** Tokens CSS themes set that NSH has no use for: they're read here, not drawn. */
 const UNDRAWN = [
   "surface-tint-step",
+  "text-weekday--transform",
+  "text-weekday--font-weight",
+  "text-day-number--font-weight",
   ...["heading", "button", "numerical"].flatMap((face) => [
     `text-${face}--transform`,
     `text-${face}--font-weight`,
@@ -170,20 +189,27 @@ const arbitrary = (utility: string, value: string) =>
     .replace(/\s*,\s*/g, ",")
     .replace(/\s+/g, "_")}]`
 
-export type Surfaces = { button: string; control: string }
+export type Surfaces = {
+  button: string
+  control: string
+  shadows: Partial<Record<Shadow, string>>
+}
 
-/**
- * Bevels and fills NSH has no token kind for: `--button-shadow` (pressed:
- * `--button-shadow-active`), and fields' `--control-shadow` and `--control`.
- * Each is a class only when the theme sets it, so other themes keep the kit's look.
- */
+/** Resolve optional shadows and field fills once per theme, including private aliases. */
 export function surfacesOf(overrides: Vars, mode: Appearance): Surfaces {
   const vars = allVars(overrides, mode)
+  const resolve = (name: string) => overrides[name] && resolveVars(overrides[name], vars)
   const own = (name: string, utility: string, variant = "") => {
-    const value = overrides[name] && resolveVars(overrides[name], vars)
+    const value = resolve(name)
     return value && value !== "none" ? variant + arbitrary(utility, value) : ""
   }
+  const shadows: Surfaces["shadows"] = {}
+  for (const name of SHADOWS) {
+    const value = resolve(`${name}-shadow`)
+    if (value) shadows[name] = value === "none" ? "shadow-none" : arbitrary("shadow", value)
+  }
   return {
+    shadows,
     button: cn(own("button-shadow", "shadow"), own("button-shadow-active", "shadow", "active:")),
     control: cn(own("control", "bg"), own("control-shadow", "shadow")),
   }
@@ -198,6 +224,7 @@ export const activeAppearance = () => applied()?.mode ?? "dark"
 const overrides = () => applied()?.overrides ?? {}
 const surfaces = computed(() => surfacesOf(overrides(), activeAppearance()))
 
+export const surfaceShadow = (name: Shadow) => surfaces().shadows[name]
 export const buttonSurface = () => surfaces().button
 export const controlSurface = () => surfaces().control
 export const { typography, emphasis } = createTypography(overrides, () =>

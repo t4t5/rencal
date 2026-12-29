@@ -7,11 +7,12 @@ import ren from "@/themes/ren.json"
 import baseline from "@/theme.json"
 
 import { resolveVars, surfacesOf, themeColors, themeFile, type Vars } from "./index"
-import { boldableFaces, facesOf, typographyDefaults } from "./typography"
+import { boldableFaces, createTypography, facesOf, typographyDefaults } from "./typography"
 
 const tokens = baseline.cssVars.theme as Vars
 
-const LENGTH_OR_FONT = /^(radius|control-|layout-|month-|event-padding|lane-|font-|text-)/
+const LENGTH_OR_FONT =
+  /^(radius|control-|layout-|panel-padding|sidebar-gap|minical-|month-|event-padding|lane-|font-|text-)/
 const colorNames = Object.keys(tokens).filter((name) => !LENGTH_OR_FONT.test(name))
 
 const fileVars = (overrides: Vars, mode: "light" | "dark" = "dark"): Vars =>
@@ -86,6 +87,26 @@ describe("typography", () => {
     expect(vars["text-display"]).toBe("13px")
     expect(vars["text-title--line-height"]).toBe(tokens["text-base--line-height"])
     expect(vars["text-caption"]).toBe("10px")
+  })
+
+  it("styles day labels without changing the time beside an event", () => {
+    const overrides = {
+      "font-mono": "Pixel",
+      "text-numerical-sm": "10px",
+      "text-numerical": "12px",
+      "text-weekday--transform": "none",
+      "text-day-number--font-weight": "bold",
+    }
+    const vars = fileVars(overrides)
+    const { typography } = createTypography(
+      () => overrides,
+      () => vars,
+    )
+    expect(vars["text-weekday"]).toBe("10px")
+    expect(vars["text-day-number"]).toBe("12px")
+    expect(typography.weekday("font-medium").endsWith("normal-case font-medium")).toBe(true)
+    expect(typography.dayNumber().endsWith("font-bold")).toBe(true)
+    expect(typography.numerical().includes("font-bold")).toBe(false)
   })
 
   it("draws faces in the theme's fonts, the mono font unless it sets one", () => {
@@ -181,8 +202,49 @@ describe("surfaces", () => {
     await themeColors(overrides, "light")
   })
 
+  it("resolves panel and grid shadows outside the native color tokens", async () => {
+    const overrides = {
+      edge: "inset 1px 1px var(--foreground)",
+      "panel-shadow": "var(--edge)",
+      "month-day-shadow": "var(--edge), inset -1px 0 #333",
+      "month-day-selected-shadow": "inset 0 0 0 2px var(--primary)",
+      "popover-shadow": "none",
+    }
+    expect(surfacesOf(overrides, "dark").shadows).toEqual({
+      panel: "shadow-[inset_1px_1px_#ffffff]",
+      "month-day": "shadow-[inset_1px_1px_#ffffff,inset_-1px_0_#333]",
+      "month-day-selected": "shadow-[inset_0_0_0_2px_#f56313]",
+      popover: "shadow-none",
+    })
+    const vars = fileVars(overrides)
+    expect(Object.keys(vars).filter((name) => name.endsWith("-shadow"))).toEqual([])
+    await themeColors(overrides, "dark")
+  })
+
+  it("lets day backgrounds differ from selected rows and week headings", async () => {
+    const selection = { selected: "#123456", "selected-foreground": "#ffffff" }
+    const defaults = await themeColors(selection, "light")
+    expect(defaults["day-selected"]).toBe(defaults.selected)
+    expect(defaults["weekday-selected-foreground"]).toBe(defaults["muted-foreground"])
+    expect(defaults["weekday-selected"]).toBe("#00000000")
+    const custom = await themeColors(
+      {
+        ...selection,
+        "day-selected": "#eeeeee",
+        "day-selected-foreground": "#333333",
+        "weekday-selected": "var(--selected)",
+        "weekday-selected-foreground": "var(--selected-foreground)",
+      },
+      "light",
+    )
+    expect(custom["day-selected"]).toBe("#eeeeeeff")
+    expect(custom["day-selected-foreground"]).toBe("#333333ff")
+    expect(custom["weekday-selected"]).toBe("#123456ff")
+    expect(custom["weekday-selected-foreground"]).toBe("#ffffffff")
+  })
+
   it("leaves the kit's look to themes without them", () => {
-    expect(surfacesOf({}, "dark")).toEqual({ button: "", control: "" })
+    expect(surfacesOf({}, "dark")).toEqual({ button: "", control: "", shadows: {} })
   })
 })
 

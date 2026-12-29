@@ -14,6 +14,7 @@ import { createPopupStops, STOP_PLACE } from "@/features/event-editor/popup-stop
 import { calendarCovered } from "@/features/shortcuts/command-dispatch"
 
 import { cn } from "@/ui/cn"
+import { surfaceShadow } from "@/ui/theme"
 import { COMPOSE_ANIMATION } from "@/ui/theme/motion"
 
 import { ComposeEventInner } from "./ComposeEvent"
@@ -28,7 +29,11 @@ function DraftCard(props: { onLayout: () => void }) {
   return (
     <View class="relative z-20 pt-4" onLayout={props.onLayout}>
       {/* Bound only for the flight: see createSettlingMotion. */}
-      <View ref={card} class="rounded-(--radius-xl) bg-card" style={isFlying() ? motion.style : {}}>
+      <View
+        ref={card}
+        class={cn("rounded-(--radius-xl) bg-card", surfaceShadow("card"))}
+        style={isFlying() ? motion.style : {}}
+      >
         <ComposeEventInner onBeforeCreate={startFlight} onCreated={stopDrafting} />
       </View>
     </View>

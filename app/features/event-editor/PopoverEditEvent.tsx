@@ -17,7 +17,7 @@ import { calendarCovered } from "@/features/shortcuts/command-dispatch"
 
 import { cn } from "@/ui/cn"
 import { mainDialogOpen } from "@/ui/open-dialogs"
-import { POPUP_SURFACE } from "@/ui/popover"
+import { popupSurface } from "@/ui/popover"
 import { createOverlayPop } from "@/ui/theme/motion"
 
 import { type CalendarEvent, eventKey } from "@/models/cal-events"
@@ -116,7 +116,7 @@ export function EventPopup(props: {
         pop.onPosition(position)
         placed.set(true)
       }}
-      class={cn(POPUP_SURFACE, pop.origin(), "overflow-hidden shadow-2xl")}
+      class={cn(popupSurface("shadow-2xl"), pop.origin(), "overflow-hidden")}
       style={{ width: EVENT_POPOVER_WIDTH, maxHeight: windowSize().height * 0.8, ...pop.style }}
       onPressOutside={() => canDismiss() && props.onDismiss("pressOutside")}
       onCancel={() => canDismiss() && props.onDismiss("cancel")}

@@ -17,7 +17,7 @@ import {
 import { type AllDayBar } from "@/views/shared/layout"
 
 import { cn, FOCUS_RING } from "@/ui/cn"
-import { POPUP_SURFACE } from "@/ui/popover"
+import { popupSurface } from "@/ui/popover"
 import { typography } from "@/ui/theme"
 import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
@@ -210,7 +210,7 @@ export function HiddenEvents(props: { events: () => CalendarEvent[] }) {
       align="start"
       offset={4}
       margin={8}
-      popupClass={cn(POPUP_SURFACE, popTransition("right"), "w-64 gap-1 p-1.5")}
+      popupClass={cn(popupSurface(), popTransition("right"), "w-64 gap-1 p-1.5")}
       popupStartingClass={popStart("right")}
       popupEndingClass={POP_END}
       trigger={

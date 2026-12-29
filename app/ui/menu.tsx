@@ -10,9 +10,7 @@ import { typography } from "@/ui/theme"
 import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import { cn } from "./cn"
-import { POPUP_SURFACE } from "./popover"
-
-const POPUP = cn(POPUP_SURFACE, "min-w-32 p-1")
+import { popupSurface } from "./popover"
 
 /** A dropdown of `MenuItem`s opened by `trigger`. */
 export function Menu(props: MenuProps) {
@@ -22,7 +20,12 @@ export function Menu(props: MenuProps) {
       offset={4}
       margin={8}
       {...rest}
-      popupClass={cn(POPUP, popTransition(props.placement), own.popupClass)}
+      popupClass={cn(
+        popupSurface(),
+        "min-w-32 p-1",
+        popTransition(props.placement),
+        own.popupClass,
+      )}
       popupStartingClass={popStart(props.placement)}
       popupEndingClass={POP_END}
     />

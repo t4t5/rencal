@@ -2,12 +2,12 @@ import type { ViewRef } from "nsh"
 import { cleanup, Keyboard, signal, split, Text, View } from "nsh"
 import { Combobox as BaseCombobox, type ComboboxProps } from "nsh/base"
 
-import { typography } from "@/ui/theme"
+import { controlSurface, typography } from "@/ui/theme"
 import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import { BlurOnPressOutside } from "./blur-on-press-outside"
 import { cn } from "./cn"
-import { LIST_ROW, SELECT_POPUP, selectGroupClass } from "./select"
+import { LIST_ROW, selectGroupClass, selectPopup } from "./select"
 
 /** Long enough for a press that focused another field to report it. */
 const FOCUS_SETTLE_MS = 50
@@ -65,6 +65,7 @@ export function Combobox(props: ComboboxProps & { variant?: "ghost" | "default" 
           "h-(--control-height) w-full flex-row items-center gap-2 rounded-(--radius-md) border px-2",
           "border-transparent hover:border-input focus-within:border-transparent focus-within:hover:border-transparent focus-within:bg-secondary",
           own.variant === "default" && "border-border",
+          controlSurface(),
           own.class,
         )}
         inputClass={cn(
@@ -72,7 +73,7 @@ export function Combobox(props: ComboboxProps & { variant?: "ghost" | "default" 
           "min-w-0 flex-1 text-foreground placeholder:text-placeholder-foreground",
           own.inputClass,
         )}
-        popupClass={cn(SELECT_POPUP, popTransition(props.placement), own.popupClass)}
+        popupClass={cn(selectPopup(), popTransition(props.placement), own.popupClass)}
         popupStartingClass={popStart(props.placement)}
         popupEndingClass={POP_END}
         itemClass={cn(LIST_ROW, own.itemClass)}

@@ -3,7 +3,7 @@ import { Button as BaseButton, Dialog as BaseDialog } from "nsh/base"
 import { currentWindow } from "nsh/desktop"
 
 import { CloseIcon } from "@/icons"
-import { emphasis, typography } from "@/ui/theme"
+import { emphasis, surfaceShadow, typography } from "@/ui/theme"
 import { createSettlingMotion, DIALOG_POP } from "@/ui/theme/motion"
 
 import { cn } from "./cn"
@@ -44,7 +44,8 @@ export function Dialog(props: {
       style={pop.settled() ? {} : { transform: pop.motion.transform }}
       backdropClass="bg-overlay"
       class={cn(
-        "m-auto w-[512px] max-w-full gap-4 rounded-(--radius-lg) border border-border bg-background p-6 text-foreground shadow-lg",
+        "m-auto w-[512px] max-w-full gap-4 rounded-(--radius-lg) bg-background p-6 text-foreground",
+        surfaceShadow("popover") ?? "border border-border shadow-lg",
         props.class,
       )}
     >

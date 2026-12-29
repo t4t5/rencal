@@ -6,11 +6,11 @@ import { controlSurface, typography } from "@/ui/theme"
 import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
 import { cn } from "./cn"
-import { POPUP_SURFACE } from "./popover"
+import { popupSurface } from "./popover"
 
 export const LIST_ROW =
   "group rounded-(--radius-sm) focus:bg-accent focus:text-accent-foreground disabled:opacity-50"
-export const SELECT_POPUP = cn(POPUP_SURFACE, "max-h-80 p-1")
+export const selectPopup = () => cn(popupSurface(), "max-h-80 p-1")
 export const selectGroupClass = () =>
   cn(typography.caption(), "px-2 pb-1 pt-2 text-muted-foreground")
 
@@ -91,7 +91,7 @@ export function Select(props: Props) {
       margin={8}
       {...rest}
       onChange={({ value }) => own.onChange?.(value)}
-      popupClass={cn(SELECT_POPUP, popTransition(props.placement), own.popupClass)}
+      popupClass={cn(selectPopup(), popTransition(props.placement), own.popupClass)}
       popupStartingClass={popStart(props.placement)}
       popupEndingClass={POP_END}
       itemClass={cn(LIST_ROW, own.itemClass)}

@@ -5,7 +5,7 @@ import { createEventAt, createSelection } from "@/features/event-drag/drag"
 import { type AllDayBar, type DayRange, layoutAllDay } from "@/views/shared/layout"
 
 import { cn, FOCUS_RING } from "@/ui/cn"
-import { typography } from "@/ui/theme"
+import { surfaceShadow, typography } from "@/ui/theme"
 
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
 import { epochDay, formatMonth, isoWeekNumber } from "@/models/event-time"
@@ -55,10 +55,12 @@ function Day(props: {
         else navigateToDate(props.date())
       }}
       class={cn(
-        "flex-1 min-w-0 border-r border-border overflow-hidden",
+        "flex-1 min-w-0 overflow-hidden",
+        !surfaceShadow("month-day") && "border-r border-border",
+        (selected() && surfaceShadow("month-day-selected")) || surfaceShadow("month-day"),
         FOCUS_RING,
         weekend() && "bg-weekend",
-        selected() && "bg-selected text-selected-foreground",
+        selected() && "bg-day-selected text-day-selected-foreground",
       )}
     >
       <View class="flex-row items-center justify-end gap-1 p-1">
@@ -72,10 +74,10 @@ function Day(props: {
             "size-5 items-center justify-center rounded-(--radius-circle)",
             draftCardOpen() && "opacity-50",
             isToday() && "bg-today",
-            selected() && !isToday() && "bg-selected",
+            selected() && !isToday() && "bg-day-selected",
           )}
         >
-          <Text class={cn(typography.numerical(), isToday() && "text-today-foreground")}>
+          <Text class={cn(typography.dayNumber(), isToday() && "text-today-foreground")}>
             {props.date().day}
           </Text>
         </View>
@@ -162,7 +164,10 @@ export function WeekRow(props: { index: () => number; height: () => number; widt
 
   return (
     <View
-      class="absolute left-0 right-0 border-b border-border flex-row"
+      class={cn(
+        "absolute left-0 right-0 flex-row",
+        !surfaceShadow("month-day") && "border-b border-border",
+      )}
       style={{ top: props.index() * props.height(), height: props.height() }}
     >
       <Each of={COLUMNS}>

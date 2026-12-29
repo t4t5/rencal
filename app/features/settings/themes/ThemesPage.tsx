@@ -144,7 +144,7 @@ function ThemeTile(props: { theme: ThemeDescriptor; selected: boolean; onSelect:
       </Text>
       <If when={undrawnSelectors(props.theme.id) > 0}>
         <Text class={cn(typography.caption(), "text-center text-muted-foreground")}>
-          Colors only on this build
+          Custom CSS rules skipped
         </Text>
       </If>
     </BaseButton>

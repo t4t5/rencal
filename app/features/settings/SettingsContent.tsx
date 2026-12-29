@@ -1,7 +1,7 @@
 import { type JSX, Scroll, Text, View } from "nsh"
 
 import { cn } from "@/ui/cn"
-import { typography } from "@/ui/theme"
+import { surfaceShadow, typography } from "@/ui/theme"
 
 /** A page's scrolling column. */
 export function SettingsContent(props: {
@@ -26,7 +26,7 @@ export function SettingsSection(props: {
   return (
     <View class={cn("gap-2", props.class)}>
       <Text class={cn(typography.section(), "px-1")}>{props.title}</Text>
-      <View class="overflow-hidden rounded-(--radius-lg) bg-card">
+      <View class={cn("overflow-hidden rounded-(--radius-lg) bg-card", surfaceShadow("card"))}>
         {/* Every row draws the line above it; this tucks the first row's under the card's edge. */}
         <View class="-mt-px">{props.children}</View>
       </View>

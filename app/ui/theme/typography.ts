@@ -28,6 +28,8 @@ const ROLES = {
   numerical: { face: "numerical", from: ["xs"] },
   "numerical-sm": { face: "numerical", from: ["2xs"] },
   "numerical-lg": { face: "numerical", from: ["sm"] },
+  weekday: { face: "numerical", from: ["numerical-sm"] },
+  "day-number": { face: "numerical", from: ["numerical"] },
 } as const satisfies Record<string, { face: Face; from: readonly string[] }>
 
 type Role = keyof typeof ROLES
@@ -124,6 +126,8 @@ const SIZES: Record<Role, string> = {
   numerical: "text-(--text-numerical)/(--text-numerical--line-height)",
   "numerical-sm": "text-(--text-numerical-sm)/(--text-numerical-sm--line-height)",
   "numerical-lg": "text-(--text-numerical-lg)/(--text-numerical-lg--line-height)",
+  weekday: "text-(--text-weekday)/(--text-weekday--line-height)",
+  "day-number": "text-(--text-day-number)/(--text-day-number--line-height)",
 }
 
 export function createTypography(overrides: () => Vars, resolved: () => Vars) {
@@ -134,6 +138,20 @@ export function createTypography(overrides: () => Vars, resolved: () => Vars) {
   const role = (name: Role) => () => {
     const face: Face = ROLES[name].face
     return cn(face === "sans" ? "font-sans" : faces()[face], SIZES[name])
+  }
+
+  // Dates share the numerical font with event times. A theme can give just
+  // the calendar headings their own emphasis and weekday case.
+  const dateRole = (name: "weekday" | "day-number") => {
+    const base = role(name)
+    return (weight = "") => {
+      const transform = overrides()["text-weekday--transform"] ?? "uppercase"
+      return cn(
+        base(),
+        name === "weekday" && (CASES[transform] ?? "normal-case"),
+        weightClass(overrides()[`text-${name}--font-weight`], weight),
+      )
+    }
   }
 
   /** A role's classes: its face's font, case and weight, and its size. */
@@ -150,6 +168,8 @@ export function createTypography(overrides: () => Vars, resolved: () => Vars) {
     numerical: role("numerical"),
     numericalSm: role("numerical-sm"),
     numericalLg: role("numerical-lg"),
+    weekday: dateRole("weekday"),
+    dayNumber: dateRole("day-number"),
   }
 
   return { typography, emphasis }

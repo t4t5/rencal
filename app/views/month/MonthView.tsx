@@ -19,7 +19,7 @@ import { trackWindow } from "@/views/shared/track-window"
 import { holdVisibleDays } from "@/views/shared/visible-range"
 
 import { cn } from "@/ui/cn"
-import { typography } from "@/ui/theme"
+import { surfaceShadow, typography } from "@/ui/theme"
 
 import { epochDay, plainDateFromEpochDay } from "@/models/event-time"
 import { Temporal } from "@/platform/temporal"
@@ -46,19 +46,20 @@ function WeekDayLabels() {
     return list
   }
   return (
-    <View class="flex-row border-b border-border">
+    <View class={cn("flex-row", !surfaceShadow("weekday") && "border-b border-border")}>
       <Each of={labels()}>
         {(label) => (
           <View
             class={cn(
               "flex-1 items-center py-2",
+              surfaceShadow("weekday"),
               (label() === "Sat" || label() === "Sun") && "bg-weekend",
             )}
           >
             <Text
               class={cn(
-                typography.numericalSm(),
-                "text-muted-foreground font-medium uppercase",
+                typography.weekday("font-medium"),
+                "text-weekday-foreground",
                 draftCardOpen() && "opacity-50",
               )}
             >

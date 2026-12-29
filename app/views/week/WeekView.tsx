@@ -94,7 +94,7 @@ const dateOf = (index: number) => plainDateFromEpochDay(epochDay(trackOrigin()) 
 // A lone day is always the active one, with no weekdays beside it to stand apart from.
 function dayClass(date: Temporal.PlainDate, span: Span) {
   if (span === "day") return undefined
-  if (date.equals(activeDate())) return "bg-selected text-selected-foreground"
+  if (date.equals(activeDate())) return "bg-day-selected text-day-selected-foreground"
   return date.dayOfWeek >= 6 ? "bg-weekend" : undefined
 }
 
@@ -300,6 +300,7 @@ function DayHeader(props: {
 }) {
   const date = computed(() => dateOf(props.index()))
   const isToday = () => date().equals(currentDay())
+  const selected = () => props.span === "week" && date().equals(activeDate())
   return (
     <View
       role="button"
@@ -318,11 +319,17 @@ function DayHeader(props: {
         // A lone day reads from the left, like its events; a week's dates line up on the right.
         class={cn(
           "flex-row items-baseline gap-1 p-0.5 pb-px",
+          selected() && "bg-weekday-selected text-selected-foreground",
           props.span === "day" ? "justify-start pl-2" : "justify-end",
         )}
         style={{ height: DAY_HEADER_HEIGHT }}
       >
-        <Text class={cn(typography.numericalSm(), "text-muted-foreground uppercase")}>
+        <Text
+          class={cn(
+            typography.weekday(),
+            selected() ? "text-weekday-selected-foreground" : "text-weekday-foreground",
+          )}
+        >
           {formatWeekday(date(), "short")}
         </Text>
         <View
@@ -333,7 +340,7 @@ function DayHeader(props: {
           )}
         >
           <Text
-            class={cn(typography.numerical(), "font-medium", isToday() && "text-today-foreground")}
+            class={cn(typography.dayNumber("font-medium"), isToday() && "text-today-foreground")}
           >
             {date().day}
           </Text>

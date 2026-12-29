@@ -16,7 +16,7 @@ import { ShortcutKeys } from "@/features/shortcuts/ShortcutKeys"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
-import { POPUP_SURFACE } from "@/ui/popover"
+import { popupSurface } from "@/ui/popover"
 import { typography } from "@/ui/theme"
 import { createSettlingMotion, popFrom, popIn } from "@/ui/theme/motion"
 
@@ -108,7 +108,7 @@ function NoteEditor(props: { pin: () => Pin; index: () => number }) {
   const finish = () => finishPin(props.pin().id, text())
   return (
     <View
-      class={cn(POPUP_SURFACE, "absolute origin-left gap-2 p-3")}
+      class={cn(popupSurface(), "absolute origin-left gap-2 p-3")}
       style={{ left: left(), top: top(), width: EDITOR_WIDTH, ...pop.style }}
     >
       <Text class={cn(typography.caption(), "font-semibold text-foreground")}>
@@ -150,7 +150,7 @@ function Bar() {
       style={{ pointerEvents: "box-none" }}
     >
       <View
-        class={cn(POPUP_SURFACE, "origin-bottom flex-row items-center gap-3 px-3 py-2")}
+        class={cn(popupSurface(), "origin-bottom flex-row items-center gap-3 px-3 py-2")}
         style={pop.style}
       >
         <Text class={cn(typography.caption(), "text-foreground")}>

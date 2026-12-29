@@ -4,7 +4,7 @@ import { UserIcon } from "@/icons"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
 import { Item, ItemContent, ItemMedia, RemoveItemButton } from "@/ui/item"
-import { POPUP_SURFACE } from "@/ui/popover"
+import { popupSurface } from "@/ui/popover"
 import { StatusDot } from "@/ui/status-dot"
 import { typography } from "@/ui/theme"
 import { createOverlayPop } from "@/ui/theme/motion"
@@ -69,7 +69,7 @@ function Suggestions(props: {
       margin={8}
       onCancel={props.onDismiss}
       onPosition={pop.onPosition}
-      class={cn(POPUP_SURFACE, pop.origin(), "w-[316px] p-1")}
+      class={cn(popupSurface(), pop.origin(), "w-[316px] p-1")}
       style={pop.style}
     >
       <Each of={props.contacts} key={(contact) => contact.email}>

@@ -15,7 +15,7 @@ import { CheckIcon, ChevronDownIcon, PlusIcon, SettingsIcon, SidebarIcon } from 
 import { Button, buttonClass, buttonLabelClass } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Menu, MenuItem } from "@/ui/menu"
-import { controlSurface, typography } from "@/ui/theme"
+import { controlSurface, surfaceShadow, typography } from "@/ui/theme"
 
 import { formatGroupName, getGroupOptions } from "@/models/calendar-groups"
 import { today } from "@/models/event-time"
@@ -127,7 +127,7 @@ export function MainHeader() {
   return (
     <View
       ref={inspectable("Main header", "shell/MainHeader.tsx")}
-      class="shrink-0 flex-row gap-2 p-(--layout-padding)"
+      class={cn("shrink-0 flex-row gap-2 p-(--layout-padding)", surfaceShadow("toolbar"))}
       desktop={{ windowDrag: true }}
     >
       {/* With the sidebar hidden, this toolbar sits under the macOS traffic lights. */}

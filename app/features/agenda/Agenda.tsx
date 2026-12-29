@@ -25,7 +25,7 @@ import { calendarCovered, eventOpen } from "@/features/shortcuts/command-dispatc
 import { VideoIcon } from "@/icons"
 import { Button } from "@/ui/button"
 import { cn, FOCUS_RING } from "@/ui/cn"
-import { emphasis, typography } from "@/ui/theme"
+import { emphasis, surfaceShadow, typography } from "@/ui/theme"
 import { eventPaint } from "@/ui/theme/event-paint"
 
 import { eventKey, type CalendarEvent } from "@/models/cal-events"
@@ -459,7 +459,14 @@ function AgendaList() {
     }))
 
   return (
-    <View ref={keys} focusable class="flex-1 min-h-0 flex-col">
+    <View
+      ref={keys}
+      focusable
+      class={cn(
+        "flex-1 min-h-0 flex-col mx-(--sidebar-gap) mb-(--sidebar-gap) p-(--panel-padding)",
+        surfaceShadow("panel"),
+      )}
+    >
       <List
         ref={list}
         testID="agenda"

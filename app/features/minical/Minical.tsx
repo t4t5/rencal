@@ -1,4 +1,4 @@
-import { cleanup, computed, Text, View, type ViewRef } from "nsh"
+import { cleanup, computed, Text, token, View, type ViewRef } from "nsh"
 
 import { inspectable } from "@/dev/annotate/inspect"
 import { registerFlyTarget } from "@/features/compose/FlyAnimation"
@@ -6,7 +6,7 @@ import { registerFlyTarget } from "@/features/compose/FlyAnimation"
 import { ChevronDownIcon, ChevronUpIcon } from "@/icons"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
-import { emphasis, typography } from "@/ui/theme"
+import { emphasis, surfaceShadow, typography } from "@/ui/theme"
 import { eventPaint } from "@/ui/theme/event-paint"
 
 import {
@@ -66,14 +66,14 @@ function Day(props: { day: () => number }) {
   const selected = () => props.day() === activeDay()
   const isToday = () => props.day() === today()
   const outside = () => date().month !== monthStart().month
-  const dots = () => dotsByDay().get(props.day()) ?? []
+  const dots = () => (token("minical-dot-size") > 0 ? (dotsByDay().get(props.day()) ?? []) : [])
   return (
     <View
       ref={cell}
       role="button"
       onPress={() => navigateToDate(date())}
       class={cn(
-        "size-[38px] items-center justify-center rounded-(--radius-circle)",
+        "w-[38px] max-w-full h-(--minical-day-height) items-center justify-center rounded-(--radius-circle)",
         selected() ? (isToday() ? "bg-today" : "bg-selected") : "hover:bg-accent",
       )}
     >
@@ -91,7 +91,10 @@ function Day(props: { day: () => number }) {
       <View class="absolute bottom-1 left-0 right-0 flex-row justify-center gap-[3px]">
         <Each of={dots()}>
           {(color) => (
-            <View class="size-1 rounded-(--radius-circle)" style={{ backgroundColor: color() }} />
+            <View
+              class="size-(--minical-dot-size) rounded-(--radius-circle)"
+              style={{ backgroundColor: color() }}
+            />
           )}
         </Each>
       </View>
@@ -141,7 +144,7 @@ function Weekdays() {
             <Text
               class={cn(
                 typography.numericalSm(),
-                isCurrent(column()) ? "text-today" : "text-muted-foreground",
+                isCurrent(column()) ? "text-today" : "text-weekday-foreground",
               )}
             >
               {WEEKDAYS[weekdayIndex(column())]}
@@ -157,8 +160,11 @@ const shiftMonth = (months: number) => navigateToDate(activeDate().add({ months 
 
 export function Minical() {
   return (
-    <View ref={inspectable("Minical", "features/minical/Minical.tsx")} class="pt-4">
-      <View class="h-12 flex-row items-center justify-between px-(--layout-padding) pb-4">
+    <View
+      ref={inspectable("Minical", "features/minical/Minical.tsx")}
+      class={cn("m-(--sidebar-gap) p-(--panel-padding) pt-(--minical-gap)", surfaceShadow("card"))}
+    >
+      <View class="h-8 flex-row items-center justify-between px-(--layout-padding) mb-(--minical-gap)">
         <Text class={cn(typography.display(), emphasis("heading"), "line-clamp-1")}>
           {formatMonth(activeDate(), "long")}{" "}
           <Text class="text-brand font-normal">{activeDate().year}</Text>
@@ -172,8 +178,10 @@ export function Minical() {
           </Button>
         </View>
       </View>
-      <Weekdays />
-      <Each of={ROWS}>{(week) => <Week index={week} />}</Each>
+      <View class={cn("p-(--panel-padding)", surfaceShadow("panel"))}>
+        <Weekdays />
+        <Each of={ROWS}>{(week) => <Week index={week} />}</Each>
+      </View>
     </View>
   )
 }

@@ -1,7 +1,7 @@
 import { signal, split, token } from "nsh"
 import { Input as BaseInput, type InputProps } from "nsh/base"
 
-import { typography } from "@/ui/theme"
+import { controlSurface, typography } from "@/ui/theme"
 
 import { BLUR_KEYS, type BlurProps, withBlurOnPressOutside } from "./blur-on-press-outside"
 import { cn } from "./cn"
@@ -21,6 +21,7 @@ export function Textarea(props: Props) {
       class={cn(
         "w-full rounded-(--radius-md) border px-2",
         "border-transparent hover:border-input focus:border-transparent focus:bg-secondary",
+        controlSurface(),
         own.class,
       )}
     />
