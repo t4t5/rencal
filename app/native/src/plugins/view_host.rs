@@ -354,7 +354,13 @@ mod tests {
         assert!(all.iter().any(|name| name == "Zones"));
         assert!(!blocked.contains(&"Zones"));
         for name in [
-            "Backend", "Caldir", "Config", "Platform", "Plugins", "Themes", "Views",
+            "Backend",
+            "Caldir",
+            "Config",
+            "DeepLinks",
+            "Plugins",
+            "Themes",
+            "Views",
         ] {
             assert!(blocked.contains(&name), "{name}");
         }

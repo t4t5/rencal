@@ -1,4 +1,4 @@
-import { Backend, Platform, type EventDeepLink } from "rencal/native"
+import { Backend, DeepLinks, type EventDeepLink } from "rencal/native"
 
 /** Whether new windows need OS-drawn decorations on this platform/compositor. */
 export function needsNativeDecorations(): boolean {
@@ -36,10 +36,10 @@ export function openLaunchArgs(args: string[]): Promise<void> {
 
 /** Drain `rencal://` event links queued since the last call. */
 export function takePendingEventLinks(): Promise<EventDeepLink[]> {
-  return Platform.takePendingEventLinks()
+  return DeepLinks.takePendingEventLinks()
 }
 
 /** The next .ics file the OS asked renCal to open, if any. Taking it removes it. */
 export function takePendingIcsFile(): Promise<string | null> {
-  return Platform.takePendingIcsFile()
+  return DeepLinks.takePendingIcsFile()
 }

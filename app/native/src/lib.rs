@@ -4,6 +4,7 @@
 
 pub mod control;
 mod deep_links;
+mod dev;
 mod events;
 mod host;
 mod keys;
@@ -33,10 +34,10 @@ pub use routes::backend::Backend;
 use routes::caldir::Caldir;
 use routes::commands::Commands;
 use routes::config::Config;
+use routes::deep_links::DeepLinks;
 use routes::error::{RpcError, RpcErrorKind};
 use routes::keys::Keys;
 use routes::omarchy::Omarchy;
-use routes::platform::Platform;
 use routes::plugins::Plugins;
 use routes::themes::Themes;
 use routes::views::Views;
@@ -72,9 +73,9 @@ fn native(registry: &mut Registry) {
     registry.module::<Caldir>();
     registry.module::<Commands>();
     registry.module::<Config>();
+    registry.module::<DeepLinks>();
     registry.module::<Keys>();
     registry.module::<Omarchy>();
-    registry.module::<Platform>();
     registry.module::<Plugins>();
     registry.module::<Themes>();
     registry.module::<Views>();

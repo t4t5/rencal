@@ -1,7 +1,7 @@
 /*
  * Annotate mode, for development: pins with notes on the window, copied as a
  * Markdown prompt for an agent, with a screenshot saved where
- * `RENCAL_ANNOTATE` says (`native/src/platform/linux/annotate.rs`).
+ * `RENCAL_ANNOTATE` says (`native/src/dev/annotate.rs`).
  */
 import { Clipboard, signal, windowSize } from "nsh"
 

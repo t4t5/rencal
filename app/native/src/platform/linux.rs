@@ -1,7 +1,3 @@
-pub mod annotate;
-pub mod omarchy;
-
-#[cfg(target_os = "linux")]
 pub(super) fn needs_native_decorations() -> bool {
     let Ok(desktop) = std::env::var("XDG_CURRENT_DESKTOP") else {
         return false;
@@ -24,8 +20,8 @@ pub(super) fn needs_native_decorations() -> bool {
     STACKING_WMS.iter().any(|wm| desktop_upper.contains(wm))
 }
 
-/// Assume connectivity on hosts without Linux routing tables.
-pub fn is_online() -> bool {
+/// Assumes a connection when `/proc` has no routing table to read.
+pub(super) fn is_online() -> bool {
     has_default_route(
         &std::fs::read_to_string("/proc/net/route").unwrap_or_default(),
         &std::fs::read_to_string("/proc/net/ipv6_route").unwrap_or_default(),

@@ -6,10 +6,10 @@ use crate::routes::run_sync;
 
 /// OS-level deep link and opened-file queues.
 #[module]
-pub struct Platform;
+pub struct DeepLinks;
 
 #[module]
-impl Platform {
+impl DeepLinks {
     /// Drains pending `rencal://event` deep links.
     pub async fn take_pending_event_links() -> Result<Vec<EventDeepLink>, JsError> {
         run_sync(|svc| Ok(svc.state.deep_links.take())).await

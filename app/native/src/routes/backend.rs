@@ -3,10 +3,10 @@ use std::collections::BTreeMap;
 use nsh_core::element::JsError;
 use nsh_core::prelude::*;
 
+use crate::dev::annotate;
 use crate::events::AppEvent;
 use crate::host::{self, AppHandle};
-use crate::platform::{self, annotate};
-use crate::{RUNTIME, deep_links, services};
+use crate::{RUNTIME, deep_links, platform, services};
 
 /// renCal's host utilities: events, theme painting, dialogs, launch args.
 #[module]

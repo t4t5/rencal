@@ -9,7 +9,7 @@ use crate::plugins::{PluginDeclaration, PluginLockFile, PluginsFile, save_plugin
 
 use super::{
     DeclarationPolicy, PluginInstallError, PluginInstallErrorKind, PluginManager,
-    PluginReconcileError, Repository, read_local_manifest, remove_path,
+    PluginReconcileError, Repository, read_local_manifest,
 };
 
 impl PluginManager {
@@ -349,7 +349,7 @@ impl PluginManager {
                 && let Err(error) = save_plugin_lock_file(&self.inner.lock_path, locks)
             {
                 for target in created.iter().rev() {
-                    let _ = remove_path(target);
+                    let _ = super::remove_path(target);
                 }
                 restore_pruned_packages(&moved);
                 *locks = previous_locks;

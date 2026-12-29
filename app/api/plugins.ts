@@ -1,5 +1,5 @@
 import {
-  Platform,
+  DeepLinks,
   Plugins,
   type ContributionKind,
   type InstalledPlugin,
@@ -32,7 +32,7 @@ export function uninstallPlugin(id: string): Promise<void> {
 export const plugins = {
   list: (): Promise<InstalledPlugins> => Plugins.list(),
   catalog: (): Promise<PluginCatalog> => Plugins.catalog(),
-  takePendingInstall: (): Promise<PluginInstallLink | null> => Platform.takePendingPluginInstall(),
+  takePendingInstall: (): Promise<PluginInstallLink | null> => DeepLinks.takePendingPluginInstall(),
   install: installPlugin,
   uninstall: uninstallPlugin,
 } as const

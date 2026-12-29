@@ -43,15 +43,33 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 
 Start in `native/src/`. The app registers its native modules and starts background work in `lib.rs`.
 
-- To expose a call to TSX, extend the domain in `routes/`. For a new domain, declare its module in `routes/mod.rs` and register it in `lib.rs`. Each `#[module]` is exported under `rencal/native`. DTOs derive `JsObject` or `PropEnum`, and `RpcError` maps to a `JsError` with a `.kind`. `nsh check` generates `.nsh/types/rencal/native.d.ts`.
+- `routes/` holds what TSX can call, one `#[module]` per domain, exported under `rencal/native`. See [adding a backend call](#adding-a-backend-call).
 - `state/` owns shared calendar state, the event cache and provider discovery. Filesystem watchers live in `watchers/`. `state_bridge.rs` turns state changes into typed `AppEvent`s that `host.rs` delivers to `Backend.onEvent`.
 - `plugins/` handles package storage, scanning, themes, fonts and views. Start in `plugins/installer/` for catalog browsing, downloads, release selection, staging and local checkouts. The native component that runs a view plugin lives in `plugins/view_host.rs`.
-- `platform/` handles desktop integration such as opening URLs and choosing window decorations. Keep OS-specific reminder delivery in `notifications/` and shared scheduling rules in `native/crates/reminder-core/`.
+- `platform/` handles desktop integration such as opening URLs and choosing window decorations. `platform/mod.rs` picks the running OS's version, and code only one OS can build goes in a file named after it, such as `platform/linux.rs`. Keep OS-specific reminder delivery in `notifications/` and shared scheduling rules in `native/crates/reminder-core/`.
+- `dev/` is the native half of `app/dev/`: annotate mode's screenshots.
 
 ### Adding a theme or view
 
 - For a built-in theme, copy `themes/nord.json`, set `name`, `appearance` and `vars`, then import it in `themes/manifest.ts` and add it to `builtins` in display order. Use the filename without `.json` as the key. Keep published IDs stable. Omarchy follows the desktop and has a separate fallback palette. `features/theming/` handles selection, persistence, external themes and fonts.
 - For a built-in view, create `views/<id>/` and register the component, source path and optional shortcuts in `views/manifest.ts`. The switcher, command palette and macOS menu use that list. `features/view-switching/` resolves and remembers the selection. `features/plugin-views/` hosts plugin views and handles their requests.
+
+### Adding a backend call
+
+1. Add the method to its domain's `#[module]` in `native/src/routes/`. For a new domain, declare its file in `routes/mod.rs` and register the module in `lib.rs`. DTOs derive `JsObject` or `PropEnum`, and `RpcError` maps to a `JsError` with a `.kind`.
+2. Run `nsh check`, which generates its declaration in `.nsh/types/rencal/native.d.ts`.
+3. Wrap it in the domain's file in `api/`, since the rest of the app can't call `rencal/native` directly, and export it through `api/index.ts`, or through `api/internal.ts` when only host orchestration needs it.
+
+### Adding a setting
+
+renCal's own settings live in its `config.toml`. `show_week_numbers` is a small one to copy:
+
+1. Add the field and its default to `RencalConfig` in `native/crates/rencal-config/src/lib.rs`, above the tables.
+2. Add its getter and setter to `native/src/routes/config.rs`, and wrap both in `api/settings.ts`.
+3. In `stores/settings.ts`, add its signal and accessor, load it in `refreshConfig`, and add a setter that updates the signal, saves, then emits `rencal-config-changed`.
+4. Add its control to a page in `features/settings/`. A new page also needs an entry in `NAV_ITEMS` (`SettingsSidebar.tsx`).
+
+The time format, default calendar, default reminders and calendar directory are caldir's settings, shared with its CLI, and go through `native/src/routes/caldir/`. What the app only remembers for itself, such as the hidden sidebar, goes in `@/platform/local-storage`.
 
 ### Other changes that span directories
 
