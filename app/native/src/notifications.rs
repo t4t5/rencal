@@ -5,7 +5,7 @@
 //! macOS/Windows always run in-process. macOS posts through
 //! `UNUserNotificationCenter` (`macos_notifications.rs`), whose click handler
 //! opens the clicked reminder's event. Windows has no notifier yet: reminders are logged.
-//! See `docs/notifications.md` for the design.
+//! See `crates/reminder-core/README.md` for the design.
 
 use std::path::PathBuf;
 

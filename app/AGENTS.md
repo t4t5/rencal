@@ -29,9 +29,9 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - `App.tsx` starts everything. `shell/` assembles the window, sidebar, header and overlays from views and features.
 - `views/` contains the built-in calendar views. Keep each view's rendering, layout and interactions together. Day and week share `week/`. Only code used by multiple views belongs in `views/shared/`. The SDK also ships `views/shared/layout/`.
 - `themes/` holds one JSON file per built-in palette. The app and website share `themes/manifest.ts`. The baseline tokens live in `theme.json`.
-- `features/`: a directory per capability, with its UI, state, helpers and tests together: `features/sync/` has the indicator, the confirmation dialog and the sync itself. To change something the user can name, start here.
+- `features/`: a directory per capability, with its UI, state, helpers and tests together: `features/sync/` has the indicator, the confirmation dialog and the sync itself. To change something the user can name, start here. Give a feature a `README.md` only when its behaviour isn't obvious from the code, as `features/event-editor/` has.
 - `stores/` holds state shared across the app, including loaded events, calendars, the active date, the clock, settings and sidebar visibility. State owned by a feature stays with it even if other features read it.
-- `models/`: calendar values and their rules (event identity, recurrence, event times, groups). Read `../docs/event-time-system.md` before changing event times. Use `EventTime` helpers from `@/models/event-time`.
+- `models/`: calendar values and their rules (event identity, recurrence, event times, groups). Read `models/event-time/README.md` before changing event times. Use `EventTime` helpers from `@/models/event-time`.
 - `api/`: the Rust bridge. `@/api` is the public client and `@/api/internal` is for host orchestration. `api/wire/` converts the backend's shapes to `models/` and back.
 - `platform/` holds infrastructure another NSH app could reuse, including storage, logging, the toast queue, `Temporal` and its `Zones` lookup. Keep calendar rules in `models/` and shared app state in `stores/`.
 - `ui/` contains reusable controls over `nsh/base` and their helpers. `ui/theme/` renders tokens, typography, motion and event colors. `icons/` and `fonts/` hold assets.

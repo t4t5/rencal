@@ -3,7 +3,7 @@
 //! NSH owns the center's delegate. renCal's reminders are not NSH's own
 //! notifications, so their clicks reach the foreign handler set in
 //! [`install`]. Calls to the center run on the main queue, as NSH's do.
-//! See `docs/notifications.md`.
+//! See `crates/reminder-core/README.md`.
 
 use std::sync::{Arc, Once, OnceLock};
 

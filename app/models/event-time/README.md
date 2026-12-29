@@ -58,8 +58,13 @@ When changing an event range, use `withDates(...)` from `app/models/cal-events.t
 
 ## Event timezone
 
-`eventTzid(et)` is the zone an event's wallclock is stored in: the event's own zone for `datetime_zoned`, otherwise the viewer's zone (floating and UTC values are edited in the viewer's clock). The timezone row in the event editor only appears when that zone differs from the viewer's, or after the user asks for it via "Add timezone".
+`eventTzid(et)` is the zone an event's wallclock is stored in: the event's own zone for `datetime_zoned`, otherwise the viewer's zone (floating and UTC values are edited in the viewer's clock).
 
-An event stored in another zone opens showing the viewer's clock (`withRangeViewerZone`: same instants, viewer's zone) with the time, date, and zone inputs locked, so an edit can't land in a zone the user isn't looking at. The zone row names the viewer's zone while locked, since that is the zone the shown times are in. Its switch button ("Switch to event's time zone to edit") flips the inputs to the stored wallclock and zone and unlocks them; the same button switches back. `DateTimeSelect` keeps this as the unlocked zone rather than a boolean so another event's zone starts locked even when the editor stays mounted between events.
+There are two ways to change a zone:
 
-Picking a zone calls `withEventTimeZone` / `withRangeTimeZone`, which keep the entered wallclock and change the instant: `09:00 Europe/Stockholm` becomes `09:00 Europe/London`, as on a Google/Apple Calendar form. A zone the user just picked is unlocked. `withViewerZone` / `withRangeViewerZone` are the opposite conversion (same instant, viewer's clock), used for seeding drafts and for the locked display above. Zone labels come from `timeZoneCity` and `timeZoneOffsetLabel`, e.g. `GMT+1 London`, with the offset evaluated at the event's date so DST is right.
+- `withEventTimeZone` / `withRangeTimeZone` keep the entered wallclock and change the instant: `09:00 Europe/Stockholm` becomes `09:00 Europe/London`, as on a Google/Apple Calendar form. Use them when the user picks a zone.
+- `withViewerZone` / `withRangeViewerZone` keep the instant and change the wallclock to the viewer's. Use them to seed drafts, or to show an event on the viewer's clock.
+
+Zone labels come from `timeZoneCity` and `timeZoneOffsetLabel`, e.g. `GMT+1 London`, with the offset evaluated at the event's date so DST is right.
+
+`app/features/event-editor/README.md` describes how the editor uses these.
