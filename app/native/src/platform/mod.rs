@@ -23,8 +23,8 @@ pub fn needs_native_decorations() -> bool {
     }
 }
 
-/// Whether the machine has a default route. Only Linux is checked; elsewhere
-/// it's assumed.
+/// Whether the machine has a default route. Only asked on Linux: elsewhere the
+/// UI goes by NSH's `network()`.
 pub fn is_online() -> bool {
     #[cfg(target_os = "linux")]
     {

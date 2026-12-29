@@ -3,16 +3,16 @@
  * it's applied too, unless a calendar would lose too many events at once, which
  * waits for the user. Runs on launch, on focus, and when calendars change.
  */
-import { effect, lifecycle, signal, untracked } from "nsh"
+import { effect, lifecycle, network, platform, signal, untracked } from "nsh"
 
 import { api, getErrorMessage, type SyncFailure, type SyncPreview } from "@/api"
-import { checkOnline as checkBackendOnline } from "@/api/internal"
+import { checkOnline } from "@/api/internal"
 import { calendars } from "@/stores/calendar"
 import { reloadEvents } from "@/stores/events"
 import { autoSyncEnabled } from "@/stores/settings"
 
 const MASS_DELETE_THRESHOLD = 10
-const ONLINE_CHECK_MS = 10_000
+const ROUTE_CHECK_MS = 10_000
 
 export type SyncState = "idle" | "checking" | "syncing"
 
@@ -21,7 +21,8 @@ const error = signal<string | null>(null)
 const failures = signal<SyncFailure[]>([])
 const previews = signal<SyncPreview[]>([])
 const massDelete = signal<SyncPreview[] | null>(null)
-const online = signal(true)
+// Linux only: `network()` always counts as online there, so the backend is asked.
+const hasRoute = signal(true)
 
 // Not a mirror of `status`: held while the mass-delete dialog is open, so syncs
 // don't pile up behind it.
@@ -34,7 +35,7 @@ export const syncError = () => error()
 export const syncFailures = () => failures()
 export const pendingPreviews = () => previews()
 export const pendingMassDelete = () => massDelete()
-export const isOnline = () => online()
+export const isOnline = () => network().online && hasRoute()
 
 async function runSync({ apply, manual = false }: { apply: boolean; manual?: boolean }) {
   const hasProvider = untracked(calendars).some((calendar) => calendar.provider !== null)
@@ -119,7 +120,7 @@ export function cancelMassDelete() {
   locked = false
 }
 
-const checkOnline = async () => online.set(await checkBackendOnline())
+const checkRoute = async () => hasRoute.set(await checkOnline())
 
 export function startSync() {
   // On launch, and whenever calendars change or the window gets the focus back.
@@ -132,6 +133,8 @@ export function startSync() {
     wasActive = active
     if (!lostFocus) void untracked(() => runSync({ apply }))
   })
-  void checkOnline()
-  setInterval(() => void checkOnline(), ONLINE_CHECK_MS)
+  if (platform.os === "linux") {
+    void checkRoute()
+    setInterval(() => void checkRoute(), ROUTE_CHECK_MS)
+  }
 }
