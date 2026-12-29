@@ -4,6 +4,8 @@ Build a calendar view for renCal on Linux and macOS with NSH 0.11, Node 22.12 or
 
 ## First view
 
+Build a view that counts events on the selected day. It follows the date as you navigate and counts events from visible calendars, excluding drafts and drag previews.
+
 Create a directory and save this as `rencal-plugin.toml`. Replace `alice` with the lowercase GitHub owner.
 
 ```toml
@@ -48,7 +50,7 @@ pnpm dlx @rencomputer/rencal-sdk@0.5.0 check
 pnpm dlx @rencomputer/rencal-sdk@0.5.0 build
 ```
 
-The CLI stages the runtime under `.nsh/sdk` on every invocation. Ignore `.nsh/` and `dist/` in Git. You can also install the SDK with `pnpm add -D -E @rencomputer/rencal-sdk@0.5.0` and use `pnpm exec rencal-sdk` for these commands.
+The build writes `dist/count.nsh.js`. The CLI stages the runtime under `.nsh/sdk` on every invocation. Ignore `.nsh/` and `dist/` in Git. You can also install the SDK with `pnpm add -D -E @rencomputer/rencal-sdk@0.5.0` and use `pnpm exec rencal-sdk` for these commands.
 
 Add the checkout's absolute path to the `plugins` array in `~/.config/rencal/plugins.toml`. Open **Count** in renCal's view switcher. After rebuilding, switch away and back. The plugin runs inside renCal and depends on its calendar context and time zone support.
 

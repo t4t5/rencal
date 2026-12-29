@@ -20,9 +20,9 @@ icon = "icons/example.svg"
 bin = "caldir-provider-example-{target}.tar.gz"
 ```
 
-- `slug` is the URI-friendly name of the provider (e.g. `google`, `fastmail`, `zoho`...)
-- `icon` is the logo or icon show for the provider.
-- `bin` is the name of the release archive that holds the binary.
+- `slug` identifies the provider in account settings and in the binary name. Use lowercase letters, digits and hyphens. renCal reserves `google`, `icloud`, `outlook`, `caldav` and `webcal` for built-in providers.
+- `icon` is an optional relative path to an SVG up to 64 KiB.
+- `bin` names the release archive. Include `{target}` exactly once and end the filename with `.tar.gz`.
 
 ## Release assets
 
@@ -34,4 +34,4 @@ Providers install from the latest stable GitHub release. Attach one archive per 
 | Linux aarch64 | `aarch64-unknown-linux-musl` or `aarch64-unknown-linux-gnu` |
 | macOS         | `aarch64-apple-darwin` or `x86_64-apple-darwin`             |
 
-Each archive must contain the `caldir-provider-<slug>` binary, at its root or inside one top-level folder.
+Each archive can be up to 64 MiB and must contain the `caldir-provider-<slug>` binary at its root or inside one top-level folder. renCal checks the SHA-256 digest GitHub provides for each asset.

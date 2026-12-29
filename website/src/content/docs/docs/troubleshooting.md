@@ -5,7 +5,7 @@ description: Common renCal problems and how to fix them.
 
 This page covers common issues when installing, launching, or syncing renCal.
 
-Start by [updating renCal](/docs/installation/#updating-rencal) and checking whether the problem still happens. You can find your version in **Settings → General → About**.
+Start by [updating renCal](/docs/installation/) and checking whether the problem still happens. You can find your version in **Settings → General → About**.
 
 ## renCal will not launch
 

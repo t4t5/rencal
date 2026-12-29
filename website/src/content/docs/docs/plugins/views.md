@@ -3,61 +3,17 @@ title: View plugins
 description: Build a custom calendar view for renCal on Linux and macOS and ship it alongside a Tauri view.
 ---
 
-View plugins add a calendar layout to the view switcher. The NSH app runs them on Linux and macOS. The older Tauri app loads React views.
+A view plugin adds a layout to renCal’s view switcher. The SDK gives your view the selected date, events from visible calendars, themed controls and the built-in event popover.
 
 ## Build a view
 
-Use Node 22.12 or later, pnpm and the NSH 0.11 CLI. Start a plugin directory with a `rencal-plugin.toml` file. Replace `alice` with your GitHub username in lowercase.
+Follow the [SDK tutorial](https://github.com/t4t5/rencal/blob/main/packages/sdk/README.md#first-view) to build **Count**, a view that shows how many events fall on the selected day. The tutorial includes the manifest, the NSH component and the commands to check and build it.
 
-```toml
-id = "alice.count"
-name = "Event count"
-description = "Count events on the selected day."
-min_rencal_version = "0.11.0"
-
-[[contributes.views]]
-id = "count"
-name = "Count"
-bundle = "dist/count.nsh.js"
-```
-
-Run the SDK in that directory to generate `nsh.json` and `tsconfig.json`. The CLI preserves existing configs. If you used an earlier NSH version, change the `nsh` field in your plugin's `nsh.json` to `"~0.11"`.
-
-```sh
-pnpm dlx @rencomputer/rencal-sdk@0.5.0 init
-```
-
-Add an `App.tsx` beside the manifest.
-
-```tsx
-import { activeDate, eventsInRange, mountView, typography } from "@rencomputer/rencal-sdk"
-import { Text, View } from "nsh"
-
-function Count() {
-  const events = eventsInRange(activeDate, () => activeDate().add({ days: 1 }))
-  const count = () => events().filter((event) => !event.transient).length
-  return (
-    <View class="flex-1 items-center justify-center bg-background text-foreground">
-      <Text class={typography.display()}>{count()}</Text>
-    </View>
-  )
-}
-
-mountView(Count)
-```
-
-The view follows the selected date. Its range starts on that date and ends just before the next one. The count includes events from visible calendars and excludes drafts and drag previews.
-
-```sh
-pnpm dlx @rencomputer/rencal-sdk@0.5.0 check
-pnpm dlx @rencomputer/rencal-sdk@0.5.0 build
-```
-
-[Load the checkout locally](/docs/plugins/create/#test-it-locally) and choose **Count** from the view switcher. After rebuilding, switch away and back to reload it. The [SDK](https://www.npmjs.com/package/@rencomputer/rencal-sdk) also provides time zone helpers, navigation, event popovers and themed controls.
+[Load the checkout locally](/docs/plugins/create/#test-it-locally) and choose **Count** in the view switcher. Change the date or hide a calendar to see the count update. After rebuilding, switch away and back to reload your view.
 
 ## Publish
 
-Attach `count.nsh.js` from `dist/` to a [GitHub release](/docs/plugins/publish/). The SDK embeds imported images in the bundle. Use a unique filename for each view and keep each script within 2 MiB.
+Attach the JavaScript bundle from `dist/` to a [GitHub release](/docs/plugins/publish/). For **Count**, the file is `count.nsh.js`. The SDK embeds imported images in the bundle. Use a unique filename for each view and keep each script within 2 MiB.
 
 ## Support Tauri during the transition
 
