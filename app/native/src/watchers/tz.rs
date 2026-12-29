@@ -11,7 +11,7 @@ use std::path::Path;
 use crate::host::AppHandle;
 use notify::RecursiveMode;
 
-use crate::fs_watch::{is_any_change, watch_debounced};
+use crate::watchers::fs::{is_any_change, watch_debounced};
 
 fn is_localtime(path: &Path) -> bool {
     path.file_name() == Some(OsStr::new("localtime"))

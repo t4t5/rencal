@@ -6,7 +6,7 @@ use crate::host::AppHandle;
 use notify::RecursiveMode;
 use nsh_core::element::{JsObject, PropEnum};
 
-use crate::fs_watch::{is_any_change, watch_debounced};
+use crate::watchers::fs::{is_any_change, watch_debounced};
 
 #[derive(Clone, Copy, Debug, PropEnum, PartialEq, Eq)]
 pub enum OmarchyMode {

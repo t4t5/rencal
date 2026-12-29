@@ -2,8 +2,8 @@ use nsh_core::element::JsError;
 use nsh_core::prelude::*;
 
 use crate::routes::error::{RpcError, RpcErrorKind};
+use crate::routes::{run_async, run_sync};
 use crate::skill_install::{self, Skill, SkillsStatus};
-use crate::{run_async, run_sync};
 
 /// Agent skill installation and status.
 #[module]

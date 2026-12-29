@@ -8,11 +8,9 @@ use crate::host::AppHandle;
 use notify::RecursiveMode;
 
 use crate::events::AppEvent;
-use crate::external_themes;
-use crate::external_views;
-use crate::fs_watch::{file_watch_dirs, is_any_change, watch_debounced};
-use crate::plugins::PluginManager;
+use crate::plugins::{PluginManager, themes, views};
 use crate::state::AppState;
+use crate::watchers::fs::{file_watch_dirs, is_any_change, watch_debounced};
 
 fn is_plugins_file(path: &Path) -> bool {
     path.file_name() == Some(OsStr::new("plugins.toml"))
@@ -36,11 +34,11 @@ async fn reconcile(app: &AppHandle, manager: &PluginManager, state: &AppState) {
     // This also refreshes Settings > Plugins, including parse or network
     // errors that did not result in a package-directory change.
     AppEvent::ExternalThemesChanged {
-        payload: external_themes::scan(),
+        payload: themes::scan(),
     }
     .emit(app);
     AppEvent::ExternalViewsChanged {
-        payload: external_views::scan(),
+        payload: views::scan(),
     }
     .emit(app);
 }

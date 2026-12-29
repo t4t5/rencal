@@ -5,7 +5,7 @@ use crate::plugins::{
     InstalledPlugins, PluginCatalog, PluginInspection, PluginInstallError, PluginInstallErrorKind,
 };
 use crate::routes::error::{RpcError, RpcErrorKind};
-use crate::run_async;
+use crate::routes::run_async;
 
 /// Plugin catalog, listing, installation, and removal.
 #[module]

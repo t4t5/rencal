@@ -9,7 +9,7 @@ use crate::host::AppHandle;
 use notify::RecursiveMode;
 use rencal_config::RencalConfig;
 
-use crate::fs_watch::{is_any_change, watch_debounced};
+use crate::watchers::fs::{is_any_change, watch_debounced};
 
 fn is_config_file(path: &Path) -> bool {
     path.file_name() == Some(OsStr::new("config.toml"))

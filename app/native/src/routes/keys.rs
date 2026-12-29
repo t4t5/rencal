@@ -3,7 +3,7 @@ use nsh_core::prelude::*;
 
 use crate::keys::{self, KeyEdit, KeysSnapshot};
 use crate::routes::error::{RpcError, RpcErrorKind};
-use crate::run_sync;
+use crate::routes::run_sync;
 
 // get: the user's bindings from keys.toml; `keys-changed` reports later edits.
 // edit: change entries (Settings → Shortcuts) and return the new bindings.

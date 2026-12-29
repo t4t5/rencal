@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use notify::RecursiveMode;
 
-use crate::fs_watch::{FsWatch, is_content_change, watch_debounced};
 use crate::state::AppState;
+use crate::watchers::fs::{FsWatch, is_content_change, watch_debounced};
 
 /// Wait before reopening a watch that could not be opened or that ended.
 const REOPEN_DELAY: Duration = Duration::from_secs(5);

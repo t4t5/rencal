@@ -55,7 +55,7 @@ type HostProps = {
   navigate: WireNavigate | null
 }
 
-// `native/src/plugin_view.rs`: the plugin's bundle in an engine of its own.
+// `native/src/plugins/view_host.rs` runs the plugin's bundle in its own engine.
 const PluginHost = nativeComponent<HostProps, { request: PluginRequest }>("rencal.plugin-view", {
   props: ["source", "theme", "context", "events", "navigate"],
   events: ["request"],

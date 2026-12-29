@@ -213,7 +213,7 @@ export function applyTheme(overrides: Vars, mode: Appearance) {
 export function themeColors(overrides: Vars, mode: Appearance): Promise<Vars> {
   const file = JSON.stringify(themeFile(overrides, mode))
   // Looked up, not imported: the SDK bundles this file. Settings only; view
-  // plugins' engines have no `Backend` (`plugin_view.rs`).
+  // plugins' engines have no `Backend` (`plugins/view_host.rs`).
   const { Backend } = nativeModule<{
     Backend: { themeColors(json: string, dark: boolean): Promise<Vars> }
   }>("rencal/native")

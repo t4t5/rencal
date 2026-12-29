@@ -183,7 +183,7 @@ fn send_tauri_launch(path: &std::path::Path, args: &[String]) -> std::io::Result
     socket.set_write_timeout(Some(timeout))?;
     socket.set_read_timeout(Some(timeout))?;
     // Tauri reads newline-separated URLs to EOF. An empty message just focuses it.
-    socket.write_all(crate::launch_urls(args).join("\n").as_bytes())?;
+    socket.write_all(crate::deep_links::launch_urls(args).join("\n").as_bytes())?;
     socket.shutdown(Shutdown::Write)?;
     let mut ack = [0];
     Ok(socket.read(&mut ack)? == 1 && ack == *b"1")

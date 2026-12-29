@@ -128,7 +128,7 @@ async fn run_connect_step(
                 RpcError::new(RpcErrorKind::InvalidInput, format!("Invalid auth URL: {e}"))
             })?;
 
-            crate::host::open_url(auth_url.as_str()).map_err(|e| {
+            crate::platform::open_url(auth_url.as_str()).map_err(|e| {
                 RpcError::new(
                     RpcErrorKind::Internal,
                     format!("Failed to open browser: {e}"),
@@ -192,7 +192,7 @@ async fn run_connect_step(
                 )
             })?;
 
-            crate::host::open_url(auth_url.as_str()).map_err(|e| {
+            crate::platform::open_url(auth_url.as_str()).map_err(|e| {
                 RpcError::new(
                     RpcErrorKind::Internal,
                     format!("Failed to open browser: {e}"),

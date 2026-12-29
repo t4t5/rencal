@@ -2,7 +2,7 @@ use nsh_core::element::JsError;
 use nsh_core::prelude::*;
 
 use crate::control::{CommandOutcome, CommandRequest};
-use crate::run_sync;
+use crate::routes::run_sync;
 
 // `rencal do` requests. take_pending: drain the queue (`command-requested`
 // signals new ones); respond: report a request's outcome.

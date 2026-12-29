@@ -5,10 +5,10 @@
 
 use nsh_core::element::JsObject;
 
-use crate::external_themes::ExternalThemesSnapshot;
-use crate::external_views::ExternalViewsSnapshot;
 use crate::keys::KeysSnapshot;
-use crate::omarchy::OmarchyColors;
+use crate::platform::omarchy::OmarchyColors;
+use crate::plugins::themes::ExternalThemesSnapshot;
+use crate::plugins::views::ExternalViewsSnapshot;
 use crate::routes::caldir::CaldirSettings;
 use crate::routes::config::ThemeSettings;
 

@@ -5,6 +5,7 @@
 //! [`install`]. Calls to the center run on the main queue, as NSH's do.
 //! See `crates/reminder-core/README.md`.
 
+use std::path::Path;
 use std::sync::{Arc, Once, OnceLock};
 
 use block2::RcBlock;
@@ -20,7 +21,7 @@ use objc2_user_notifications::{
     UNNotificationSound, UNUserNotificationCenter,
 };
 use parking_lot::Mutex;
-use reminder_core::ReminderNotification;
+use reminder_core::{Notifier, ReminderNotification};
 
 use crate::events::AppEvent;
 use crate::host::AppHandle;
@@ -129,8 +130,17 @@ fn request_authorization() {
         );
 }
 
+pub(super) struct MacOsNotifier;
+
+impl Notifier for MacOsNotifier {
+    // A bundled app's notifications already carry the app icon.
+    fn notify(&self, reminder: &ReminderNotification, _icon: Option<&Path>) {
+        post(reminder);
+    }
+}
+
 /// Posts `reminder` for immediate delivery. Non-blocking.
-pub fn post(reminder: &ReminderNotification) {
+fn post(reminder: &ReminderNotification) {
     if !is_bundled() {
         log::info!(
             "reminder (not shown in unbundled build): {}",

@@ -14,7 +14,7 @@ let zones: NativeZones | undefined
 /**
  * `Zones`, looked up rather than imported: the SDK runs `platform/temporal.ts` and
  * `models/event-time` on it, and plugin bundles can't import `rencal/native`.
- * It's the one export of it view plugins' engines keep (`plugin_view.rs`).
+ * It's the one export of it view plugins' engines keep (`plugins/view_host.rs`).
  */
 export const nativeZones = (): NativeZones =>
   (zones ??= nativeModule<{ Zones: NativeZones }>("rencal/native").Zones)

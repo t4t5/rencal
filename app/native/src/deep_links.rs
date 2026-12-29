@@ -145,6 +145,18 @@ pub fn parse_event_deep_link(raw: &str) -> Result<EventDeepLink, String> {
     })
 }
 
+/// The `rencal:` links and `.ics` files among a launch's arguments, as URLs.
+pub fn launch_urls(args: &[String]) -> Vec<String> {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let mut urls: Vec<String> = args
+        .iter()
+        .filter(|arg| arg.starts_with("rencal:"))
+        .cloned()
+        .collect();
+    urls.extend(ics_file_urls(args, &cwd));
+    urls
+}
+
 fn is_ics_path(path: &Path) -> bool {
     path.extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("ics"))

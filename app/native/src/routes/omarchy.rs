@@ -1,8 +1,8 @@
 use nsh_core::element::JsError;
 use nsh_core::prelude::*;
 
-use crate::omarchy::{self, OmarchyColors};
-use crate::run_sync;
+use crate::platform::omarchy::{self, OmarchyColors};
+use crate::routes::run_sync;
 
 /// Omarchy desktop theme palette integration.
 #[module]

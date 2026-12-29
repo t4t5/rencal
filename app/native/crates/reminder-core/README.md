@@ -1,8 +1,8 @@
 # Notifications
 
-The reminder loop in `app/native/crates/reminder-core/` scans caldir for events with VALARMs, records delivered reminder keys and sends desktop notifications. Release builds start the loop in `app/native/src/lib.rs` unless the Linux systemd user service is already handling reminders. Development builds leave the installed service alone.
+The reminder loop in `app/native/crates/reminder-core/` scans caldir for events with VALARMs, records delivered reminder keys and sends desktop notifications. Release builds start the loop in `app/native/src/notifications/mod.rs` unless the Linux systemd user service is already handling reminders. Development builds leave the installed service alone.
 
-- On macOS, the signed application posts through `UNUserNotificationCenter` in `app/native/src/macos_notifications.rs`.
+- On macOS, the signed application posts through `UNUserNotificationCenter` in `app/native/src/notifications/macos.rs`.
 - On Linux, `rencal-notifierd` and the in-app fallback both use `notify-send`.
 
 To exercise an installed build, `just test-notification` creates an event in the active calendar with a reminder due in one minute.
@@ -11,7 +11,7 @@ To exercise an installed build, `just test-notification` creates an event in the
 
 Every reminder carries a `rencal://event?uid=...` link with a recurrence ID for individual occurrences. NSH handles opening and forwarding links to a running app.
 
-- On macOS NSH owns the notification center's delegate. Reminders are not NSH's own notifications, so their clicks go to the foreign notification handler that `macos_notifications::install` registers from the native module's entry, on the main thread before launch. NSH holds a click that launched the app until the handler exists, and the handler holds the event URL until the backend has loaded, then queues it as a deep link. The URL also identifies the notification, so a later reminder for the same event replaces it.
+- On macOS NSH owns the notification center's delegate. Reminders are not NSH's own notifications, so their clicks go to the foreign notification handler that `notifications::macos::install` registers from the native module's entry, on the main thread before launch. NSH holds a click that launched the app until the handler exists, and the handler holds the event URL until the backend has loaded, then queues it as a deep link. The URL also identifies the notification, so a later reminder for the same event replaces it.
 - On Linux the default action opens the URL with `gio open` or `xdg-open`. Older versions of `notify-send` without action support still display the reminder.
 
 ### macOS testing

@@ -1,6 +1,6 @@
 /*
  * What renCal and a view plugin say to each other, as JSON. The plugin runs
- * in an engine of its own (`native/src/plugin_view.rs`), so nothing crosses
+ * in an engine of its own (`native/src/plugins/view_host.rs`), so nothing crosses
  * but these messages: renCal sends `theme`, `context`, `events` and `navigate`
  * as host events, and the plugin calls `rencal.<name>` for each `PluginRequest`.
  *

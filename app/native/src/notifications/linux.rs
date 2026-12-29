@@ -7,6 +7,11 @@
 
 const NOTIFIERD_SERVICE: &str = "rencal-notifierd.service";
 
+pub fn prepare_daemon() {
+    enable_notifierd_if_needed();
+    restart_notifierd_if_upgraded();
+}
+
 /// Package installs (deb/rpm/AUR) drop the daemon's unit file at
 /// `/usr/lib/systemd/user/rencal-notifierd.service` but each user still has to
 /// enable it once. Detect that state on launch and enable+start automatically.
@@ -14,7 +19,7 @@ const NOTIFIERD_SERVICE: &str = "rencal-notifierd.service";
 /// Skipped if the unit isn't visible to systemctl at all (dev builds, manual
 /// AppImage runs, or non-systemd systems): users in those flows install via
 /// `just install-notifierd` or accept the in-process fallback.
-pub fn enable_notifierd_if_needed() {
+fn enable_notifierd_if_needed() {
     let status = std::process::Command::new("systemctl")
         .args(["--user", "is-enabled", "--quiet", NOTIFIERD_SERVICE])
         .status();
@@ -37,7 +42,7 @@ pub fn enable_notifierd_if_needed() {
 /// Package upgrades replace the daemon's binary but leave the old process
 /// running, and it may fail to parse the new app's config on every tick. Newer
 /// daemons restart themselves; this catches ones that predate that.
-pub fn restart_notifierd_if_upgraded() {
+fn restart_notifierd_if_upgraded() {
     let Some(pid) = notifierd_main_pid() else {
         return;
     };
@@ -56,7 +61,7 @@ pub fn restart_notifierd_if_upgraded() {
 ///
 /// If the systemd daemon is active, it is the single reminder source and the
 /// GUI must stay quiet to avoid duplicate notifications.
-pub fn should_run_in_process_reminders() -> bool {
+pub(super) fn should_run_in_process_reminders() -> bool {
     !is_notifierd_active()
 }
 

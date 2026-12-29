@@ -1,5 +1,5 @@
 //! View plugins: the NSH bundles of installed plugin views, each run in an
-//! engine of its own by `rencal.plugin-view` (`plugin_view.rs`).
+//! engine of its own by `rencal.plugin-view` (`view_host.rs`).
 
 use std::path::{Component, Path, PathBuf};
 

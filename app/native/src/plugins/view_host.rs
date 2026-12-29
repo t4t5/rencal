@@ -11,8 +11,8 @@
 //! The app talks to it through props and events. `source` loads the bundle,
 //! and every other prop goes to the plugin as a host event of its name
 //! (`host.on("context", ...)`). The plugin's `host.call("rencal.<name>", data)`
-//! comes back as an `onRequest` event with `{ name, data }`. `../sdk` is the
-//! plugin's side of this, and `../sdk/protocol.ts` what crosses.
+//! comes back as an `onRequest` event with `{ name, data }`. `app/sdk` is the
+//! plugin's side of this, and `app/sdk/protocol.ts` what crosses.
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -74,9 +74,9 @@ impl StorageBackend for RefusedStorage {
     }
 }
 
-/// Reads a plugin bundle up to [`crate::plugins::installer::SCRIPT_FILE_LIMIT`].
+/// Reads a plugin bundle up to [`crate::plugins::SCRIPT_FILE_LIMIT`].
 fn read_bundle(path: &Path) -> Result<String, String> {
-    let limit = crate::plugins::installer::SCRIPT_FILE_LIMIT;
+    let limit = crate::plugins::SCRIPT_FILE_LIMIT;
     let file = std::fs::File::open(path).map_err(|err| err.to_string())?;
     let metadata = file.metadata().map_err(|err| err.to_string())?;
     if !metadata.is_file() {
@@ -225,7 +225,7 @@ impl PluginView {
             log::warn!("{COMPONENT}: `source` needs `bundle` and `pluginId`");
             return;
         };
-        let path = match crate::external_views::installed_bundle(plugin_id, bundle) {
+        let path = match super::views::installed_bundle(plugin_id, bundle) {
             Ok(path) => path,
             Err(err) => {
                 log::warn!("{COMPONENT}: refused `source`: {err}");
@@ -384,11 +384,7 @@ mod tests {
         assert_eq!(read_bundle(&ok).unwrap(), "mount(() => null)");
 
         let huge = temp.path().join("huge.js");
-        std::fs::write(
-            &huge,
-            vec![b'a'; crate::plugins::installer::SCRIPT_FILE_LIMIT + 1],
-        )
-        .unwrap();
+        std::fs::write(&huge, vec![b'a'; crate::plugins::SCRIPT_FILE_LIMIT + 1]).unwrap();
         assert!(read_bundle(&huge).is_err());
     }
 }

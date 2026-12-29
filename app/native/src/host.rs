@@ -1,6 +1,4 @@
-//! What the backend needs from the app around it: a way to tell the UI that
-//! something happened and a way to open URLs. `Backend.onEvent` delivers the
-//! events to TSX.
+//! The event channel between the backend and `Backend.onEvent`.
 
 use std::sync::LazyLock;
 
@@ -24,17 +22,4 @@ impl AppHandle {
 
 pub fn subscribe() -> broadcast::Receiver<AppEvent> {
     EVENTS.subscribe()
-}
-
-/// Opens `url` in the user's browser.
-pub fn open_url(url: &str) -> std::io::Result<()> {
-    let opener = if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    std::process::Command::new(opener)
-        .arg(url)
-        .spawn()
-        .map(drop)
 }

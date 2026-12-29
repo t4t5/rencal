@@ -25,7 +25,7 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 
 ## Layout
 
-- `native/`: the backend, a workspace of its own: `crates/` holds the config, reminder and plugin contract crates, the plugin indexer and the reminder daemon. `providers/` is where `just providers` puts caldir's provider binaries. Each domain in `routes/` is a typed `#[module]` exported under `rencal/native` (DTOs derive `JsObject` / `PropEnum`, errors map `RpcError` to `JsError` carrying `.kind`, and `nsh check` generates `.nsh/types/rencal/native.d.ts` automatically). `host.rs` is how it reaches the UI: typed `AppEvent`s out via `Backend.onEvent`, URLs opened.
+- `native/` is the Rust workspace. The [native backend](#native-backend) lives in `src/`. The config, reminder and plugin contract crates, plugin indexer and reminder daemon live in `crates/`. `just providers` puts caldir’s provider binaries in `providers/`.
 - `App.tsx` starts everything. `shell/` assembles the window, sidebar, header and overlays from views and features.
 - `views/` contains the built-in calendar views. Keep each view's rendering, layout and interactions together. Day and week share `week/`. Only code used by multiple views belongs in `views/shared/`. The SDK also ships `views/shared/layout/`.
 - `themes/` holds one JSON file per built-in palette. The app and website share `themes/manifest.ts`. The baseline tokens live in `theme.json`.
@@ -38,6 +38,15 @@ A cold Rust build here takes 6+ minutes on every core; a warm one, seconds. Keep
 - `sdk/`: what view plugins import. `../scripts/build-sdk.mjs` ships every file it reaches.
 - `dev/annotate/`: annotate mode and the regions it names.
 - `packaging/`: `linux/` and `macos/` build the distributed packages, `icons/` has the desktop icons. `packaging/macos/package.sh` builds, signs and notarizes the macOS app, DMG and update archive.
+
+### Native backend
+
+Start in `native/src/`. The app registers its native modules and starts background work in `lib.rs`.
+
+- To expose a call to TSX, extend the domain in `routes/`. For a new domain, declare its module in `routes/mod.rs` and register it in `lib.rs`. Each `#[module]` is exported under `rencal/native`. DTOs derive `JsObject` or `PropEnum`, and `RpcError` maps to a `JsError` with a `.kind`. `nsh check` generates `.nsh/types/rencal/native.d.ts`.
+- `state/` owns shared calendar state, the event cache and provider discovery. Filesystem watchers live in `watchers/`. `state_bridge.rs` turns state changes into typed `AppEvent`s that `host.rs` delivers to `Backend.onEvent`.
+- `plugins/` handles package storage, scanning, themes, fonts and views. Start in `plugins/installer/` for catalog browsing, downloads, release selection, staging and local checkouts. The native component that runs a view plugin lives in `plugins/view_host.rs`.
+- `platform/` handles desktop integration such as opening URLs and choosing window decorations. Keep OS-specific reminder delivery in `notifications/` and shared scheduling rules in `native/crates/reminder-core/`.
 
 ### Adding a theme or view
 

@@ -11,8 +11,8 @@ use notify::RecursiveMode;
 use nsh_core::element::JsObject;
 use rencal_config::RencalConfig;
 
-use crate::fs_watch::{is_any_change, watch_debounced};
 use crate::plugins::{self, Appearance, FontStyle, MANIFEST_FILE};
+use crate::watchers::fs::{is_any_change, watch_debounced};
 
 #[derive(Clone, Debug, JsObject)]
 #[prop(tag = "kind")]
@@ -346,13 +346,13 @@ fn load_fonts_from(
                 ),
             )
         })?;
-        if bytes.len() > plugins::installer::FONT_FILE_LIMIT {
+        if bytes.len() > plugins::FONT_FILE_LIMIT {
             return Err(ExternalThemeFontError::new(
                 ExternalThemeFontErrorKind::InvalidPackage,
                 format!(
                     "active-theme font {:?} exceeds the {} byte limit",
                     font.file,
-                    plugins::installer::FONT_FILE_LIMIT
+                    plugins::FONT_FILE_LIMIT
                 ),
             ));
         }
@@ -366,13 +366,14 @@ fn load_fonts_from(
             ));
         }
         let style: FontStyle = font.style.into();
-        let data = crate::plugin_fonts::as_declared(&bytes, &font.family, font.weight, style)
-            .map_err(|error| {
+        let data = super::fonts::as_declared(&bytes, &font.family, font.weight, style).map_err(
+            |error| {
                 ExternalThemeFontError::new(
                     ExternalThemeFontErrorKind::InvalidPackage,
                     format!("active-theme font {:?}: {error}", font.file),
                 )
-            })?;
+            },
+        )?;
         fonts.push(ExternalThemeFont {
             family: font.family,
             weight: font.weight,
@@ -430,7 +431,7 @@ pub async fn run_watcher(app: AppHandle) {
         }
         AppEvent::ExternalThemesChanged { payload: scan() }.emit(&app);
         AppEvent::ExternalViewsChanged {
-            payload: crate::external_views::scan(),
+            payload: super::views::scan(),
         }
         .emit(&app);
     }
@@ -618,7 +619,7 @@ appearance = "dark"
         let corrupt = load_fonts_from(temp.path(), "alice.dusk/dark").unwrap_err();
         assert_eq!(corrupt.kind, ExternalThemeFontErrorKind::InvalidPackage);
 
-        let mut oversized = vec![0; crate::plugins::installer::FONT_FILE_LIMIT + 1];
+        let mut oversized = vec![0; crate::plugins::FONT_FILE_LIMIT + 1];
         oversized[..4].copy_from_slice(b"wOF2");
         std::fs::write(path, oversized).unwrap();
         let oversized = load_fonts_from(temp.path(), "alice.dusk/dark").unwrap_err();

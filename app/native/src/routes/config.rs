@@ -5,7 +5,7 @@ use nsh_core::element::{JsError, JsObject, PropEnum};
 use nsh_core::prelude::*;
 use rencal_config::{MAX_EXTRA_TIME_ZONES, RencalConfig};
 
-use crate::run_sync;
+use crate::routes::run_sync;
 
 /// Native bridge mirror of `rencal_config::FirstDayOfWeek` (the config crate stays free
 /// of `nsh-core` so the notifier daemon can depend on it).

@@ -47,8 +47,8 @@ pub use types::{
 use nsh_core::element::JsError;
 use nsh_core::prelude::*;
 
+use crate::routes::{run_async, run_sync};
 use crate::state::ProviderInfo;
-use crate::{run_async, run_sync};
 
 /// Calendar, event, provider, sync, and caldir configuration operations.
 #[module]

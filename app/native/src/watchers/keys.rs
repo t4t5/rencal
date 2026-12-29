@@ -9,8 +9,8 @@ use notify::RecursiveMode;
 use rencal_config::RencalConfig;
 
 use crate::events::AppEvent;
-use crate::fs_watch::{file_watch_dirs, is_any_change, watch_debounced};
 use crate::keys::{self, KEYS_FILE};
+use crate::watchers::fs::{file_watch_dirs, is_any_change, watch_debounced};
 
 fn is_keys_file(path: &Path) -> bool {
     path.file_name() == Some(OsStr::new(KEYS_FILE))

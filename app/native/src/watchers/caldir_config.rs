@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use notify::RecursiveMode;
 
-use crate::fs_watch::{is_any_change, watch_debounced};
 use crate::state::AppState;
+use crate::watchers::fs::{is_any_change, watch_debounced};
 
 pub async fn run_watcher(state: Arc<AppState>) {
     let config_path = state.caldir_config_path().to_path_buf();
