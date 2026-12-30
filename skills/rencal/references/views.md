@@ -1,6 +1,6 @@
 # Custom calendar views
 
-For Linux and macOS use Node 22.12+, NSH 0.11 and renCal SDK 0.5.0. Check the target before porting an existing view. Tauri uses React SDK 0.4.0.
+For Linux and macOS use Node 22.12+, NSH 0.12 and renCal SDK 0.5.0. Check the target before porting an existing view. Tauri uses React SDK 0.4.0.
 
 ## Create a view
 
@@ -12,7 +12,7 @@ Run once in the plugin directory.
 pnpm dlx @rencomputer/rencal-sdk@0.5.0 init
 ```
 
-Keep `nsh.json` and `tsconfig.json` in Git. Ignore `.nsh/` and `dist/`. The CLI preserves existing configs, so set `"nsh": "~0.11"` when upgrading.
+Keep `nsh.json` and `tsconfig.json` in Git. Ignore `.nsh/` and `dist/`. The CLI preserves existing configs, so set `"nsh": "~0.12"` when upgrading.
 
 Call `mountView(YourComponent)` in `App.tsx` beside `nsh.json`. For multiple views, use a separate `<view-id>.tsx` per bundle.
 
