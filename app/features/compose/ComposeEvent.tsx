@@ -71,7 +71,6 @@ export function ComposeEventInner(props: {
         onChangeDateTime={({ start, end }) => updateDraft({ start, end })}
         availability={draftEvent().availability}
         onAvailabilityChange={(availability) => updateDraft({ availability })}
-        allDay={isAllDay(draftEvent().start)}
         onAllDayChange={changeAllDay}
         location={draftEvent().location}
         onLocationChange={(location) => updateDraft({ location: location || null })}

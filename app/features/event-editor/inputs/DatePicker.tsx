@@ -9,6 +9,8 @@ export function DatePicker(props: DatePickerProps) {
     <BaseDatePicker
       date={props.date}
       setDate={props.setDate}
+      accessibilityLabel={props.accessibilityLabel}
+      compact={props.compact}
       addon={props.addon}
       class={props.class}
       readOnly={props.readOnly}

@@ -91,16 +91,17 @@ export function withRangeDisplayEndDate(
     return { start: range.start, end: allDayDate(clamped.add({ days: 1 })) }
   }
 
-  return { start: range.start, end: withEventDate(range.end, pickedDate) }
+  const end = withEventDate(range.end, pickedDate)
+  if (
+    instantForOrdering(end).epochMilliseconds < instantForOrdering(range.start).epochMilliseconds
+  ) {
+    return range
+  }
+  return { start: range.start, end }
 }
 
 export function displayEndDate(range: EventTimeRange): Temporal.PlainDate {
   return dateInEventZone(isAllDay(range.start) ? addDays(range.end, -1) : range.end)
-}
-
-export function shouldShowDisplayEndDate(range: EventTimeRange): boolean {
-  if (isAllDay(range.start)) return true
-  return !dateInEventZone(range.start).equals(dateInEventZone(range.end))
 }
 
 export function withRangeTimeZone(range: EventTimeRange, tzid: string): EventTimeRange {

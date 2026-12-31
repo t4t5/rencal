@@ -159,7 +159,6 @@ export function EditEvent(props: {
         onChangeDateTime={({ start, end }) => dirty.set(withDates(dirty(), start, end))}
         availability={dirty().availability}
         onAvailabilityChange={(availability) => update({ availability })}
-        allDay={isAllDay(dirty().start)}
         onAllDayChange={changeAllDay}
         location={dirty().location}
         onLocationChange={(location) => update({ location: location || null })}

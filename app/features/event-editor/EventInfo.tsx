@@ -1,7 +1,6 @@
 import { type JSX, View } from "nsh"
 import type { RRule, RRuleSet } from "rrule"
 
-import { AllDayCheckbox } from "@/features/event-editor/inputs/AllDayCheckbox"
 import { AttendeesDisplay } from "@/features/event-editor/inputs/AttendeesDisplay"
 import { AvailabilitySelect } from "@/features/event-editor/inputs/AvailabilitySelect"
 import { CalendarSelect } from "@/features/event-editor/inputs/CalendarSelect"
@@ -93,7 +92,6 @@ export function EventInfo(props: {
   onChangeDateTime: (range: DateTimeRange) => void
   availability: EventAvailability
   onAvailabilityChange: (availability: EventAvailability) => void
-  allDay: boolean
   onAllDayChange: (checked: boolean) => void
   location?: string | null
   onLocationChange: (location: string) => void
@@ -175,14 +173,8 @@ export function EventInfo(props: {
             end={props.end}
             readOnly={props.readonly}
             onChange={props.onChangeDateTime}
+            onAllDayChange={props.onAllDayChange}
           />
-          <If when={canEdit() || props.allDay}>
-            <AllDayCheckbox
-              checked={props.allDay}
-              onCheckedChange={props.onAllDayChange}
-              readOnly={props.readonly}
-            />
-          </If>
           <If when={canEdit() || props.recurrence}>
             <RepeatSelect
               value={props.recurrence}

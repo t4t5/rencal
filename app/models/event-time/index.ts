@@ -67,7 +67,6 @@ export {
   coversFullDay,
   displayEndDate,
   normalizeAllDayRange,
-  shouldShowDisplayEndDate,
   withRangeDisplayEndDate,
   withRangeEndWallclockTime,
   withRangeStartDate,

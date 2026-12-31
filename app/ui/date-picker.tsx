@@ -6,6 +6,7 @@ import { typography } from "@/ui/theme"
 import {
   epochDay,
   type FirstDayOfWeek,
+  formatDayMonth,
   formatMonth,
   formatShortDate,
   isoWeekNumber,
@@ -34,6 +35,8 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => ({
 export type DatePickerProps = {
   date: Temporal.PlainDate
   setDate: (date: Temporal.PlainDate) => void
+  accessibilityLabel?: string
+  compact?: boolean
   addon?: JSX.Element
   class?: string
   readOnly?: boolean
@@ -202,7 +205,7 @@ export function DatePicker(props: DatePickerProps & CalendarOptions) {
       popupClass="p-3"
       trigger={
         <View
-          accessibilityLabel="Date"
+          accessibilityLabel={props.accessibilityLabel ?? "Date"}
           class={cn(
             "h-(--control-height) flex-row items-center gap-2 rounded-(--radius-md) border border-transparent px-2",
             !props.readOnly &&
@@ -212,7 +215,9 @@ export function DatePicker(props: DatePickerProps & CalendarOptions) {
         >
           {props.addon}
           <Text class={cn(typography.body(), "text-foreground")}>
-            {formatShortDate(props.date)}
+            {props.compact && props.date.year !== props.today.year
+              ? formatDayMonth(props.date)
+              : formatShortDate(props.date)}
           </Text>
         </View>
       }

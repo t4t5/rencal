@@ -29,7 +29,7 @@ export function SheetEvent() {
         else setActiveEventKey(null)
       }}
       backdropClass="bg-overlay"
-      popupClass="w-3/4 max-w-sm border-l border-border bg-background shadow-lg"
+      popupClass="w-3/4 min-w-72 max-w-sm border-l border-border bg-background shadow-lg"
     >
       <Scroll
         ref={inspectable("Event sheet", "features/event-editor/SheetEvent.tsx", { floating: true })}
