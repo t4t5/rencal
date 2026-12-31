@@ -1,6 +1,6 @@
 # renCal
 
-Use pnpm. See [Development](README.md#development) for setup and commands. Read the conventions for the [app](app/AGENTS.md) or [website](website/AGENTS.md) before editing it.
+Use pnpm. Run `just` to list commands. Read the conventions for the [app](app/AGENTS.md) or [website](website/AGENTS.md) before editing it.
 
 ## Development
 

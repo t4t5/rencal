@@ -77,33 +77,13 @@ See the [renCal documentation](https://rencal.org/docs/installation/).
 | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | ![Connect account](https://github.com/user-attachments/assets/24899b23-d64f-4395-96e7-ca4acc14a4e9) | ![Theme selector](https://github.com/user-attachments/assets/86f0460f-6e71-48f4-b78a-8cfad3b602ab) |
 
-## Development
+## Contributing
 
-Install Rust, Node.js (see `.node-version`), pnpm, Python 3, [just](https://just.systems/) and the [NSH CLI](https://github.com/longbridge/nsh/releases) pinned in `app/nsh-tools.json`. On Linux, install the GTK 4.14+ development files. Run these commands from the repository root.
+Install Rust, Node.js, pnpm, [just](https://just.systems/) and the [NSH CLI](https://github.com/longbridge/nsh/releases), then open the app with mock calendars:
 
 ```bash
 just install
 just demo
 ```
 
-The demo generates mock calendars. Use `just dev` to open your own calendars. Both commands download and verify the pinned Caldir providers on first use, then reuse `app/native/providers/`.
-
-| Command              | Purpose                                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `just check`         | Check Rust, native bindings, TypeScript, lint and unused exports                                                  |
-| `just test-rust`     | Run backend unit tests against a private calendar without the headless app runner                                 |
-| `just test-ts`       | Run the headless TS suite against a private calendar without running Rust tests                                   |
-| `just test`          | Run the Rust and TS suites against a private calendar                                                             |
-| `just test 'flow:'`  | Run only the event editing flows                                                                                  |
-| `just build`         | Compile the app bundle into `app/.nsh/out/`                                                                       |
-| `just package-linux` | Build and verify the [Linux packages](app/packaging/linux/README.md)                                              |
-| `just package-macos` | Sign and notarize the macOS app, DMG and update archive using [Apple credentials](app/packaging/macos/package.sh) |
-| `just test-sdk`      | Pack and test the [view SDK](packages/sdk/README.md)                                                              |
-
-Use `just test`, `just test-ts` or `just test-rust` for app tests. Running `nsh test` directly can write to your real calendars. Filter backend tests with `just test-rust control::`. For CLI or sibling crate tests, pass the target after the filter, as in `just test-rust no_arguments rencal` or `just test-rust theme rencal-config`. To test all Rust crates together as CI does, run `just test-rust "" workspace`.
-
-In linked worktrees outside CI, checks and tests default to two Cargo build jobs, two Rust test threads and two NSH test workers. Set `CARGO_BUILD_JOBS` for builds or `RENCAL_TEST_JOBS` for tests. Rust also respects `RUST_TEST_THREADS`.
-
-## Releases
-
-The release workflow reads the app version from `app/nsh.json`. A push to `main` with a new version runs checks, builds Linux packages for x86_64 and aarch64 and notarizes the Apple silicon app. It signs the NSH update manifest with `NSH_UPDATE_KEY` and the macOS update archive with the legacy Tauri signing key for existing installations. The AUR job runs after publication.
+Run `just` to list all commands. See [AGENTS.md](AGENTS.md) for conventions and safe testing.
