@@ -33,6 +33,7 @@ export function ComposeEventButton() {
           <Button
             variant="secondary"
             size="icon"
+            glass
             class="w-full"
             testID="compose-event"
             accessibilityLabel="Create new event"

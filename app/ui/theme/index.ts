@@ -127,6 +127,15 @@ function resolvedTypography(vars: Vars): Vars {
 const derivedToast = (mode: Appearance): Vars =>
   mode === "light" ? { toast: "var(--foreground)", "toast-foreground": "var(--background)" } : {}
 
+/** Light glass is tinted with the page's own color, more strongly than dark glass. */
+const derivedGlass = (mode: Appearance): Vars =>
+  mode === "light"
+    ? {
+        "glass-control": "color-mix(in srgb, var(--background) 56%, transparent)",
+        "glass-popup": "color-mix(in srgb, var(--popover) 34%, transparent)",
+      }
+    : {}
+
 /** Every token of `overrides` over the baseline, with what's derived from them. */
 function allVars(overrides: Vars, mode: Appearance): Vars {
   const step = Number.parseFloat(overrides["surface-tint-step"] ?? "") || BASE_STEP
@@ -135,6 +144,7 @@ function allVars(overrides: Vars, mode: Appearance): Vars {
     ...derivedRadii(overrides),
     ...derivedControls(overrides),
     ...derivedToast(mode),
+    ...derivedGlass(mode),
     ...typographyDefaults(),
     ...overrides,
   }

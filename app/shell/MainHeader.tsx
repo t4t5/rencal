@@ -14,6 +14,7 @@ import { activeView, setCalendarView, views } from "@/features/view-switching/vi
 import { CheckIcon, ChevronDownIcon, PlusIcon, SettingsIcon, SidebarIcon } from "@/icons"
 import { Button, buttonClass, buttonLabelClass } from "@/ui/button"
 import { cn } from "@/ui/cn"
+import { glassControl } from "@/ui/glass"
 import { Menu, MenuItem } from "@/ui/menu"
 import { controlSurface, surfaceShadow, typography } from "@/ui/theme"
 
@@ -30,7 +31,14 @@ function SelectMenu(props: { label: string; children?: JSX.Element }) {
       align="end"
       popupClass="w-48"
       trigger={
-        <View class={cn(buttonClass("secondary"), controlSurface(), "min-w-24 justify-between")}>
+        <View
+          style={glassControl()}
+          class={cn(
+            buttonClass("secondary", "default", glassControl() !== undefined),
+            !glassControl() && controlSurface(),
+            "min-w-24 justify-between",
+          )}
+        >
           <Text class={buttonLabelClass("secondary")}>{props.label}</Text>
           <ChevronDownIcon class="size-3 shrink-0" color={String(token("muted-foreground"))} />
         </View>
@@ -97,7 +105,13 @@ function ToggleSidebarButton() {
   const label = () => (sidebarCollapsed() ? "Show sidebar" : "Hide sidebar")
   return (
     <View tooltip={<CommandTooltip text={label()} action="sidebar.toggle" />}>
-      <Button variant="ghost" size="icon" accessibilityLabel={label()} onPress={toggleSidebar}>
+      <Button
+        variant="ghost"
+        size="icon"
+        glass
+        accessibilityLabel={label()}
+        onPress={toggleSidebar}
+      >
         <SidebarIcon />
       </Button>
     </View>
@@ -113,6 +127,7 @@ function NewEventButton() {
           testID="toolbar-new-event"
           variant="ghost"
           size="icon"
+          glass
           accessibilityLabel="Create new event"
           onPress={composeNewEvent}
         >
@@ -138,22 +153,25 @@ export function MainHeader() {
         <ToggleSidebarButton />
         <NewEventButton />
         <View tooltip={<CommandTooltip text="Go to Today" action="date.today" />}>
-          <Button variant="secondary" label="Today" onPress={() => navigateToDate(today())} />
+          <Button variant="secondary" glass label="Today" onPress={() => navigateToDate(today())} />
         </View>
+      </View>
+      <View class="flex-1" />
+      <View class="flex-row gap-2 items-center">
+        <SyncStatus />
+        <InvitesBadge />
         <View tooltip={<CommandTooltip text="Settings" action="app.settings" />}>
           <Button
             variant="ghost"
             size="icon"
+            glass
             accessibilityLabel="Settings"
             onPress={() => openSettings()}
           >
             <SettingsIcon />
           </Button>
         </View>
-        <SyncStatus />
-        <InvitesBadge />
       </View>
-      <View class="flex-1" />
       <GroupSwitcher />
       <CalendarViewDropdown />
       <SearchButton />

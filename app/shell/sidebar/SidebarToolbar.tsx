@@ -32,6 +32,7 @@ export function SidebarToolbar() {
             <Button
               variant="ghost"
               size="icon"
+              glass
               accessibilityLabel="Settings"
               onPress={() => openSettings()}
             >

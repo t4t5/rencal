@@ -106,7 +106,14 @@ export function SyncStatus() {
         </Tooltip>
       }
     >
-      <Button variant="ghost" size="icon" accessibilityLabel="Sync" onPress={() => void syncNow()}>
+      <Button
+        variant="ghost"
+        size="icon"
+        // A status, not a toolbar button: no surface, just the cloud, which still syncs on a click.
+        class="hover:bg-transparent hover:opacity-70 active:opacity-50"
+        accessibilityLabel="Sync"
+        onPress={() => void syncNow()}
+      >
         <If when={state() === "offline"}>
           <CloudOffIcon class="size-4" color={token("destructive")} />
         </If>

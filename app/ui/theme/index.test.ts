@@ -63,6 +63,12 @@ describe("themeFile", () => {
     expect(fileVars({}, "light").toast).toBe("var(--foreground)")
     expect(fileVars({}, "dark").toast).toBe("var(--popover)")
   })
+
+  it("tints light glass more strongly, and lets a theme set its own tint", () => {
+    expect(fileVars({}, "dark")["glass-popup"]).toContain("42%")
+    expect(fileVars({}, "light")["glass-popup"]).toContain("34%")
+    expect(fileVars({ "glass-control": "#fff4" }, "light")["glass-control"]).toBe("#fff4")
+  })
 })
 
 describe("typography", () => {
