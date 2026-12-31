@@ -34,13 +34,17 @@ test("compose: typing after C goes on past the first letter", async () => {
   await leave(app)
 })
 
+// Reads the app's mock caldir: the event it makes is gone at its end.
 test("compose: submitting immediately uses the date and time just typed", async () => {
   let saved: CreateEventInput | undefined
+  const created: { slug: string; id: string }[] = []
   const app = await openApp({
     "rencal/native": {
-      "Caldir.createEvent": (input: CreateEventInput) => {
+      "Caldir.createEvent": async (input: CreateEventInput) => {
         saved = input
-        return Caldir.createEvent(input)
+        const event = await Caldir.createEvent(input)
+        created.push({ slug: input.calendarSlug, id: event.id })
+        return event
       },
     },
   })
@@ -48,6 +52,8 @@ test("compose: submitting immediately uses the date and time just typed", async 
   await app.type("id:compose-input", " tomorrow at 1pm")
   await app.submit("id:compose-input")
   await app.waitFor("id:compose-event")
+  await app.waitUntil(() => created.length > 0)
+  for (const { slug, id } of created) await Caldir.deleteEvent(slug, id)
   expect(saved).toMatchObject({
     summary: "lunch",
     start: { kind: "datetimeZoned", wallclock: "2026-11-07T13:00:00" },

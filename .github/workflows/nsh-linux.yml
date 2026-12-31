@@ -9,7 +9,7 @@ on:
       - .github/workflows/nsh-linux.yml
       - .github/workflows/release.yml
       - app/packaging/**
-      - app/native/**
+      - app/native/caldir-providers.sha256
       - app/nsh*.json
       - scripts/*providers.sh
 

@@ -31,4 +31,8 @@ runs:
         workspaces: |
           app/native -> target
           app/native -> ../target
+        # rust-cache drops crates that only NSH's generated runner uses. NSH's
+        # own compiler cache keeps them.
+        cache-directories: ~/.nsh/cache/rustc
+        cache-on-failure: true
         key: ${{ github.job }}
