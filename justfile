@@ -34,11 +34,15 @@ check:
 test filter="":
     scripts/nsh-sandbox.sh test {{quote(filter)}}
 
+# Run the headless TS suite against an isolated calendar
+test-ts filter="":
+    scripts/nsh-sandbox.sh test-ts {{quote(filter)}}
+
 # Run the `native:` TS tests on this machine's real host (AppKit or GTK), with real input
 test-native filter="native:":
     scripts/nsh-sandbox.sh test-native {{quote(filter)}}
 
-# Test the backend, the rencal CLI or a sibling crate without building NSH hosts
+# Test the backend, the rencal CLI, a sibling crate or the whole workspace
 test-rust filter="" target="rencal-native":
     scripts/nsh-sandbox.sh test-rust {{quote(filter)}} {{quote(target)}}
 

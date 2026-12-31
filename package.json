@@ -4,7 +4,7 @@
   "scripts": {
     "typecheck": "cd app && nsh check",
     "lint": "eslint app",
-    "find:unused-exports": "knip --include exports --tsConfig app/tsconfig.json",
+    "find:unused-exports": "knip --include exports",
     "prepare": "husky"
   },
   "dependencies": {

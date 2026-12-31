@@ -1,5 +1,6 @@
 {
   "ignoreExportsUsedInFile": true,
+  "paths": { "@/*": ["./app/*"] },
   "entry": ["app/App.tsx", "app/sdk/index.tsx", "app/**/*.test.{ts,tsx}"],
   "project": ["app/**/*.{ts,tsx}", "!app/{.nsh,native,target}/**"]
 }

@@ -23,9 +23,8 @@ jobs:
             echo "new=$version" >> "$GITHUB_OUTPUT"
           fi
 
+  # Warm the base branch caches on every push. Publish waits for this same run.
   check:
-    needs: version
-    if: needs.version.outputs.new != ''
     permissions:
       contents: read
       pull-requests: read

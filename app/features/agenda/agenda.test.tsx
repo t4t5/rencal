@@ -37,14 +37,10 @@ test("runtime: a failed first load offers a retry that restores the agenda", asy
 
 type App = Awaited<ReturnType<typeof opened>>
 
-/** Scrolls until `done`, waiting at the list's end for more to load. */
+/** A wheel step moves the list in one frame. A drag renders every ten points. */
 async function scrollUntil(app: App, distance: number, done: () => boolean) {
   for (let i = 0; i < 80 && !done(); i++) {
-    try {
-      await app.scroll("id:agenda", distance)
-    } catch {
-      await app.wait(100)
-    }
+    await app.wheel("id:agenda", { y: distance })
   }
   expect(done()).toBe(true)
 }

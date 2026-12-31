@@ -1,49 +1,27 @@
 name: Set up renCal
 description: Install the pinned NSH CLI and app build dependencies
+inputs:
+  rust-only:
+    description: Skip Node, pnpm and the NSH CLI for native workspace tests
+    default: "false"
 runs:
   using: composite
   steps:
-    - if: env.RENCAL_CI_IMAGE != '1'
-      uses: dtolnay/rust-toolchain@stable
+    - uses: dtolnay/rust-toolchain@stable
       with:
         components: clippy
-    - if: env.RENCAL_CI_IMAGE != '1'
-      uses: taiki-e/install-action@v2
+    - uses: taiki-e/install-action@v2
       with:
         tool: just
-    - if: env.RENCAL_CI_IMAGE != '1'
-      uses: pnpm/action-setup@v4
-      with:
-        version: 10
-    - if: env.RENCAL_CI_IMAGE != '1'
-      uses: actions/setup-node@v4
-      with:
-        node-version-file: .node-version
-        cache: pnpm
-    - shell: bash
-      run: pnpm install --frozen-lockfile
-    - if: runner.os == 'Linux' && env.RENCAL_CI_IMAGE != '1'
+    - if: inputs.rust-only != 'true'
+      uses: ./.github/actions/setup/js
+    - if: runner.os == 'Linux'
       shell: bash
       run: |
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends libgtk-4-dev lld libarchive-tools desktop-file-utils jq
-    - name: Install NSH
-      shell: bash
-      run: bash .github/actions/setup/install-nsh.sh
-    - name: Configure fast CI builds and cache paths
-      id: paths
-      shell: bash
-      run: |
-        mkdir -p "$HOME/.nsh/cache/rustc"
-        echo "nsh_rustc_cache=$HOME/.nsh/cache/rustc" >> "$GITHUB_OUTPUT"
-        {
-          echo "CARGO_PROFILE_DEV_DEBUG=0"
-          echo "CARGO_PROFILE_TEST_DEBUG=0"
-          if [[ "$(uname -s)" == Linux ]] && command -v ld.lld >/dev/null 2>&1; then
-            echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld"
-            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld"
-          fi
-        } >> "$GITHUB_ENV"
+        echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
+        echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
     - uses: Swatinem/rust-cache@v2
       with:
         workspaces: |
@@ -51,5 +29,5 @@ runs:
           app/native -> ../target
         # rust-cache drops crates that only NSH's generated runner uses. NSH's
         # own compiler cache keeps them.
-        cache-directories: ${{ steps.paths.outputs.nsh_rustc_cache }}
+        cache-directories: ~/.nsh/cache/rustc
         cache-on-failure: true
