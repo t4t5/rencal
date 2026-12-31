@@ -54,6 +54,7 @@ case "$mode" in
       case "${2:-rencal-native}" in
         rencal-native) target=(--lib) ;;
         rencal) target=(--bin rencal) ;;
+        workspace) target=(--workspace) ;;
         *) target=(-p "$2") ;;
       esac
       # Omit debug symbols from the large test executable, keeping debug

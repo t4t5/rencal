@@ -3,29 +3,47 @@ description: Install the pinned NSH CLI and app build dependencies
 runs:
   using: composite
   steps:
-    - uses: dtolnay/rust-toolchain@stable
+    - if: env.RENCAL_CI_IMAGE != '1'
+      uses: dtolnay/rust-toolchain@stable
       with:
         components: clippy
-    - uses: taiki-e/install-action@v2
+    - if: env.RENCAL_CI_IMAGE != '1'
+      uses: taiki-e/install-action@v2
       with:
         tool: just
-    - uses: pnpm/action-setup@v4
+    - if: env.RENCAL_CI_IMAGE != '1'
+      uses: pnpm/action-setup@v4
       with:
         version: 10
-    - uses: actions/setup-node@v4
+    - if: env.RENCAL_CI_IMAGE != '1'
+      uses: actions/setup-node@v4
       with:
         node-version-file: .node-version
         cache: pnpm
     - shell: bash
       run: pnpm install --frozen-lockfile
-    - if: runner.os == 'Linux'
+    - if: runner.os == 'Linux' && env.RENCAL_CI_IMAGE != '1'
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y libgtk-4-dev libarchive-tools desktop-file-utils jq
+        sudo apt-get install -y --no-install-recommends libgtk-4-dev lld libarchive-tools desktop-file-utils jq
     - name: Install NSH
       shell: bash
       run: bash .github/actions/setup/install-nsh.sh
+    - name: Configure fast CI builds and cache paths
+      id: paths
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.nsh/cache/rustc"
+        echo "nsh_rustc_cache=$HOME/.nsh/cache/rustc" >> "$GITHUB_OUTPUT"
+        {
+          echo "CARGO_PROFILE_DEV_DEBUG=0"
+          echo "CARGO_PROFILE_TEST_DEBUG=0"
+          if [[ "$(uname -s)" == Linux ]] && command -v ld.lld >/dev/null 2>&1; then
+            echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld"
+            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld"
+          fi
+        } >> "$GITHUB_ENV"
     - uses: Swatinem/rust-cache@v2
       with:
         workspaces: |
@@ -33,6 +51,5 @@ runs:
           app/native -> ../target
         # rust-cache drops crates that only NSH's generated runner uses. NSH's
         # own compiler cache keeps them.
-        cache-directories: ~/.nsh/cache/rustc
+        cache-directories: ${{ steps.paths.outputs.nsh_rustc_cache }}
         cache-on-failure: true
-        key: ${{ github.job }}

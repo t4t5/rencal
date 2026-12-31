@@ -13,6 +13,10 @@ on:
       - app/nsh*.json
       - scripts/*providers.sh
 
+concurrency:
+  group: nsh-linux-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -21,12 +25,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runner: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04"]' || '["ubuntu-24.04", "ubuntu-24.04-arm"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: just package-linux
+      - name: Build Linux packages
+        run: |
+          # Keep PR packaging fast by skipping fat LTO; releases still build with full LTO.
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            export CARGO_PROFILE_RUNNER_LTO=false
+            export CARGO_PROFILE_RUNNER_CODEGEN_UNITS=16
+          fi
+          just package-linux
       - uses: actions/upload-artifact@v4
         with:
           name: renCal-linux-${{ runner.arch }}

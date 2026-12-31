@@ -7,11 +7,65 @@ on:
     branches: [main]
   workflow_call:
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.app }}
+      rust: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.rust }}
+      nix: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.nix }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            app:
+              - 'app/**'
+              - 'packages/sdk/**'
+              - 'scripts/**'
+              - 'skills/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'eslint.config.*'
+              - 'justfile'
+              - '.node-version'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci.yml'
+            rust:
+              - 'app/native/**'
+              - 'app/nsh*.json'
+              - 'app/theme.json'
+              - 'app/ui/theme/typography.ts'
+              - 'packages/sdk/package.json'
+              - 'packages/sdk/README.md'
+              - 'skills/rencal/**'
+              - 'scripts/nsh-sandbox.sh'
+              - 'scripts/mock-caldir.py'
+              - 'justfile'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci.yml'
+            nix:
+              - 'flake.nix'
+              - 'flake.lock'
+              - 'app/nsh*.json'
+              - 'app/packaging/linux/runner-deps.json'
+              - 'app/native/Cargo.lock'
+              - 'pnpm-lock.yaml'
+              - '.github/workflows/ci.yml'
+
   nix:
+    needs: changes
+    if: needs.changes.outputs.nix == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,26 +82,58 @@ jobs:
       - run: nix flake check --no-build
       - run: nix build .#rencal.pnpmDeps --no-link
 
+  lint:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install NSH
+        run: bash .github/actions/setup/install-nsh.sh
+      - run: pnpm lint
+      - run: pnpm find:unused-exports
+      - run: bash scripts/test-sdk.sh
+
   check:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, macos-latest]
-    runs-on: ${{ matrix.runner }}
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: just check
-      - if: runner.os == 'Linux'
-        run: just test-sdk
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo clippy --workspace --locked --manifest-path app/native/Cargo.toml -- -D warnings
+      - run: pnpm typecheck
 
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, macos-latest]
-    runs-on: ${{ matrix.runner }}
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: just test
+
+  macos:
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.rust == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - if: github.event_name == 'pull_request'
+        run: |
+          cargo clippy --workspace --locked --manifest-path app/native/Cargo.toml -- -D warnings
+          just test-rust "" workspace
+      - if: github.event_name != 'pull_request'
+        run: |
+          just check
+          just test

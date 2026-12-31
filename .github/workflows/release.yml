@@ -26,6 +26,9 @@ jobs:
   check:
     needs: version
     if: needs.version.outputs.new != ''
+    permissions:
+      contents: read
+      pull-requests: read
     uses: ./.github/workflows/ci.yml
 
   linux:
