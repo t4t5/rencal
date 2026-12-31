@@ -116,7 +116,8 @@ test("view: a opens the draft beside its block in the week, as an event's popove
 
 test("view: a double click on a draft too wide to go beside opens the popover at the click", async () => {
   const app = await openView("day")
-  await app.waitFor("12:00")
+  // The all-day bar shifts the grid down as events load. Wait for it before measuring.
+  await app.waitFor("id:event:v2.4 release")
   const column = app.layout("id:week-day")
   if (!column) throw new Error("Missing day column")
   // Two presses in a row are a double click; well below the sticky header.
