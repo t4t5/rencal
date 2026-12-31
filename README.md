@@ -45,6 +45,8 @@ Download from the [Download page](https://rencal.org/download/).
 
 ### macOS
 
+Needs macOS 14 Sonoma or later on Apple silicon.
+
 ```bash
 brew install --cask rencal
 ```
@@ -75,13 +77,13 @@ See the [renCal documentation](https://rencal.org/docs/installation/).
 | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | ![Connect account](https://github.com/user-attachments/assets/24899b23-d64f-4395-96e7-ca4acc14a4e9) | ![Theme selector](https://github.com/user-attachments/assets/86f0460f-6e71-48f4-b78a-8cfad3b602ab) |
 
-## Development
+## Contributing
 
-Use [`just`](https://just.systems/) to access handy development commands.
+Install Rust, Node.js, pnpm, [just](https://just.systems/) and the [NSH CLI](https://github.com/longbridge/nsh/releases), then open the app with mock calendars:
 
 ```bash
-just dev
+just install
+just demo
 ```
 
-The first run downloads the caldir provider binaries for your platform.
-Later runs reuse the binaries in `src-tauri/providers/`.
+Run `just` to list all commands. See [AGENTS.md](AGENTS.md) for conventions and safe testing.

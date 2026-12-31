@@ -1,7 +1,7 @@
 {
   "name": "@rencomputer/rencal-sdk",
-  "version": "0.4.0",
-  "description": "Build view plugins for renCal: the plugin API, design tokens and a zero-config build.",
+  "version": "0.5.0",
+  "description": "Build NSH view plugins for renCal.",
   "license": "MIT",
   "homepage": "https://rencal.org",
   "repository": {
@@ -11,43 +11,24 @@
   },
   "type": "module",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0",
-    "rencal": ">=0.9.3"
+    "node": ">=22.12.0",
+    "rencal": ">=0.11.0"
   },
-  "types": "./index.d.ts",
+  "scripts": {
+    "prepack": "node ../../scripts/build-sdk.mjs"
+  },
   "bin": {
     "rencal-sdk": "./bin/rencal-sdk.js"
   },
-  "exports": {
-    ".": {
-      "types": "./index.d.ts"
-    },
-    "./tailwind.css": "./tailwind.css",
-    "./tsconfig.json": "./tsconfig.json"
-  },
+  "types": "./runtime/sdk/index.tsx",
   "files": [
     "bin",
-    "build.js",
-    "index.d.ts",
-    "shared-modules.js",
-    "shared-modules.d.ts",
-    "tailwind.css",
-    "theme.css",
-    "tsconfig.json"
+    "runtime"
   ],
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
-    "@js-temporal/polyfill": "^0.5.1",
-    "@tailwindcss/vite": "^4.3.3",
-    "smol-toml": "^1.4.2",
-    "tailwindcss": "^4.3.3",
-    "typescript": "~5.8.3",
-    "vite": "^8.3.4"
-  },
-  "peerDependencies": {
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0"
+    "smol-toml": "^1.8.0"
   }
 }

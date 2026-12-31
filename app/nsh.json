@@ -1,0 +1,50 @@
+{
+  "name": "renCal",
+  "nsh": "~0.12",
+  "id": "org.ren.rencal",
+  "version": "0.10.1",
+  "build": 1,
+  "rust": "native",
+  "appearance": "dark",
+  "window": {
+    "title": "renCal",
+    "defaultSize": {
+      "width": 1200,
+      "height": 800
+    },
+    "minSize": {
+      "width": 300,
+      "height": 600
+    }
+  },
+  "singleInstance": true,
+  "schemes": ["rencal"],
+  "fileTypes": [
+    {
+      "name": "iCalendar",
+      "extensions": ["ics"],
+      "mimeTypes": ["text/calendar"]
+    }
+  ],
+  "updater": {
+    "url": "https://github.com/t4t5/rencal/releases/latest/download/nsh-latest.json",
+    "publicKey": "QSE4HYwk/sFM81vmE0YoHIk6YV4jtwtizPRB+4WRmso="
+  },
+  "resolve": {
+    "alias": {
+      "@": "./"
+    }
+  },
+  "macos": {
+    "infoPlist": {
+      "LSApplicationCategoryType": "public.app-category.productivity",
+      "NSUserNotificationAlertStyle": "alert"
+    }
+  },
+  "theme": "theme.json",
+  "tailwind": {
+    "breakpoints": {
+      "xs": 380
+    }
+  }
+}

@@ -1,0 +1,91 @@
+[package]
+name = "rencal-native"
+version = "0.0.1"
+description = "renCal's backend, as the native module of its NSH app"
+authors = ["T4T5 <t4t5@hey.com>"]
+edition = "2024"
+publish = false
+
+[workspace]
+members = ["crates/*"]
+
+[workspace.dependencies]
+caldir-core = "0.17.8"
+
+[workspace.metadata.caldir]
+provider-tag = "v0.14.13"
+
+[lib]
+name = "rencal_native"
+
+[dependencies]
+nsh-core = "0.12.0"
+nsh-base = "0.12.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+url = "2.5"
+anyhow = "1.0.100"
+socket2 = "0.5"
+caldir-core = { workspace = true }
+icalendar = "0.17"
+chrono = "0.4.43"
+reminder-core = { path = "crates/reminder-core" }
+rencal-config = { path = "crates/rencal-config" }
+rencal-plugin-contract = { path = "crates/plugin-contract" }
+jiff = "0.2.43"
+toml = "0.8"
+toml_edit = "0.20"
+notify = "6"
+iana-time-zone = "0.1"
+dirs = "5"
+log = "0.4.29"
+parking_lot = "0.12"
+semver = "1"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider", "stream"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+futures-util = "0.3"
+tempfile = "3"
+base64 = "0.22"
+flate2 = "1"
+quick-xml = "0.39"
+sha2 = "0.10"
+tar = "0.4"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nsh-engine = { version = "0.12.0", default-features = false }
+nsh-platform-linux = { version = "0.12.0", default-features = false }
+
+
+[target.'cfg(target_os = "macos")'.dependencies]
+nsh-engine = { version = "0.12.0", default-features = false }
+nsh-platform-macos = { version = "0.12.0", default-features = false }
+nsh-platform-apple = "0.12.0"
+block2 = "0.6"
+dispatch2 = "0.3.1"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSBundle",
+  "NSDictionary",
+  "NSError",
+  "NSString",
+] }
+objc2-user-notifications = { version = "0.3", default-features = false, features = [
+  "std",
+  "block2",
+  "UNNotification",
+  "UNNotificationContent",
+  "UNNotificationRequest",
+  "UNNotificationResponse",
+  "UNNotificationSound",
+  "UNNotificationSettings",
+  "UNNotificationTrigger",
+  "UNUserNotificationCenter",
+] }
+
+[dev-dependencies]
+ttf-parser = "0.25"

@@ -15,11 +15,11 @@ Update with `yay -Syu`.
 
 ## Linux (deb / rpm / AppImage)
 
-Download the latest `.deb`, `.rpm` or AppImage from the [download page](/download/). To update, install the new package over the existing version.
+Download the latest `.deb`, `.rpm` or AppImage from the [download page](/download/). These builds require GTK 4.14 or later. The AppImage also needs `notify-send` for reminders. To update, install the new package over the existing version.
 
 ## macOS
 
-Install with [Homebrew](https://brew.sh/):
+renCal needs macOS 14 Sonoma or later on Apple silicon. Install with [Homebrew](https://brew.sh/):
 
 ```sh
 brew install --cask rencal

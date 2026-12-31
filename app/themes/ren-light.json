@@ -1,0 +1,16 @@
+{
+  "name": "Ren Light",
+  "appearance": "light",
+  "vars": {
+    "background": "#fafafa",
+    "foreground": "#131313",
+    "muted-foreground": "color-mix(in srgb, var(--foreground) 55%, transparent)",
+    "primary": "#e2530a",
+    "today": "#1f75e0",
+    "brand": "#e2530a",
+    "success": "#2e7d32",
+    "warning": "#c2410c",
+    "destructive": "#d32f2f",
+    "surface-tint-step": "4%"
+  }
+}

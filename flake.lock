@@ -7,16 +7,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795022225,
-        "narHash": "sha256-ZNndUs+iY4XK4roOGlzKtmIeUPXd0W4vjhOMvQPiacM=",
+        "lastModified": 1796746376,
+        "narHash": "sha256-gG22X3NYM04Mlb/OtUhfBV/0tcvqo1QV94PO324Pfbw=",
         "owner": "t4t5",
         "repo": "caldir",
-        "rev": "72ad9c92d69b43bb133d20533d309992cabe7158",
+        "rev": "dd7e13663f1d0b8cd967836a3c12ab296e35bad7",
         "type": "github"
       },
       "original": {
         "owner": "t4t5",
-        "ref": "v0.14.12",
+        "ref": "v0.14.13",
         "repo": "caldir",
         "type": "github"
       }

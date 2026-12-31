@@ -5,7 +5,7 @@ description: Common renCal problems and how to fix them.
 
 This page covers common issues when installing, launching, or syncing renCal.
 
-Start by [updating renCal](/docs/installation/#updating-rencal) and checking whether the problem still happens. You can find your version in **Settings → General → About**.
+Start by [updating renCal](/docs/installation/) and checking whether the problem still happens. You can find your version in **Settings → General → About**.
 
 ## renCal will not launch
 
@@ -16,23 +16,6 @@ If you installed from the AUR, make sure your system packages are up to date:
 ```bash
 yay -Syu
 ```
-
-## Flickering or blank window
-
-Some GPU setups, especially laptops with an Nvidia card, have rendering glitches in renCal. Try launching it with WebKit's DMA-BUF renderer turned off:
-
-```bash
-WEBKIT_DISABLE_DMABUF_RENDERER=1 rencal
-```
-
-If that fixes it, make it permanent:
-
-```bash
-cp /usr/share/applications/renCal.desktop ~/.local/share/applications/
-sed -i 's/^Exec=rencal/Exec=env WEBKIT_DISABLE_DMABUF_RENDERER=1 rencal/' ~/.local/share/applications/renCal.desktop
-```
-
-Scrolling may feel less smooth with this setting.
 
 ## Events are not syncing
 
