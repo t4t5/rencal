@@ -167,7 +167,7 @@ function MonthCalendar(
           return (
             <View class="flex-row">
               <If when={props.showWeekNumbers}>
-                <View class="w-8 items-center justify-center">
+                <View testID="date-picker-week-number" class="w-8 items-center justify-center">
                   <Text class={cn(typography.numericalSm(), "text-muted-foreground")}>
                     {isoWeekNumber(plainDateFromEpochDay(firstDay()), props.firstDayOfWeek)}
                   </Text>
