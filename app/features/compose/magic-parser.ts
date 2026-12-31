@@ -196,6 +196,23 @@ export function segmentEventText(
   return segments
 }
 
+const WEEKDAY_NAME = /\b(sun|mon|tue|wed|thu|fri|sat|weekend|weekday)/gi
+
+/**
+ * When chrono moves "friday 1pm-2pm" forward to the next Friday, it moves the end
+ * to the Friday after that. If only one weekday was typed, end on the start's day,
+ * or on the day after for overnight ranges like "friday 10pm-1am".
+ */
+function fixWeekdayRangeEnd({ start, end, text }: chrono.ParsedResult): void {
+  if (!(end instanceof chrono.ParsingComponents) || !end.isOnlyWeekdayComponent()) return
+  if (!start.isCertain("weekday") || start.isCertain("day")) return
+  if (start.get("weekday") !== end.get("weekday")) return
+  if ((text.match(WEEKDAY_NAME) ?? []).length > 1) return
+
+  for (const unit of ["year", "month", "day"] as const) end.imply(unit, start.get(unit)!)
+  if (end.date() < start.date()) end.addDurationAsImplied({ day: 1 })
+}
+
 export function parseEventText(
   text: string,
   referenceDate: Date = currentViewerWallclockDate(),
@@ -239,6 +256,7 @@ export function parseEventText(
     start = allDayDate(startDate)
     end = allDayDate(endDate)
   } else {
+    fixWeekdayRangeEnd(result)
     start = fromDate(result.start.date(), tzid)
     end = result.end ? fromDate(result.end.date(), tzid) : addMinutes(start, DEFAULT_DURATION_MINS)
   }
