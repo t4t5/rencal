@@ -19,13 +19,21 @@ export function SettingsContent(props: {
 /** A titled card of `SettingsRow`s, as a system settings pane groups them, with a note under it. */
 export function SettingsSection(props: {
   title: string
+  subtitle?: string | null
   footer?: string
   class?: string
   children?: JSX.Element
 }) {
   return (
     <View class={cn("gap-2", props.class)}>
-      <Text class={cn(typography.section(), "px-1")}>{props.title}</Text>
+      <View class="flex-row items-center gap-1.5 px-1">
+        <Text class={typography.section()}>{props.title}</Text>
+        <If when={props.subtitle}>
+          <Text class={cn(typography.caption(), "min-w-0 flex-1 truncate text-muted-foreground")}>
+            · {props.subtitle}
+          </Text>
+        </If>
+      </View>
       <View class={cn("overflow-hidden rounded-(--radius-lg) bg-card", surfaceShadow("card"))}>
         {/* Every row draws the line above it; this tucks the first row's under the card's edge. */}
         <View class="-mt-px">{props.children}</View>

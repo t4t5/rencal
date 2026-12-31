@@ -50,22 +50,32 @@ const importFailed = (error: unknown) =>
     description: getErrorMessage(error, "Failed to pick a file"),
   })
 
-type Section = { title: string; calendars: Calendar[] }
+type Section = { key: string; title: string; account?: string | null; calendars: Calendar[] }
 
 function sectionsOf(list: readonly Calendar[]): Section[] {
-  const remote = new Map<string, Calendar[]>()
+  const remote = new Map<string, Section>()
+  const local: Section = { key: "local", title: "Local-only", calendars: [] }
   for (const calendar of list) {
-    if (calendar.provider == null) continue
-    remote.set(calendar.provider, [...(remote.get(calendar.provider) ?? []), calendar])
+    const { provider, account } = calendar
+    if (provider == null) {
+      local.calendars.push(calendar)
+      continue
+    }
+    const key = `${provider}/${account ?? ""}`
+    const section = remote.get(key)
+    if (section) section.calendars.push(calendar)
+    else {
+      remote.set(key, {
+        key,
+        title: getProviderDisplayName(provider, findProvider(providers(), provider)),
+        account,
+        calendars: [calendar],
+      })
+    }
   }
-  const local = list.filter((calendar) => calendar.provider == null)
-  return [
-    ...[...remote].map(([provider, cals]) => ({
-      title: getProviderDisplayName(provider, findProvider(providers(), provider)),
-      calendars: cals,
-    })),
-    ...(local.length > 0 ? [{ title: "Local-only", calendars: local }] : []),
-  ]
+  const sections = [...remote.values()]
+  if (local.calendars.length) sections.push(local)
+  return sections
 }
 
 export function CalendarsColumn(props: { selectedGroup: string }) {
@@ -92,9 +102,9 @@ export function CalendarsColumn(props: { selectedGroup: string }) {
           </SettingsSection>
         }
       >
-        <Each of={sectionsOf(calendars())} key={(section) => section.title}>
+        <Each of={sectionsOf(calendars())} key={(section) => section.key}>
           {(section) => (
-            <SettingsSection title={section().title}>
+            <SettingsSection title={section().title} subtitle={section().account}>
               <Each of={section().calendars} key={(calendar) => calendar.slug}>
                 {(calendar) => (
                   <CalendarRow

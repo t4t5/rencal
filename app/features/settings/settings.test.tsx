@@ -1,10 +1,10 @@
-import { expect, open, test } from "nsh/test"
+import { expect, open, type OpenOptions, test } from "nsh/test"
 
 // Settings is a window of its own, which only desktops have.
 const desktop = { width: 1200, height: 800, platform: "macos" } as const
 
-const openSettings = async () => {
-  const app = await open("../../App.tsx", desktop)
+const openSettings = async (modules?: OpenOptions["modules"]) => {
+  const app = await open("../../App.tsx", { ...desktop, modules })
   await app.waitFor("label:Settings")
   await app.press("label:Settings")
   await app.waitFor("text:Time format")
@@ -64,6 +64,47 @@ test("settings: closing a dialog in Settings leaves Settings open", async () => 
   await app.waitUntil(() => app.count("text:CREATE CALENDAR") === 0)
   expect(app.window("settings").state()).not.toBe(null)
   expect(app.shows("text:GROUPS")).toBe(true)
+})
+
+test("settings: calendars with the same name stay separate by account", async () => {
+  let enabled: string[] | undefined
+  const app = await openSettings({
+    "rencal/native": {
+      "Caldir.listCalendars": () => [
+        { slug: "home", name: "Holidays", provider: "google", account: "Me@example.com" },
+        { slug: "work", name: "Holidays", provider: "google", account: "work@example.com" },
+        { slug: "notes", name: "Notes", provider: null },
+        { slug: "family", name: "Family", provider: "google", account: "Me@example.com" },
+        { slug: "feed", name: "Team feed", provider: "webcal", account: null },
+      ],
+      "Caldir.listEvents": () => [],
+      "Caldir.listInvites": () => [],
+      "Caldir.listProviders": () => [],
+      "Config.setGroups": (groups: Record<string, string[]>) => {
+        enabled = groups.default
+      },
+    },
+  })
+  await app.press("text:Calendars")
+  await app.waitFor("text:LOCAL-ONLY")
+  const texts = app.texts()
+  expect(texts.slice(texts.indexOf("GOOGLE"), texts.indexOf("ADD CALENDAR"))).toEqual([
+    "GOOGLE",
+    "· Me@example.com",
+    "Holidays",
+    "Family",
+    "GOOGLE",
+    "· work@example.com",
+    "Holidays",
+    "WEBCAL",
+    "Team feed",
+    "LOCAL-ONLY",
+    "Notes",
+  ])
+
+  await app.press("text:Holidays >> nth=1")
+  await app.waitUntil(() => enabled !== undefined)
+  expect(enabled).toEqual(["home", "notes", "family", "feed"])
 })
 
 test("themes: picking one switches the app live", async () => {
