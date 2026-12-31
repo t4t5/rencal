@@ -14,8 +14,8 @@ import {
   dateInEventZone,
   displayEndDate,
   eventTzid,
-  getViewerTzid,
   isAllDay,
+  isViewerZone,
   shouldShowDisplayEndDate,
   type EventTime,
   type EventTimeRange,
@@ -135,7 +135,7 @@ export function DateTimeSelect(props: {
   const allDay = () => isAllDay(props.start)
   const remembered = lastTimedRange(range)
   const tzid = () => eventTzid(props.start)
-  const foreignZone = () => !allDay() && tzid() !== getViewerTzid()
+  const foreignZone = () => !allDay() && !isViewerZone(tzid())
 
   const timeZoneRequested = signal(false)
   const showTimeZone = () => !allDay() && (timeZoneRequested() || foreignZone())

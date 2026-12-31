@@ -54,7 +54,7 @@ export {
   withEventTimeZone,
   withViewerZone,
 } from "./edit"
-export { getViewerTzid, setViewerTzid, subscribeViewerTzid } from "./local-zone"
+export { getViewerTzid, isViewerZone, setViewerTzid, subscribeViewerTzid } from "./local-zone"
 export { computeEventDateInfo, occupiedDays } from "./layout"
 export {
   dateInViewerZone,
