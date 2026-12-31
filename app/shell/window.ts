@@ -1,6 +1,8 @@
 // The main window itself: its frame, and coming forward when a later launch asks.
-import { appInfo, cleanup, platform, UrlScheme, windowSize } from "nsh"
+import { appInfo, cleanup, effect, platform, token, UrlScheme, windowSize } from "nsh"
 import { Application, currentWindow } from "nsh/desktop"
+
+import { appliedTheme } from "@/ui/theme"
 
 import {
   listenFocusWindow,
@@ -10,9 +12,23 @@ import {
 import { logger } from "@/platform/logger"
 
 const MD_BREAKPOINT = 768
+// macOS's traffic lights are this tall, whatever the bar's height.
+const TRAFFIC_LIGHTS = 14
 
 /** Below md the sidebar fills the window and events open in a sheet. */
 export const isWideWindow = () => windowSize().width >= MD_BREAKPOINT
+
+/**
+ * The bar is the toolbars' height, so the traffic lights sit centered on their
+ * buttons, and as far in from the left as from the top, as macOS 26 apps place
+ * them. Follows the theme's control height and padding.
+ */
+function macTitleBar() {
+  appliedTheme()
+  const height = token("control-height") + 2 * token("layout-padding")
+  const inset = (height - TRAFFIC_LIGHTS) / 2
+  return { style: "hidden", height, controlsOffset: { x: inset, y: inset } } as const
+}
 
 function openLaunchArgs(args: string[]) {
   void sendLaunchArgs(args).catch((error: unknown) =>
@@ -33,7 +49,7 @@ export function startWindow() {
   cleanup(win.on("close", () => Application.quit()))
   // GTK's "hidden" keeps a close button, which a tiling compositor's windows don't
   // have, and "default" draws no bar there and the system's on stacking ones.
-  if (platform.os === "macos") win.set({ titleBar: { style: "hidden" } })
+  if (platform.os === "macos") effect(() => win.set({ titleBar: macTitleBar() }))
   const reopen = () => win.focus()
   cleanup(listenFocusWindow(reopen).unlisten)
   cleanup(Application.on("reopen", reopen))
