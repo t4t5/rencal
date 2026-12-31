@@ -5,11 +5,8 @@ import {
   type Binding,
   bindKeyEdits,
   canonicalKeys,
-  isCharKey,
   isCustomized,
   keysError,
-  keysFromEvent,
-  type KeyPress,
   resetActionEdits,
   resolveBindings,
   toKeystroke,
@@ -78,13 +75,6 @@ describe("actionError", () => {
 })
 
 describe("keys", () => {
-  it("treats single unmodified characters as layout-independent", () => {
-    expect(isCharKey("c")).toBe(true)
-    expect(isCharKey("?")).toBe(true)
-    expect(isCharKey("ctrl+c")).toBe(false)
-    expect(isCharKey("tab")).toBe(false)
-  })
-
   it("canonicalizes modifier order and case", () => {
     expect(canonicalKeys("Shift+Ctrl+D")).toBe("ctrl+shift+d")
   })
@@ -137,36 +127,6 @@ describe("editing keys.toml", () => {
     const { bindings } = resolveBindings(defaults, [{ keys: "ctrl+b", action: null }])
     expect(isCustomized("sidebar.toggle", defaults, bindings)).toBe(true)
     expect(isCustomized("date.next:day", defaults, bindings)).toBe(false)
-  })
-})
-
-describe("keysFromEvent", () => {
-  const press = (init: Partial<KeyPress>) =>
-    keysFromEvent({
-      key: "",
-      code: "",
-      ctrlKey: false,
-      metaKey: false,
-      altKey: false,
-      shiftKey: false,
-      ...init,
-    })
-
-  it("binds typed characters by character", () => {
-    expect(press({ key: "w", code: "KeyW" })).toBe("w")
-    expect(press({ key: "?", code: "Slash", shiftKey: true })).toBe("?")
-    expect(press({ key: "W", code: "KeyW", shiftKey: true })).toBe("shift+w")
-  })
-
-  it("binds keys with modifiers by physical key", () => {
-    expect(press({ key: "d", code: "KeyD", ctrlKey: true })).toBe("mod+d")
-    expect(press({ key: "Tab", code: "Tab", shiftKey: true })).toBe("shift+tab")
-    expect(press({ key: "ArrowLeft", code: "ArrowLeft" })).toBe("left")
-    expect(press({ key: ",", code: "Comma" })).toBe("comma")
-  })
-
-  it("ignores a lone modifier", () => {
-    expect(press({ key: "Control", code: "ControlLeft", ctrlKey: true })).toBeNull()
   })
 })
 

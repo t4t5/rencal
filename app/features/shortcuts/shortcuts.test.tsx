@@ -34,7 +34,8 @@ test("? shows the keyboard shortcuts, with the bound keys", async () => {
   const app = await opened()
   await app.keyboard.press("shift+/")
   await app.waitFor("KEYBOARD SHORTCUTS")
-  expect(app.shows("Go to today")).toBe(true)
+  expect(app.shows("id:shortcut-date.today >> text:Go to today")).toBe(true)
+  expect(app.shows("id:shortcut-date.today >> text:T")).toBe(true)
 })
 
 test("mod+k toggles the palette, and a command runs from it", async () => {
@@ -53,14 +54,20 @@ test("a command missing its argument asks for it in the palette", async () => {
   await app.keyboard.press("escape")
 })
 
-test("ctrl+d and ctrl+u move a month, t comes back", async () => {
-  const app = await opened()
-  const shownMonth = () => app.texts().find((text) => /^[a-z]+ \d{4}$/i.test(text))
-  const start = shownMonth()
+test("ctrl+d and ctrl+u move a month, t comes back to today", async () => {
+  const app = await open("../../App.tsx", {
+    ...desktop,
+    clock: { time: new Date(2026, 10, 1, 10) },
+  })
+  await app.waitFor("text:NOVEMBER 2026")
   await app.keyboard.press("ctrl+d")
-  await app.waitUntil(() => shownMonth() !== start)
+  await app.waitFor("text:DECEMBER 2026")
   await app.keyboard.press("t")
-  await app.waitUntil(() => shownMonth() === start)
+  await app.waitFor("text:NOVEMBER 2026")
+  // The app throttles repeated navigation keys.
+  await app.clock!.fastForward(100)
+  await app.keyboard.press("ctrl+u")
+  await app.waitFor("text:OCTOBER 2026")
 })
 
 test("the palette lists a command per value, and hides prompts with nothing to choose", () => {

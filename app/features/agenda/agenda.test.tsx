@@ -11,9 +11,17 @@ const opened = async () => {
 
 const shownMonth = (texts: string[]) => texts.find((text) => /^[a-z]+ \d{4}$/i.test(text))
 
-test("opens on today", async () => {
-  const app = await opened()
-  await app.waitFor("TODAY")
+test("the agenda opens with today at the top", async () => {
+  const app = await open("../../App.tsx", {
+    ...desktop,
+    clock: { time: new Date(2026, 10, 6, 10) },
+  })
+  await app.waitFor("id:agenda-day-2026-11-06 >> text:TODAY")
+  await app.waitUntil(() => {
+    const agenda = app.layout("id:agenda")
+    const today = app.layout("id:agenda-day-2026-11-06")
+    return !!agenda && !!today && Math.abs(today.y - agenda.y) < 2
+  })
 })
 
 test("runtime: a failed first load offers a retry that restores the agenda", async () => {
@@ -148,11 +156,10 @@ test("tab and shift+tab wrap round an open event", async () => {
 test("the day rolls over at midnight", async () => {
   const beforeMidnight = new Date(2026, 10, 6, 23, 59, 30)
   const app = await open("../../App.tsx", { ...desktop, clock: { time: beforeMidnight } })
-  await app.waitFor("id:agenda")
-  const dayAfterToday = () => app.texts()[app.texts().indexOf("TODAY") + 1]
-  await app.waitUntil(() => dayAfterToday() === "6 NOV")
-  await app.clock?.fastForward(60_000)
-  await app.waitUntil(() => dayAfterToday() === "7 NOV")
+  await app.waitFor("id:agenda-day-2026-11-06 >> text:TODAY")
+  await app.clock!.fastForward(60_000)
+  await app.waitFor("id:agenda-day-2026-11-07 >> text:TODAY")
+  expect(app.shows("id:agenda-day-2026-11-06 >> text:TODAY")).toBe(false)
 })
 
 test("the join button shows around the meeting and opens it without opening the event", async () => {

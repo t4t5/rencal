@@ -119,7 +119,10 @@ function DateBar(props: { day: number }) {
   // The label moves with the day it's relative to.
   const label = () => (currentDay(), getRelativeDayLabel(date()))
   return (
-    <View class="h-8 flex-row items-center gap-2 bg-sidebar px-(--layout-padding) py-1.5">
+    <View
+      testID={`agenda-day-${date().toString()}`}
+      class="h-8 flex-row items-center gap-2 bg-sidebar px-(--layout-padding) py-1.5"
+    >
       <Text
         class={cn(
           typography.numericalLg(),

@@ -38,8 +38,8 @@ test filter="":
 test-ts filter="":
     scripts/nsh-sandbox.sh test-ts {{quote(filter)}}
 
-# Run the `native:` TS tests on this machine's real host (AppKit or GTK), with real input
-test-native filter="native:":
+# Run *.native.test.tsx on this machine's real host (AppKit or GTK), with real input
+test-native filter="":
     scripts/nsh-sandbox.sh test-native {{quote(filter)}}
 
 # Test the backend, the rencal CLI, a sibling crate or the whole workspace

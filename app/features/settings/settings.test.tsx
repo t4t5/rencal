@@ -31,19 +31,18 @@ test("settings: opens in a window of its own, moves between pages, closes with E
   }
 
   await app.keyboard.press("escape")
-  await app.waitUntil(() => app.count("text:Installed only") === 0)
-  expect(app.window("settings").state()).toBe(null)
+  await app.waitUntil(() => app.window("settings").state() === null)
   expect(app.window("main").state()).not.toBe(null)
 })
 
-test("settings: opening it again brings the open window forward", async () => {
+test("settings: reopening after closing the window gives it focus", async () => {
   const app = await openSettings()
   await app.window("settings").pressClose()
   await app.waitUntil(() => app.window("settings").state() === null)
 
   await app.press("label:Settings")
   await app.waitFor("text:Time format")
-  expect(app.count("text:Time format")).toBe(1)
+  expect(app.window("settings").state()?.focused).toBe(true)
 })
 
 test("settings: closing the main window quits the app, Settings and all", async () => {

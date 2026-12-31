@@ -75,13 +75,6 @@ export function keysError(keys: string): string | null {
   return null
 }
 
-// Single characters without modifiers match the character typed, whatever the
-// keyboard layout (QWERTY, AZERTY, ...).
-export function isCharKey(keys: string): boolean {
-  const { modifiers, key } = splitKeys(keys)
-  return modifiers.length === 0 && key.length === 1
-}
-
 // One spelling per physical key, so "shift+ctrl+d" overrides "ctrl+d" style
 // differences and "mod+d" meets "ctrl+d" on Linux.
 export function canonicalKeys(keys: string): string {
@@ -177,48 +170,6 @@ export function resolveBindings(
     bindings: [...byKey.values()].filter((binding) => binding !== null),
     errors,
   }
-}
-
-// Physical keys by `KeyboardEvent.code`, named as bindings write them.
-const CODE_NAMES: Partial<Record<string, string>> = {
-  ArrowLeft: "left",
-  ArrowRight: "right",
-  ArrowUp: "up",
-  ArrowDown: "down",
-}
-
-const MODIFIER_KEYS = new Set(["Control", "Shift", "Alt", "AltGraph", "Meta", "OS", "CapsLock"])
-
-export type KeyPress = {
-  key: string
-  code: string
-  ctrlKey: boolean
-  metaKey: boolean
-  altKey: boolean
-  shiftKey: boolean
-}
-
-// The binding a key press makes, or null for a lone modifier. Characters typed
-// without ctrl/alt/meta bind by character, like the defaults; anything else by
-// physical key.
-export function keysFromEvent(event: KeyPress): string | null {
-  if (MODIFIER_KEYS.has(event.key)) return null
-  const primary = isMacOS ? event.metaKey : event.ctrlKey
-  const plain = !event.ctrlKey && !event.altKey && !event.metaKey
-  if (plain && event.key.length === 1 && event.key !== " " && event.key !== ",") {
-    const char = event.key.toLowerCase()
-    return /[a-z]/.test(char) && event.shiftKey ? `shift+${char}` : char
-  }
-  const key = CODE_NAMES[event.code] ?? event.code.toLowerCase().replace(/^(key|digit|numpad)/, "")
-  if (!key) return null
-  const modifiers = [
-    primary && "mod",
-    !isMacOS && event.metaKey && "meta",
-    isMacOS && event.ctrlKey && "ctrl",
-    event.altKey && "alt",
-    event.shiftKey && "shift",
-  ].filter((modifier) => modifier !== false)
-  return [...modifiers, key].join("+")
 }
 
 const sameKeys = (a: string) => (b: { keys: string }) => canonicalKeys(b.keys) === canonicalKeys(a)

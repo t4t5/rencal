@@ -3,9 +3,8 @@ import { expect, open, test } from "nsh/test"
 // A click on a field must focus it and, on a combobox, open its list, with the
 // first click and anywhere in the field. On macOS the event popover is a panel
 // of its own, and NSH 0.10.1 missed presses on native text fields there: the
-// first click went nowhere and no click opened a list. The headless engine
-// routes neither, so these check only on the real host (`just test-native`)
-// and pass at once headless.
+// first click went nowhere and no click opened a list. Run on the real host
+// with `just test-native` to exercise native input routing.
 //
 // Nothing here saves: what's typed is taken back, and no choice is made.
 
@@ -16,21 +15,7 @@ type Spot = "start" | "middle" | "end"
 
 /** A test of the real host's own input, opening the app for `body` there. */
 function native(name: string, body: (app: App) => Promise<void>) {
-  test(`native: ${name}`, async () => {
-    const app = await openApp()
-    if (headless(app)) return
-    await body(app)
-  })
-}
-
-/** `workCounts` is the headless engine's alone: a real host's agent rejects it. */
-function headless(app: App) {
-  try {
-    app.workCounts()
-    return true
-  } catch {
-    return false
-  }
+  test(`native: ${name}`, async () => body(await openApp()))
 }
 
 const REMINDERS = "text:Reminders"

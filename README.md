@@ -93,7 +93,8 @@ The demo generates mock calendars. Use `just dev` to open your own calendars. Bo
 | `just check`         | Check Rust, native bindings, TypeScript, lint and unused exports                                                  |
 | `just test-rust`     | Run backend unit tests against a private calendar without the headless app runner                                 |
 | `just test-ts`       | Run the headless TS suite against a private calendar without running Rust tests                                   |
-| `just test`          | Run the Rust and TS suites against a private calendar                                                             |
+| `just test`          | Run the Rust and headless TS suites against a private calendar                                                    |
+| `just test-native`   | Run `*.native.test.tsx` on AppKit or GTK against a private calendar                                               |
 | `just test 'flow:'`  | Run only the event editing flows                                                                                  |
 | `just build`         | Compile the app bundle into `app/.nsh/out/`                                                                       |
 | `just package-linux` | Build and verify the [Linux packages](app/packaging/linux/README.md)                                              |

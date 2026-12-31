@@ -48,21 +48,36 @@ case "$mode" in
   test|test-ts|test-rust|test-native)
     export XDG_RUNTIME_DIR="$dir/run"
     unset DBUS_SESSION_BUS_ADDRESS
-    if [[ "$mode" == test-rust ]]; then
-      # CI builds the whole workspace once. For focused local runs, keep the
+    if [[ "$mode" == test || "$mode" == test-rust ]]; then
+      # CI and `just test` build the whole workspace once. For focused Rust runs, keep the
       # app's cached dependency features instead of unifying them with the tools'.
-      case "${2:-rencal-native}" in
+      package="${2:-rencal-native}"
+      if [[ "$mode" == test ]]; then package=workspace; fi
+      case "$package" in
         rencal-native) cargo_args=(--lib) ;;
         rencal) cargo_args=(--bin rencal) ;;
         workspace) cargo_args=(--workspace --no-fail-fast) ;;
-        *) cargo_args=(-p "$2") ;;
+        *) cargo_args=(-p "$package") ;;
       esac
       # Omit debug symbols from the large test executable, keeping debug
       # assertions and the normal dependency cache.
       cargo test --locked --manifest-path native/Cargo.toml "${cargo_args[@]}" \
         --config 'profile.test.package.rencal-native.debug=0' \
         --config 'profile.test.package.rencal-native.strip="debuginfo"' -- "${1:-}"
-      exit 0
+      if [[ "$mode" == test-rust ]]; then exit 0; fi
+    fi
+
+    # Pass files explicitly. The app directory would also run Cargo and
+    # include tests that require a real host in the headless suite.
+    patterns=('*.test.ts' '*.test.tsx' ':!*.native.test.tsx')
+    if [[ "$mode" == test-native ]]; then patterns=('*.native.test.tsx'); fi
+    files=()
+    while IFS= read -r -d '' file; do
+      [[ -f "$file" ]] && files+=("./$file")
+    done < <(git ls-files -z --cached --others --exclude-standard -- "${patterns[@]}")
+    if (( ${#files[@]} == 0 )); then
+      echo "No NSH test files found for $mode" >&2
+      exit 1
     fi
     if [[ "$mode" == test-native ]]; then
       # On this machine's own host (AppKit, GTK), with its real input: what a
@@ -72,32 +87,10 @@ case "$mode" in
         Linux) target=linux ;;
         *) echo "test-native: no host for $(uname -s)" >&2; exit 2 ;;
       esac
-      # Only the files with such tests: a real host loads every file it's
-      # given, and the plain unit tests can't load there.
-      status=0
-      while IFS= read -r file; do
-        nsh test "$file" --target "$target" --filter "${1:-native:}" || status=1
-      done < <(grep -rlE --include='*.test.tsx' --exclude-dir=.nsh --exclude-dir=target \
-        --exclude-dir=node_modules '\bnative\(' . | sort)
-      exit "$status"
-    fi
-    if [[ "$mode" == test-ts ]]; then
-      # NSH runs cargo test first when given the app directory. Pass the
-      # files explicitly so CI can build the headless runner independently.
-      files=()
-      while IFS= read -r -d '' file; do
-        [[ -f "$file" ]] && files+=("./$file")
-      done < <(git ls-files -z --cached --others --exclude-standard -- '*.test.ts' '*.test.tsx')
-      if (( ${#files[@]} == 0 )); then
-        echo "No NSH test files found" >&2
-        exit 1
-      fi
+      nsh test "${files[@]}" --target "$target" ${1:+--filter "$1"}
     else
-      # NSH tests the native crate. Its sibling crates have their own suites.
-      cargo test --locked --manifest-path native/Cargo.toml --workspace --exclude rencal-native -- "${1:-}"
-      files=(.)
+      nsh test "${files[@]}" ${RENCAL_TEST_JOBS:+-j "$RENCAL_TEST_JOBS"} ${1:+--filter "$1"}
     fi
-    nsh test "${files[@]}" ${RENCAL_TEST_JOBS:+-j "$RENCAL_TEST_JOBS"} ${1:+--filter "$1"}
     ;;
   run|start)
     test -f "$dir/xdg/caldir/config.toml"

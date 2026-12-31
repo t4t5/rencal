@@ -69,7 +69,7 @@ const FILE_NAMES: Partial<Record<string, string>> = { ",": "comma", minus: "-", 
 export const allKeystrokes = () =>
   MODIFIERS.flatMap((modifiers) => KEYS.map((key) => (modifiers ? `${modifiers}+${key}` : key)))
 
-/** The spelling keys.toml uses for a keystroke, as `keysFromEvent` wrote it for a key press. */
+/** The spelling keys.toml uses for an NSH keystroke. */
 export function keysFromKeystroke(keystroke: string): string {
   const parts = keystroke.split(/\+(?=.)/)
   const key = parts.pop() ?? ""

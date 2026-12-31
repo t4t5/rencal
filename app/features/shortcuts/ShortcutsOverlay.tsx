@@ -45,7 +45,10 @@ export function shortcutRows(list: readonly Binding[], values: CommandValues): S
 
 function ShortcutRow(props: { row: () => ShortcutRowData }) {
   return (
-    <View class="min-h-8 flex-row items-center justify-between gap-4">
+    <View
+      testID={`shortcut-${props.row().action}`}
+      class="min-h-8 flex-row items-center justify-between gap-4"
+    >
       <Text class={cn(typography.body(), "flex-1 text-muted-foreground")}>{props.row().label}</Text>
       <View class="shrink-0 flex-row items-center gap-1.5">
         <Each of={props.row().keys}>

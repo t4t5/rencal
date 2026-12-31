@@ -23,5 +23,5 @@ Read the [root guide](../AGENTS.md) for safe test commands and the NSH skill (`s
 - `resource` and async `computed` keep their last result during refresh. Check the source and load state before allowing selection. Never write a component signal after its dialog closes.
 - `List` recycles cells and matches rows by identity. Preserve unchanged row objects and read items as accessors. Its cached sizes can drift after a resize, so month and week use `Scroll` for precise snapping.
 - Bind shortcuts only while their actions can run. `keymap` consumes the key even if the handler returns early. Remove completed animation transforms so macOS fields receive keys.
-- Headless tests default to iOS. Set a desktop `platform` in `open` for window tests. The [popover tests](features/event-editor/field-presses.test.tsx) still need a native macOS run to confirm the first-click fix in longbridge/nsh#7024.
+- Headless tests default to iOS. Set a desktop `platform` in `open` for window tests. The [popover tests](features/event-editor/field-presses.native.test.tsx) still need a native macOS run to confirm the first-click fix in longbridge/nsh#7024.
 - Native module methods that use `signal`, `spawn` or other runtime APIs must be async or take `cx`.
