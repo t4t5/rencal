@@ -48,6 +48,15 @@ export function EventPopup(props: {
   // Presses and Escape reach the popover through a dialog. Dismissing it
   // here would save the edit before the dialog can delete the event.
   const canDismiss = () => !annotating() && !mainDialogOpen()
+  // Works around NSH: an anchored overlay is a native popup, which covers even
+  // the window's dialogs. Without an anchor it's drawn in the window, under
+  // them, so the popover is pinned there while one is open.
+  const bounds = signal<Bounds | null>(null)
+  const pinned = () => (mainDialogOpen() ? bounds() : null)
+  const pinnedStyle = () => {
+    const at = pinned()
+    return at ? { left: at.origin.x, top: at.origin.y } : {}
+  }
   const pop = createOverlayPop()
   const { registry, stops, focused } = createPopupStops()
   // NSH on macOS moves the popover to a panel of its own as it shows, and a field
@@ -107,17 +116,23 @@ export function EventPopup(props: {
     <Overlay
       ref={inspectable(props.name, props.source, { floating: true })}
       testID="event-popover"
-      anchor={props.anchor ?? popoverAnchor()}
+      anchor={pinned() ? null : (props.anchor ?? popoverAnchor())}
       placement="right"
       align="center"
       offset={EVENT_POPOVER_GAP}
       margin={EVENT_POPOVER_PADDING}
       onPosition={(position) => {
         pop.onPosition(position)
+        bounds.set(position.bounds)
         placed.set(true)
       }}
       class={cn(popupSurface("shadow-2xl"), pop.origin(), "overflow-hidden")}
-      style={{ width: EVENT_POPOVER_WIDTH, maxHeight: windowSize().height * 0.8, ...pop.style }}
+      style={{
+        width: EVENT_POPOVER_WIDTH,
+        maxHeight: windowSize().height * 0.8,
+        ...pinnedStyle(),
+        ...pop.style,
+      }}
       onPressOutside={() => canDismiss() && props.onDismiss("pressOutside")}
       onCancel={() => canDismiss() && props.onDismiss("cancel")}
     >
