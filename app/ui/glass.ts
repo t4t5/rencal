@@ -13,6 +13,8 @@ import { platform, token, type ViewStyle } from "nsh"
 import { activeAppearance, appliedTheme } from "@/ui/theme"
 
 const CAPSULE = 9999
+// A macOS 26 menu's corners, and its rows' inside its 4 pt padding.
+const POPUP_RADIUS = 12
 
 export const drawsGlass = platform.os === "macos" && Number.parseInt(platform.version, 10) >= 26
 
@@ -48,12 +50,16 @@ const POPUP_EDGE = {
   light: "0 0 0 0.5px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.10)",
 }
 
-/** A dropdown's popup: menus and selects, short rows over the calendar. */
+/**
+ * A dropdown's popup: menus and selects, short rows over the calendar. It has
+ * the system's corners, whatever the theme's radius; rows take `glassRow`.
+ */
 export function glassPopup(on = drawsGlass): ViewStyle | undefined {
   if (!on) return undefined
   return {
     backgroundColor: "transparent",
     borderWidth: 0,
+    borderRadius: POPUP_RADIUS,
     borderCurve: "continuous",
     boxShadow: POPUP_EDGE[activeAppearance()],
     // "regular", not "clear": with Reduce Transparency on, macOS draws "clear" opaque grey.
@@ -61,3 +67,7 @@ export function glassPopup(on = drawsGlass): ViewStyle | undefined {
     glassTintColor: tint("glass-popup"),
   }
 }
+
+/** A row's classes in a glass popup: corners inside the popup's, and a light wash, not a slab. */
+export const glassRow = () =>
+  drawsGlass ? "rounded-[8px] hover:bg-secondary-hover focus:bg-secondary-hover" : undefined

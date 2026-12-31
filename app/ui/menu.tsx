@@ -6,7 +6,7 @@ import {
   MenuSeparator as BaseMenuSeparator,
 } from "nsh/base"
 
-import { glassPopup } from "@/ui/glass"
+import { glassPopup, glassRow } from "@/ui/glass"
 import { typography } from "@/ui/theme"
 import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
@@ -52,6 +52,7 @@ export function MenuItem(props: {
       onSelect={props.onSelect}
       class={cn(
         "flex-row items-center gap-2 rounded-(--radius-sm) px-2 py-1.5 hover:bg-accent focus:bg-accent disabled:opacity-50",
+        glassRow(),
         props.class,
       )}
     >

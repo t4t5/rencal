@@ -106,7 +106,13 @@ export function SyncStatus() {
         </Tooltip>
       }
     >
-      <Button variant="ghost" size="icon" accessibilityLabel="Sync" onPress={() => void syncNow()}>
+      <Button
+        variant="ghost"
+        size="icon"
+        glass
+        accessibilityLabel="Sync"
+        onPress={() => void syncNow()}
+      >
         <If when={state() === "offline"}>
           <CloudOffIcon class="size-4" color={token("destructive")} />
         </If>

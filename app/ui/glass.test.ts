@@ -31,6 +31,10 @@ describe("glass", () => {
     expect(glassControl(true, true)?.borderCurve).toBe("circular")
   })
 
+  it("gives a popup the system's corners, not the theme's", () => {
+    expect(glassPopup(true)?.borderRadius).toBe(12)
+  })
+
   it("gives a popup a hairline and one soft shadow", () => {
     const edge = String(glassPopup(true)?.boxShadow)
     expect(edge).toContain("0 0 0 0.5px")
