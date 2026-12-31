@@ -109,7 +109,8 @@ export function SyncStatus() {
       <Button
         variant="ghost"
         size="icon"
-        glass
+        // A status, not a toolbar button: no surface, just the cloud, which still syncs on a click.
+        class="hover:bg-transparent hover:opacity-70 active:opacity-50"
         accessibilityLabel="Sync"
         onPress={() => void syncNow()}
       >
