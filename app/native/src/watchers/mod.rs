@@ -1,0 +1,39 @@
+//! Background watchers: filesystem → backend state / app events. Each one
+//! is a filter function plus a loop on `fs::watch_debounced`.
+
+use std::sync::Arc;
+
+use crate::host::AppHandle;
+use crate::platform::omarchy;
+use crate::plugins::themes;
+use crate::state::AppState;
+use crate::tasks::spawn_task;
+
+pub mod caldir;
+pub mod caldir_config;
+pub mod fs;
+pub mod keys;
+pub mod plugins;
+pub mod rencal_config;
+pub mod tz;
+
+pub fn spawn_all(
+    app: &AppHandle,
+    state: &Arc<AppState>,
+    plugin_manager: &crate::plugins::PluginManager,
+) {
+    spawn_task("omarchy theme watcher", omarchy::run_watcher(*app));
+    spawn_task("external themes watcher", themes::run_watcher(*app));
+    spawn_task("caldir watcher", caldir::run_watcher(state.clone()));
+    spawn_task(
+        "caldir config watcher",
+        caldir_config::run_watcher(state.clone()),
+    );
+    spawn_task("rencal config watcher", rencal_config::run_watcher(*app));
+    spawn_task("keys watcher", keys::run_watcher(*app));
+    spawn_task(
+        "plugin declarations watcher",
+        plugins::run_watcher(*app, plugin_manager.clone(), state.clone()),
+    );
+    spawn_task("timezone watcher", tz::run_watcher(*app));
+}

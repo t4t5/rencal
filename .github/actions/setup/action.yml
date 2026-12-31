@@ -1,0 +1,33 @@
+name: Set up renCal
+description: Install the pinned NSH CLI and app build dependencies
+inputs:
+  rust-only:
+    description: Skip Node, pnpm and the NSH CLI for native workspace tests
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: just
+    - if: inputs.rust-only != 'true'
+      uses: ./.github/actions/setup/js
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libgtk-4-dev lld libarchive-tools desktop-file-utils jq
+        echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
+        echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: |
+          app/native -> target
+          app/native -> ../target
+        # rust-cache drops crates that only NSH's generated runner uses. NSH's
+        # own compiler cache keeps them.
+        cache-directories: ~/.nsh/cache/rustc
+        cache-on-failure: true
