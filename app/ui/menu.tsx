@@ -6,6 +6,7 @@ import {
   MenuSeparator as BaseMenuSeparator,
 } from "nsh/base"
 
+import { glassPopup } from "@/ui/glass"
 import { typography } from "@/ui/theme"
 import { POP_END, popStart, popTransition } from "@/ui/theme/motion"
 
@@ -26,6 +27,7 @@ export function Menu(props: MenuProps) {
         popTransition(props.placement),
         own.popupClass,
       )}
+      popupStyle={glassPopup()}
       popupStartingClass={popStart(props.placement)}
       popupEndingClass={POP_END}
     />

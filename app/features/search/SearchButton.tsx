@@ -14,6 +14,7 @@ export function SearchButton() {
       <Button
         variant="secondary"
         size="icon"
+        glass
         accessibilityLabel="Search"
         onPress={() => setSearchOpen(true)}
       >

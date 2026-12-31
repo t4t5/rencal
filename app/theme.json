@@ -44,6 +44,8 @@
       "tooltip-foreground": "var(--foreground)",
       "toast": "var(--popover)",
       "toast-foreground": "var(--popover-foreground)",
+      "glass-control": "color-mix(in srgb, var(--surface-tint) 8%, transparent)",
+      "glass-popup": "color-mix(in srgb, var(--popover) 42%, transparent)",
       "destructive-foreground": "#ffffff",
       "overlay": "rgb(0 0 0 / 0.5)",
       "button-border": "transparent",

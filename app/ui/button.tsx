@@ -1,6 +1,7 @@
 import { cleanup, effect, type JSX, Text, type ViewRef } from "nsh"
 import { Button as BaseButton } from "nsh/base"
 
+import { glassControl } from "@/ui/glass"
 import { buttonSurface, typography } from "@/ui/theme"
 
 import { cn } from "./cn"
@@ -38,14 +39,17 @@ const SIZES: Record<Size, string> = {
   "icon-lg": "w-(--control-height-lg) h-(--control-height-lg)",
 }
 
-/** A button's surface, for a trigger that has to look like one. */
-export function buttonClass(variant: Variant = "default", size: Size = "default") {
+/**
+ * A button's surface, for a trigger that has to look like one. On glass
+ * (`glassControl`) the theme's fill, border and shadow give way to the material.
+ */
+export function buttonClass(variant: Variant = "default", size: Size = "default", glass = false) {
   return cn(
     "flex-row items-center justify-center gap-2 shrink-0 disabled:opacity-50 rounded-(--radius-md)",
     "focus-visible:ring-[3px] focus-visible:ring-ring/50",
-    VARIANTS[variant],
+    !glass && VARIANTS[variant],
     SIZES[size],
-    buttonSurface(),
+    !glass && buttonSurface(),
   )
 }
 
@@ -58,6 +62,8 @@ export function Button(props: {
   variant?: Variant
   size?: Size
   round?: boolean
+  /** Liquid Glass where macOS draws it, for chrome over the calendar. */
+  glass?: boolean
   disabled?: boolean
   class?: string
   label?: string
@@ -70,6 +76,7 @@ export function Button(props: {
   children?: JSX.Element
 }) {
   const variant = () => props.variant ?? "default"
+  const glass = () => (props.glass ? glassControl(!props.disabled) : undefined)
   const claimFocus = DialogFocus()
   let ref: ViewRef | undefined
   effect(() => {
@@ -85,8 +92,9 @@ export function Button(props: {
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
       testID={props.testID}
+      style={glass()}
       class={cn(
-        buttonClass(variant(), props.size),
+        buttonClass(variant(), props.size, glass() !== undefined),
         props.round && "rounded-(--radius-circle)",
         props.class,
       )}
