@@ -6,7 +6,7 @@ set -euo pipefail
 shopt -s nullglob
 
 cd "$(dirname "$0")/.."
-bundle="$(realpath "${1:-src-tauri/target/release/bundle}")"
+bundle="$(realpath "${1:-app/target/linux/bundle}")"
 appimages=("$bundle"/appimage/*.AppImage)
 debs=("$bundle"/deb/*.deb)
 rpms=("$bundle"/rpm/*.rpm)
@@ -29,19 +29,44 @@ ar p "${debs[0]}" "$data_archive" > "$work/$data_archive"
 tar -xf "$work/$data_archive" -C "$work/deb"
 bsdtar -xf "${rpms[0]}" -C "$work/rpm"
 
+image="$work/appimage/squashfs-root"
+dirs=("$work/deb/usr/lib/renCal" "$work/rpm/usr/lib/renCal")
+version="$(jq -er .version app/nsh.json)"
+jq '{id, version, name, build} + .updater' app/nsh.json > "$work/expected-updater.json"
+tar -xzf "$bundle/update/renCal-$version-linux-$(uname -m).tar.gz" -C "$work"
+for root in "$work/deb" "$work/rpm" "$image"; do
+  desktop="$root/usr/share/applications/renCal.desktop"
+  desktop-file-validate "$desktop"
+  cmp app/packaging/linux/renCal.desktop "$desktop"
+  [[ "$(readlink "$root/usr/bin/rencal")" == ../lib/renCal/rencal ]]
+  "$root/usr/bin/rencal" skill show >/dev/null
+  if [[ "$root" != "$image" ]]; then
+    test -x "$root/usr/bin/rencal-notifierd"
+    cmp app/native/crates/notifierd/rencal-notifierd.service "$root/usr/lib/systemd/user/rencal-notifierd.service"
+  fi
+done
+"$image/AppRun" skill show >/dev/null
+dirs+=("$image/usr/lib/renCal" "$work/renCal")
+for dir in "${dirs[@]}"; do
+  test -x "$dir/renCal"
+  test -x "$dir/rencal"
+  test -s "$dir/nsh/bundle.nshc"
+  test -s "$dir/icons/128x128.png"
+  jq -e --arg v "$version" '.id == "org.ren.rencal" and .version == $v' "$dir/nsh/app.json" >/dev/null
+  jq -e --slurpfile expected "$work/expected-updater.json" '. == $expected[0]' "$dir/nsh/assets/nsh-updater.json" >/dev/null
+done
+
 status=0
 for provider in google icloud outlook caldav webcal; do
   name="caldir-provider-$provider"
-  input="src-tauri/providers/$name"
+  input="app/native/providers/$name"
   if [[ ! -s "$input" || ! -x "$input" ]]; then
     echo "Missing or empty input provider: $input (install real providers first)." >&2
     status=1
     continue
   fi
-  for copy in \
-    "$work/appimage/squashfs-root/usr/libexec/renCal/providers/$name" \
-    "$work/deb/usr/lib/renCal/providers/$name" \
-    "$work/rpm/usr/lib/renCal/providers/$name"; do
+  for dir in "${dirs[@]}"; do
+    copy="$dir/providers/$name"
     if ! cmp --silent "$input" "$copy"; then
       echo "Packaging modified or dropped $copy" >&2
       status=1
@@ -69,11 +94,7 @@ for provider in google icloud outlook caldav webcal; do
   done
 done
 
-if [[ -e "$work/appimage/squashfs-root/usr/lib/renCal/providers" ]]; then
-  echo "AppImage still ships providers under usr/lib/renCal/providers (linuxdeploy rewrites these)." >&2
-  status=1
-fi
 if [[ $status -eq 0 ]]; then
-  echo "All five providers are byte-identical, have no RPATH/RUNPATH, and start in AppImage, deb, and RPM packages."
+  echo "All five providers are byte-identical, have no RPATH/RUNPATH, and start in every package."
 fi
 exit "$status"

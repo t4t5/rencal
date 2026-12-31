@@ -1,7 +1,5 @@
-/* Rules for the website's recreation of the app window
- * (src/components/app-window). The component rules mirror the app's
- * src/global.css, scoped to `.rc-scope`; keep them in sync. Layers match the
- * app's, so Tailwind utilities override them the same way. */
+/* Styles for src/components/app-window. Keep the demo scoped to .rc-scope
+ * and its shared theme defaults in app-scope.css. */
 
 /* Registered so the angle resolves before tan() reads it (see .rc-window). */
 @property --rc-window-angle {

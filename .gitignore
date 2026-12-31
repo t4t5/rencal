@@ -9,7 +9,6 @@ lerna-debug.log*
 
 node_modules
 dist
-dist-ssr
 *.local
 target
 
@@ -30,9 +29,6 @@ target
 recordings
 .claude/settings.local.json
 
-# Built provider binaries
-src-tauri/providers/
-
 # Local cargo config (path overrides for sibling caldir checkout)
 .cargo/
 
@@ -46,7 +42,8 @@ result
 # just readme-preview output
 .readme-preview.html
 
-# just sdk output (index.d.ts stays tracked so plugin API changes show in review)
-packages/sdk/theme.css
-packages/sdk/shared-modules.js
-packages/sdk/shared-modules.d.ts
+# Annotate mode screenshots (RENCAL_ANNOTATE=1)
+.agents/feedback/
+
+# NSH view SDK sources assembled by just sdk
+packages/sdk/runtime/

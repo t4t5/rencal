@@ -1,0 +1,6 @@
+# caldir v0.14.13 release assets. Regenerate with: just bump-caldir <tag>
+0c3299c1413dfc84e0fef2bc8f6ceb4dc8129aae908161216153b0d60253b894  caldir-aarch64-apple-darwin.tar.gz
+c7b2d6a8a3059efd605227aba0facf3dbb4a8272f8a5294736f8a8cbfb9e4a9d  caldir-aarch64-unknown-linux-musl.tar.gz
+84924d0799e0b772d29f783b9bb26a08516394976f1c7b0a2f2bdc5cc6666957  caldir-x86_64-apple-darwin.tar.gz
+858fd22da319f92b6df50b7f2a07cbe94f4c7e7934da9304fdf7636402c9776b  caldir-x86_64-pc-windows-msvc.zip
+fef634e6b733b95c34e2e056eede6d0b7a463698ac0f5f17d5a3f6e982348cf9  caldir-x86_64-unknown-linux-musl.tar.gz

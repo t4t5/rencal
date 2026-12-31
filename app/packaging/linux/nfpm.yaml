@@ -1,0 +1,29 @@
+# Keep the package name that Tauri installed. AUR also unpacks the deb.
+name: ren-cal
+arch: ${DEB_ARCH}
+platform: linux
+section: utils
+version: ${RENCAL_VERSION}
+maintainer: T4T5 <t4t5@hey.com>
+description: A modern open-source calendar
+homepage: https://github.com/t4t5/rencal
+license: MIT
+contents:
+  - src: ./usr/
+    dst: /usr
+    type: tree
+deb:
+  compression: gzip
+overrides:
+  deb:
+    depends:
+      - libc6 (>= ${GLIBC_MIN})
+      - libgtk-4-1 (>= 4.14)
+      - libnotify-bin
+      - xdg-utils
+  rpm:
+    depends:
+      - glibc >= ${GLIBC_MIN}
+      - gtk4 >= 4.14
+      - libnotify
+      - xdg-utils

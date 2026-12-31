@@ -2,125 +2,140 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.app }}
+      rust: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.rust }}
+      nix: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.nix }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            app:
+              - 'app/**'
+              - 'packages/sdk/**'
+              - 'scripts/**'
+              - 'skills/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'eslint.config.*'
+              - 'knip.json'
+              - 'justfile'
+              - '.node-version'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci.yml'
+            rust:
+              - 'app/native/**'
+              - 'app/nsh*.json'
+              - 'app/theme.json'
+              - 'app/ui/theme/typography.ts'
+              - 'packages/sdk/package.json'
+              - 'packages/sdk/README.md'
+              - 'skills/rencal/**'
+              - 'scripts/nsh-sandbox.sh'
+              - 'scripts/mock-caldir.py'
+              - 'justfile'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci.yml'
+            nix:
+              - 'flake.nix'
+              - 'flake.lock'
+              - 'app/nsh*.json'
+              - 'app/packaging/linux/runner-deps.json'
+              - 'app/native/Cargo.lock'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - '.github/workflows/ci.yml'
+
   nix:
+    needs: changes
+    if: needs.changes.outputs.nix == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check Nix runner crates against the pinned NSH CLI
+        run: |
+          cli_version=$(jq -er .version app/nsh-tools.json)
+          runner_versions=$(jq -r '.[] | select(.[0] | startswith("nsh-")) | .[1]' app/packaging/linux/runner-deps.json | sort -u)
+          if [[ "$runner_versions" != "$cli_version" ]]; then
+            echo "Nix needs NSH $cli_version. Run 'just package-linux' then 'python3 scripts/nix-runner-deps.py'." >&2
+            exit 1
+          fi
       - uses: DeterminateSystems/nix-installer-action@v16
       - uses: DeterminateSystems/magic-nix-cache-action@v9
       - run: nix flake check --no-build
+      - run: nix build .#rencal.pnpmDeps --no-link
 
-  check:
+  lint:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup/js
+      - run: pnpm lint
+      - run: pnpm find:unused-exports
+      - run: bash scripts/test-sdk.sh
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-22.04, macos-latest]
+        runner: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.runner }}
-    env:
-      RUSTFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup
         with:
-          version: 10
+          rust-only: "true"
+      - run: cargo clippy --workspace --locked --manifest-path app/native/Cargo.toml -- -D warnings
+      - run: just test-rust "" workspace
 
-      - name: Install Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-
-      - name: Install just
-        uses: taiki-e/install-action@v2
-        with:
-          tool: just
-
-      - name: Install Linux system dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Catches a Cargo.lock committed with a local [patch] active.
-      - name: Check Cargo.lock is up to date
-        run: cargo metadata --locked --format-version 1 --manifest-path src-tauri/Cargo.toml > /dev/null
-
-      - name: Create provider placeholders
-        run: |
-          mkdir -p src-tauri/providers
-          for provider in google icloud outlook caldav webcal; do
-            touch "src-tauri/providers/caldir-provider-${provider}"
-            chmod +x "src-tauri/providers/caldir-provider-${provider}"
-          done
-
-      - name: Run checks
-        run: just check
-
-      - name: Run tests
-        run: just test
-
-  linux-packaging:
-    runs-on: ubuntu-22.04
+  check:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
+  test:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: just test-ts
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - name: Install Linux system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libarchive-tools \
-            patchelf
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
-          key: linux-packaging
-
-      - run: pnpm install --frozen-lockfile
-      - run: scripts/install-caldir-providers.sh
-      - run: cargo build --release --manifest-path src-tauri/Cargo.toml -p rencal-notifierd
-
-      - name: Build Linux packages
-        env:
-          NO_STRIP: "true"
-        run: |
-          pnpm tauri build --bundles appimage,deb,rpm --config '{ "bundle": { "createUpdaterArtifacts": false } }'
-
-      - name: Check bundled providers
-        run: scripts/check-bundled-providers.sh
+  macos-app:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
+      - run: just test-ts
