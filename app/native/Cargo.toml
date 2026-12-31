@@ -10,10 +10,10 @@ publish = false
 members = ["crates/*"]
 
 [workspace.dependencies]
-caldir-core = "0.17.7"
+caldir-core = "0.17.8"
 
 [workspace.metadata.caldir]
-provider-tag = "v0.14.12"
+provider-tag = "v0.14.13"
 
 [lib]
 name = "rencal_native"
