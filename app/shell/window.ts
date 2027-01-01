@@ -1,9 +1,11 @@
 // The main window itself: its frame, and coming forward when a later launch asks.
-import { appInfo, cleanup, effect, token, UrlScheme, windowSize } from "nsh"
-import { Application, currentWindow } from "nsh/desktop"
+import { appInfo, cleanup, effect, Notifications, token, UrlScheme, windowSize } from "nsh"
+import { Application, currentWindow, Tray } from "nsh/desktop"
 
+import { setSettingsOpen } from "@/features/settings/window-state"
 import { appliedTheme } from "@/ui/theme"
 
+import { api } from "@/api"
 import {
   listenFocusWindow,
   needsNativeDecorations,
@@ -42,14 +44,49 @@ function openLaunchArgs(args: string[]) {
   )
 }
 
+function startWindowsTray(reopen: () => void) {
+  Tray.set({
+    tooltip: "renCal",
+    onClick: reopen,
+    menu: [
+      { label: "Open renCal", onSelect: reopen },
+      { type: "separator" },
+      { label: "Quit renCal", onSelect: () => Application.quit() },
+    ],
+  })
+  cleanup(() => Tray.set(null))
+  // The URL survives a restart and identifies the exact recurring occurrence.
+  cleanup(
+    Notifications.on("press", ({ id }) => {
+      if (!id.startsWith("rencal://event?")) return
+      reopen()
+      openLaunchArgs([id])
+    }),
+  )
+  cleanup(
+    api.notifications.listen("reminder", ({ title, body, eventUrl }) => {
+      void Notifications.show({ id: eventUrl, title, body }).catch((error: unknown) =>
+        logger.error("Failed to show a reminder", error),
+      )
+    }).unlisten,
+  )
+}
+
 /** Called while the root renders, where `currentWindow()` is the main window. */
 export function startWindow() {
   const win = currentWindow()
-  // Where there's no visible close button, closing hides the window and the app
-  // stays for its reminders. Development runs quit, or they'd linger unseen.
-  if (!appInfo().development && !needsNativeDecorations()) {
+  const reopen = () => win.focus()
+  // Keep the app alive for reminders where the user can bring it back.
+  // Development runs (including the Windows demo) quit on close.
+  if (!appInfo().development && (isWindows || !needsNativeDecorations())) {
+    if (isWindows) startWindowsTray(reopen)
     win.set({ closeOnPress: false })
-    cleanup(win.on("closePress", () => win.hide()))
+    cleanup(
+      win.on("closePress", () => {
+        if (isWindows) setSettingsOpen(false)
+        win.hide()
+      }),
+    )
   }
   // NSH windows close independently: an open Settings would keep the app running.
   cleanup(win.on("close", () => Application.quit()))
@@ -58,7 +95,6 @@ export function startWindow() {
   if (isMacOS || isWindows) {
     effect(() => win.set({ titleBar: toolbarTitleBar() }))
   }
-  const reopen = () => win.focus()
   cleanup(listenFocusWindow(reopen).unlisten)
   cleanup(Application.on("reopen", reopen))
   // NSH delivers these on both initial and subsequent launches. On Linux

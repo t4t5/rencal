@@ -13,6 +13,13 @@ use crate::routes::caldir::CaldirSettings;
 use crate::routes::config::ThemeSettings;
 
 #[derive(Clone, JsObject)]
+pub struct Reminder {
+    pub title: String,
+    pub body: String,
+    pub event_url: String,
+}
+
+#[derive(Clone, JsObject)]
 #[prop(tag = "name")]
 pub enum AppEvent {
     #[prop(rename = "caldir-config-changed")]
@@ -53,6 +60,10 @@ pub enum AppEvent {
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     #[prop(rename = "focus-window")]
     FocusWindow,
+    /// Windows hands delivery to NSH on the UI thread.
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    #[prop(rename = "reminder")]
+    Reminder { payload: Reminder },
 }
 
 impl AppEvent {

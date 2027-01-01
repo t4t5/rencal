@@ -1,16 +1,23 @@
-//! Log reminders until Windows has a native notifier.
+//! Deliver reminders through NSH's Windows notification service.
 
 use std::path::Path;
 
 use reminder_core::{Notifier, ReminderNotification};
 
-pub(super) struct LogNotifier;
+use crate::events::{AppEvent, Reminder};
+use crate::host::AppHandle;
 
-impl Notifier for LogNotifier {
+pub(super) struct WindowsNotifier;
+
+impl Notifier for WindowsNotifier {
     fn notify(&self, notification: &ReminderNotification, _icon: Option<&Path>) {
-        log::warn!(
-            "reminder not shown (no Windows notifier): {}",
-            notification.title
-        );
+        AppEvent::Reminder {
+            payload: Reminder {
+                title: notification.title.clone(),
+                body: notification.body.clone(),
+                event_url: notification.event_url.clone(),
+            },
+        }
+        .emit(&AppHandle);
     }
 }

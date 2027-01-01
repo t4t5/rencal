@@ -129,6 +129,7 @@ fn load() -> Result<Arc<Services>, String> {
         spawn_task("agent skills", skill_install::refresh());
     }
 
+    #[cfg(not(target_os = "windows"))]
     notifications::start_reminder_loop();
 
     #[cfg(unix)]

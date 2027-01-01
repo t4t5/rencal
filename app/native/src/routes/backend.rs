@@ -18,6 +18,16 @@ impl Backend {
     /// resolves only if the backend goes away.
     pub async fn on_event(#[args(event)] listener: Callback<AppEvent>) {
         let mut events = host::subscribe();
+        // The first Windows check can immediately deliver missed reminders.
+        // Subscribe before starting it so those toasts reach the window.
+        #[cfg(target_os = "windows")]
+        {
+            static START: std::sync::Once = std::sync::Once::new();
+            START.call_once(|| {
+                let _guard = RUNTIME.enter();
+                crate::notifications::start_reminder_loop();
+            });
+        }
         while let Some(event) = next_event(&mut events).await {
             listener.post(event);
         }

@@ -30,7 +30,7 @@ async fn run_reminder_loop() {
     #[cfg(target_os = "macos")]
     reminder_core::run_reminder_loop(macos::MacOsNotifier, icon).await;
     #[cfg(target_os = "windows")]
-    reminder_core::run_reminder_loop(windows::LogNotifier, icon).await;
+    reminder_core::run_reminder_loop(windows::WindowsNotifier, icon).await;
 }
 
 fn icon_path() -> Option<PathBuf> {

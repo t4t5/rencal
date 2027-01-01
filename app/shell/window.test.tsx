@@ -120,6 +120,38 @@ test("window: Windows keeps sync errors visible until a successful sync", async 
   expect(app.layout("label:More actions")!.x).toBe(more.x)
 })
 
+test("window: Windows release hides in the tray and reopens the same window", async () => {
+  const app = await open("../App.tsx", {
+    ...windows,
+    width: 1200,
+    height: 800,
+    modules: {
+      ...windows.modules,
+      nsh: { appInfo: { development: false } },
+      "rencal/native": { "Backend.needsNativeDecorations": true },
+    },
+  })
+  await app.waitFor("label:More actions")
+  await app.press("label:More actions")
+  await app.press("text:Settings")
+  await app.waitFor("text:Time format")
+  const win = app.window("main")
+  await win.pressClose()
+  await app.waitUntil(() => app.window("settings").state() === null)
+  expect(app.quit()).toBe(false)
+  expect(win.state()?.visible).toBe(false)
+  await app.reopen()
+  expect(win.state()?.visible).toBe(true)
+  expect(win.state()?.focused).toBe(true)
+})
+
+test("window: Windows demo quits on close", async () => {
+  const app = await open("../App.tsx", { ...windows, width: 1200, height: 800 })
+  await app.waitFor("id:agenda")
+  await app.window("main").pressClose()
+  expect(app.quit()).toBe(true)
+})
+
 test("runtime: reopening brings back a window hidden on close", async () => {
   const app = await open("../App.tsx", {
     ...desktop,
