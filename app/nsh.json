@@ -38,6 +38,7 @@
   "macos": {
     "infoPlist": {
       "LSApplicationCategoryType": "public.app-category.productivity",
+      "LSMinimumSystemVersion": "14.0",
       "NSUserNotificationAlertStyle": "alert"
     }
   },
