@@ -1,4 +1,4 @@
-import { cleanup, keymap, type JSX, signal, Text, token, untracked, View } from "nsh"
+import { cleanup, keymap, signal, Text, token, untracked, View } from "nsh"
 import type { RRule, RRuleSet } from "rrule"
 
 import { requestSync } from "@/features/sync/sync"
@@ -22,10 +22,12 @@ import {
 } from "@/models/event-time"
 import { getUserResponseStatus, isEventReadonly } from "@/models/event-utils"
 import { recurrenceToRRuleSet, rruleToRecurrence } from "@/models/rrule-utils"
+import { isWindows } from "@/platform/os"
 import { toast } from "@/platform/toast"
 import { calendarOf, calendars } from "@/stores/calendar"
 
 import { EventInfo } from "./EventInfo"
+import { EventSheetContent } from "./EventSheetContent"
 import { triggerDelete } from "./delete"
 import { triggerDuplicate } from "./duplicate"
 import { setActiveEventKey } from "./editor-state"
@@ -33,18 +35,22 @@ import { eventColorForCalendar } from "./event-colors"
 import { lastTimedRange } from "./last-timed-range"
 import { popupStop, STOP_PLACE } from "./popup-stops"
 
-function OverflowMenu(props: { onDuplicate: () => void; onDelete: () => void }) {
+function OverflowMenu(props: {
+  inTitleBar: boolean
+  onDuplicate: () => void
+  onDelete: () => void
+}) {
   // The button takes no focus handlers: the watch hears it.
   const stop = popupStop(STOP_PLACE.menu)
   return (
     <View onFocusIn={stop.onFocus} onFocusOut={stop.onBlur}>
       <Menu
         placement="bottom"
-        align="end"
+        align={props.inTitleBar ? "start" : "end"}
         trigger={
           <Button
             variant="ghost"
-            size="icon-xs"
+            size={props.inTitleBar ? "icon" : "icon-xs"}
             accessibilityLabel="More options"
             viewRef={stop.ref}
           >
@@ -69,7 +75,7 @@ function OverflowMenu(props: { onDuplicate: () => void; onDelete: () => void }) 
 export function EditEvent(props: {
   event: CalendarEvent
   onRequestSave: (current: CalendarEvent, original: CalendarEvent) => void
-  children?: JSX.Element
+  sheet?: boolean
 }) {
   const original = props.event
   const dirty = signal(original)
@@ -139,15 +145,22 @@ export function EditEvent(props: {
     )
   }
 
-  return (
-    <View class="grow px-2 py-2">
-      <View class="flex-row justify-end pb-1">
-        {props.children}
-        <If when={!isReadonly()}>
-          <OverflowMenu onDuplicate={() => triggerDuplicate(dirty())} onDelete={pressDelete} />
-        </If>
-      </View>
+  const inTitleBar = () => isWindows && !!props.sheet
+  const menu = () => (
+    <If when={!isReadonly()}>
+      <OverflowMenu
+        inTitleBar={inTitleBar()}
+        onDuplicate={() => triggerDuplicate(dirty())}
+        onDelete={pressDelete}
+      />
+    </If>
+  )
 
+  const form = () => (
+    <View class="grow px-2 py-2">
+      <If when={!inTitleBar()}>
+        <View class="flex-row justify-end pb-1">{menu()}</View>
+      </If>
       <EventInfo
         readonly={isReadonly()}
         summary={dirty().summary}
@@ -195,5 +208,11 @@ export function EditEvent(props: {
         onClose={() => setActiveEventKey(null)}
       />
     </View>
+  )
+
+  return (
+    <If when={props.sheet} else={form()}>
+      <EventSheetContent menu={menu()}>{form()}</EventSheetContent>
+    </If>
   )
 }

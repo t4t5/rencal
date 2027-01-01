@@ -1,18 +1,17 @@
 import { expect, open, test } from "nsh/test"
 
 const desktop = { platform: "linux", width: 1400, height: 860 } as const
+// The headless host has no caption buttons. Model the inset reported by Windows.
+const bar = { height: 58, left: 0, right: 138 }
+const windows = {
+  platform: "windows",
+  clock: { time: new Date(2026, 10, 6, 12) },
+  reducedMotion: true,
+  modules: { "nsh/desktop": { titleBar: bar } },
+} as const
 
 test("window: Windows toolbar actions stay clear of the caption buttons", async () => {
-  // The headless host has no caption buttons. Model the inset reported by Windows.
-  const bar = { height: 58, left: 0, right: 138 }
-  const app = await open("../App.tsx", {
-    platform: "windows",
-    width: 1200,
-    height: 800,
-    clock: { time: new Date(2026, 10, 6, 12) },
-    reducedMotion: true,
-    modules: { "nsh/desktop": { titleBar: bar } },
-  })
+  const app = await open("../App.tsx", { ...windows, width: 1200, height: 800 })
   await app.waitFor("label:Search")
   for (const width of [1200, 768, 640, 300]) {
     await app.setViewport(width, 800)
@@ -29,16 +28,40 @@ test("window: Windows toolbar actions stay clear of the caption buttons", async 
   expect(app.layout("id:search-events")!.y).toBeGreaterThanOrEqual(bar.height)
   await app.keyboard.press("escape")
 
-  await app.waitFor("text:Team lunch")
-  await app.press("text:Team lunch")
-  await app.waitFor("label:More options")
-  expect(app.layout("label:More options")!.y).toBeGreaterThanOrEqual(bar.height)
-  await app.keyboard.press("escape")
-
   await app.press("id:compose-event")
   await app.waitFor("text:Meeting at 3pm")
   const input = app.layout("id:compose-input")!
   expect(input.x + input.width).toBeLessThanOrEqual(300 - bar.right)
+})
+
+test("window: Windows event sheet shares its top row with the caption buttons", async () => {
+  const app = await open("../App.tsx", { ...windows, width: 350, height: 600 })
+  await app.waitFor("text:Daily standup")
+  await app.press("text:Daily standup >> nth=1")
+  await app.waitFor("label:More options")
+  const more = app.layout("label:More options")!
+  const body = app.layout("id:event-sheet-scroll")!
+  expect(more.clipped).toBe(false)
+  expect(more.y + more.height).toBeLessThanOrEqual(bar.height)
+  expect(more.x + more.width).toBeLessThan(350 - bar.right)
+  expect(body.y).toBe(bar.height)
+  expect(app.layout("id:event-summary")!.y).toBeGreaterThanOrEqual(bar.height)
+  await app.wheel("id:event-sheet-scroll", { y: 200 })
+  expect(app.layout("id:event-summary")!.y).toBeLessThan(bar.height)
+  expect(app.layout("label:More options")!.y).toBe(more.y)
+  await app.press("label:More options")
+  await app.waitFor("text:Duplicate event")
+  expect(app.shows("text:Delete event")).toBe(true)
+})
+
+test("window: Windows draft starts below the caption buttons without an event menu", async () => {
+  const app = await open("../App.tsx", { ...windows, width: 300, height: 600 })
+  await app.waitFor("id:agenda")
+  await app.keyboard.press("a")
+  await app.waitFor("id:event-summary")
+  expect(app.shows("label:More options")).toBe(false)
+  expect(app.layout("id:event-sheet-scroll")!.y).toBe(bar.height)
+  expect(app.layout("id:event-summary")!.y).toBeGreaterThanOrEqual(bar.height)
 })
 
 test("window: Windows More menu opens the palette, shortcuts and Settings", async () => {
