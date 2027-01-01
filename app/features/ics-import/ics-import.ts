@@ -2,7 +2,7 @@
  * What wants importing: files opened with renCal, queued by the backend, and
  * files dropped on the window or picked, queued here. One dialog at a time.
  */
-import { signal } from "nsh"
+import { platform, signal } from "nsh"
 
 import { jumpToEvent } from "@/features/agenda/agenda-state"
 
@@ -49,10 +49,12 @@ export function startIcsImport() {
   next()
 }
 
-export const icsPaths = (uris: readonly string[]) =>
+export const icsPaths = (uris: readonly string[], os = platform.os) =>
   uris.flatMap((uri) => {
     if (!uri.startsWith("file:") || !/\.(ics|ical|ifb|icalendar)$/i.test(uri)) return []
-    return [decodeURIComponent(new URL(uri).pathname)]
+    const path = decodeURIComponent(new URL(uri).pathname)
+    // Explorer gives us file:///C:/..., whose pathname starts with /C:/.
+    return [os === "windows" ? path.replace(/^\/([a-z]:\/)/i, "$1") : path]
   })
 
 /** `onFileDrop` of the window. */

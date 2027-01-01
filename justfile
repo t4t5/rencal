@@ -15,6 +15,10 @@ dev: providers
 demo: providers
     scripts/nsh-sandbox.sh run
 
+# Cross-build the Windows x64 demo from x86_64 Linux
+build-windows-demo:
+    bash app/packaging/windows/demo.sh
+
 # Build the app bundle without packaging or signing
 [working-directory('app')]
 build: providers
