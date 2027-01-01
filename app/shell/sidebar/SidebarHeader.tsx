@@ -3,6 +3,7 @@ import { View } from "nsh"
 import { inspectable } from "@/dev/annotate/inspect"
 import { DraftSection, useComposeTab } from "@/features/compose/DraftSection"
 import { PopupStops } from "@/features/event-editor/popup-stops"
+import { toolbarPaddingY } from "@/shell/window"
 
 import { SidebarToolbar } from "./SidebarToolbar"
 
@@ -12,7 +13,8 @@ export function SidebarHeader() {
   return (
     <View
       ref={inspectable("Sidebar header", "shell/sidebar/SidebarHeader.tsx")}
-      class="relative z-20 p-(--layout-padding) pb-0"
+      class="relative z-20 px-(--layout-padding)"
+      style={{ paddingTop: toolbarPaddingY() }}
     >
       <PopupStops.Provider value={stops}>
         <SidebarToolbar />

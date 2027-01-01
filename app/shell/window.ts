@@ -13,16 +13,23 @@ import { logger } from "@/platform/logger"
 import { isMacOS, isWindows } from "@/platform/os"
 
 const MD_BREAKPOINT = 768
+const WINDOWS_TITLE_BAR_HEIGHT = 48
 // macOS's traffic lights are this tall, whatever the bar's height.
 const TRAFFIC_LIGHTS = 14
 
 /** Below md the sidebar fills the window and events open in a sheet. */
 export const isWideWindow = () => windowSize().width >= MD_BREAKPOINT
 
+/** Center the themed controls in Windows' tall title bar, letting larger controls grow it. */
+export function toolbarPaddingY() {
+  appliedTheme()
+  if (!isWindows) return token("layout-padding")
+  return Math.max(0, (WINDOWS_TITLE_BAR_HEIGHT - token("control-height")) / 2)
+}
+
 /** Match the themed toolbar. Windows fills its right corner with caption buttons. */
 function toolbarTitleBar() {
-  appliedTheme()
-  const height = token("control-height") + 2 * token("layout-padding")
+  const height = token("control-height") + 2 * toolbarPaddingY()
   if (isWindows) return { style: "hidden", height } as const
   // macOS 26 places the traffic lights as far from the left as from the top.
   const inset = (height - TRAFFIC_LIGHTS) / 2

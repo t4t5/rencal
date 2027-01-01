@@ -2,7 +2,7 @@ import { expect, open, test } from "nsh/test"
 
 const desktop = { platform: "linux", width: 1400, height: 860 } as const
 // The headless host has no caption buttons. Model the inset reported by Windows.
-const bar = { height: 58, left: 0, right: 138 }
+const bar = { height: 48, left: 0, right: 138 }
 const windows = {
   platform: "windows",
   clock: { time: new Date(2026, 10, 6, 12) },
@@ -15,9 +15,11 @@ test("window: Windows toolbar actions stay clear of the caption buttons", async 
   await app.waitFor("label:Search")
   for (const width of [1200, 768, 640, 300]) {
     await app.setViewport(width, 800)
-    for (const label of ["Search", "More actions"]) {
-      const button = app.layout(`label:${label}`)!
+    for (const selector of ["id:compose-event", "label:Search", "label:More actions"]) {
+      const button = app.layout(selector)!
       expect(button.clipped).toBe(false)
+      expect(button.height).toBe(34)
+      expect(button.y + button.height / 2).toBe(bar.height / 2)
       expect(button.x + button.width).toBeLessThanOrEqual(width - bar.right)
       if (width === 1200) expect(button.x).toBeLessThan(800)
     }

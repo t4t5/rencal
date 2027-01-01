@@ -22,6 +22,7 @@ import { groups } from "@/stores/settings"
 import { sidebarCollapsed, toggleSidebar } from "@/stores/sidebar"
 
 import { ToolbarActions } from "./ToolbarActions"
+import { toolbarPaddingY } from "./window"
 
 /** A dropdown that looks like a secondary button, as the old select button did. */
 function SelectMenu(props: { label: string; children?: JSX.Element }) {
@@ -141,7 +142,8 @@ export function MainHeader() {
   return (
     <View
       ref={inspectable("Main header", "shell/MainHeader.tsx")}
-      class={cn("shrink-0 p-(--layout-padding)", surfaceShadow("toolbar"))}
+      class={cn("shrink-0 px-(--layout-padding)", surfaceShadow("toolbar"))}
+      style={{ paddingVertical: toolbarPaddingY() }}
       desktop={{ windowDrag: true }}
     >
       {/* When space is tight, wrap the actions below navigation, clear of the caption buttons. */}
