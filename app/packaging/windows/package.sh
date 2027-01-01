@@ -20,12 +20,13 @@ mkdir -p "$build"
 work="$(mktemp -d "$build/stage.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 root="$work/renCal"
-case "${1:-}" in
-  --demo)
+mode="${1:-}"
+case "$mode" in
+  --demo|--smoke)
     profile=debug
     flags=()
     app="$root/bin"
-    archive=renCal-demo.zip
+    archive="renCal-${mode#--}.zip"
     # Only debug builds honor RENCAL_MOCK_ROOT.
     export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_STRIP=symbols CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=true
     ;;
@@ -37,7 +38,7 @@ case "${1:-}" in
     export RENCAL_VERSION CARGO_PROFILE_RELEASE_STRIP=symbols
     archive="renCal-$RENCAL_VERSION-windows-x86_64.zip"
     ;;
-  *) echo "Usage: $0 [--demo]" >&2; exit 1 ;;
+  *) echo "Usage: $0 [--demo|--smoke]" >&2; exit 1 ;;
 esac
 mkdir -p "$app/nsh" "$app/providers"
 
@@ -70,32 +71,35 @@ export CFLAGS_x86_64_pc_windows_gnullvm=-D_WIN32_WINNT=0x0A00
 export BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnullvm="--target=x86_64-w64-mingw32 -isystem $mingw/x86_64-w64-mingw32/include"
 export RUSTC="$(rustup which --toolchain stable rustc)"
 
-# The MSVC provider downloads require VCRUNTIME140.dll on a clean Windows
-# install. Build the same pinned release with the runner's static runtime.
-tag="$(sed -n 's/^provider-tag = "\([^"]*\)".*/\1/p' native/Cargo.toml)"
-rev="$(jq -er --arg tag "$tag" '.nodes.caldir | select(.original.ref == $tag) | .locked.rev' ../flake.lock)"
-caldir="$build/caldir-$rev"
-if [[ ! -d "$caldir" ]]; then
-  git -c advice.detachedHead=false clone --quiet --sparse --depth 1 --branch "$tag" https://github.com/t4t5/caldir.git "$work/caldir"
-  mv "$work/caldir" "$caldir"
-fi
-if [[ "$(git -C "$caldir" rev-parse HEAD)" != "$rev" ]] || ! git -C "$caldir" diff --quiet HEAD; then
-  echo "Expected an unmodified caldir $tag ($rev) in $caldir." >&2
-  exit 1
-fi
-# Keep caldir's website out of renCal's TypeScript source tree.
-names=(caldir-provider-{google,icloud,outlook,caldav,webcal})
-git -C "$caldir" sparse-checkout set caldir-cli caldir-core "${names[@]}"
 runtime=(-L "native=$mingw/x86_64-w64-mingw32/lib" -l static=unwind)
 providers="$build/cargo/$target/release"
-for name in "${names[@]}"; do
-  # Providers use pipes. A GUI subsystem keeps Windows from opening a
-  # console for every sync.
-  CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_STRIP=symbols \
-    rustup run stable cargo rustc --locked --release --target-dir "$build/cargo" --target "$target" \
-      --manifest-path "$caldir/$name/Cargo.toml" --bin "$name" -- -C link-arg=-mwindows "${runtime[@]}"
-  cp "$providers/$name.exe" "$app/providers/"
-done
+# The launch test only uses local calendars. Skip the five provider builds.
+if [[ "$mode" != --smoke ]]; then
+  # The MSVC provider downloads require VCRUNTIME140.dll on a clean Windows
+  # install. Build the same pinned release with the runner's static runtime.
+  tag="$(sed -n 's/^provider-tag = "\([^"]*\)".*/\1/p' native/Cargo.toml)"
+  rev="$(jq -er --arg tag "$tag" '.nodes.caldir | select(.original.ref == $tag) | .locked.rev' ../flake.lock)"
+  caldir="$build/caldir-$rev"
+  if [[ ! -d "$caldir" ]]; then
+    git -c advice.detachedHead=false clone --quiet --sparse --depth 1 --branch "$tag" https://github.com/t4t5/caldir.git "$work/caldir"
+    mv "$work/caldir" "$caldir"
+  fi
+  if [[ "$(git -C "$caldir" rev-parse HEAD)" != "$rev" ]] || ! git -C "$caldir" diff --quiet HEAD; then
+    echo "Expected an unmodified caldir $tag ($rev) in $caldir." >&2
+    exit 1
+  fi
+  # Keep caldir's website out of renCal's TypeScript source tree.
+  names=(caldir-provider-{google,icloud,outlook,caldav,webcal})
+  git -C "$caldir" sparse-checkout set caldir-cli caldir-core "${names[@]}"
+  for name in "${names[@]}"; do
+    # Providers use pipes. A GUI subsystem keeps Windows from opening a
+    # console for every sync.
+    CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_STRIP=symbols \
+      rustup run stable cargo rustc --locked --release --target-dir "$build/cargo" --target "$target" \
+        --manifest-path "$caldir/$name/Cargo.toml" --bin "$name" -- -C link-arg=-mwindows "${runtime[@]}"
+    cp "$providers/$name.exe" "$app/providers/"
+  done
+fi
 
 # Copy the runner so any changes to its lockfile stay local to Windows.
 runner="$build/runner"

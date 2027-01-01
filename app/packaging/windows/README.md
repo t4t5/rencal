@@ -7,7 +7,13 @@ rustup target add --toolchain stable x86_64-pc-windows-gnullvm
 just package-windows
 ```
 
-The builds cross-compile the native NSH Windows runner, the renCal backend and the five providers from the caldir revision pinned in `flake.lock`. The providers run without a console or a separate Visual C++ runtime installation. The toolchain, caldir sources and builds are cached in `app/target/windows/`.
+The demo and release packages cross-compile the native NSH Windows runner, the renCal backend and the five providers from the caldir revision pinned in `flake.lock`. The providers run without a console or a separate Visual C++ runtime installation. The toolchain, caldir sources and builds are cached in `app/target/windows/`.
+
+## Pull request checks
+
+For app changes, `windows-build` builds a debug copy with sample calendars and skips the five sync providers. On Windows, `windows-app` launches that copy, waits for the Create Event button through UI Automation and checks that closing the window exits cleanly. The full installer checks run separately for packaging changes, manual builds and releases.
+
+To reproduce the launch check, run `just build-windows-smoke` on Linux. Copy `app/target/windows/renCal-smoke.zip` to the repository root on Windows and run `.\scripts\test-windows-launch.ps1` there in Windows PowerShell 5.1.
 
 ## Installer
 

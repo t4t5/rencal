@@ -131,6 +131,37 @@ jobs:
       - uses: ./.github/actions/setup
       - run: just test-ts
 
+  windows-build:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          windows: "true"
+      - run: just build-windows-smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-smoke
+          path: app/target/windows/renCal-smoke.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  windows-app:
+    needs: windows-build
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-smoke
+      - name: Launch renCal and wait for the calendar UI
+        shell: powershell
+        timeout-minutes: 3
+        run: ./scripts/test-windows-launch.ps1
+
   macos-app:
     if: github.event_name != 'pull_request'
     runs-on: macos-latest

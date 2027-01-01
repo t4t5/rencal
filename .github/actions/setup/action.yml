@@ -4,6 +4,9 @@ inputs:
   rust-only:
     description: Skip Node, pnpm and the NSH CLI for native workspace tests
     default: "false"
+  windows:
+    description: Cross-compile the x64 Windows app on Linux
+    default: "false"
 runs:
   using: composite
   steps:
@@ -22,6 +25,11 @@ runs:
         sudo apt-get install -y --no-install-recommends libgtk-4-dev lld libarchive-tools desktop-file-utils jq
         echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
         echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
+    - if: inputs.windows == 'true'
+      shell: bash
+      run: |
+        sudo apt-get install -y --no-install-recommends imagemagick zip unzip
+        rustup target add --toolchain stable x86_64-pc-windows-gnullvm
     - uses: Swatinem/rust-cache@v2
       with:
         workspaces: |

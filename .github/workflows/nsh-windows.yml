@@ -29,10 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - name: Install Windows cross-build dependencies
-        run: |
-          sudo apt-get install -y --no-install-recommends imagemagick zip unzip
-          rustup target add --toolchain stable x86_64-pc-windows-gnullvm
+        with:
+          windows: "true"
       - run: just package-windows
       - uses: actions/upload-artifact@v4
         with:

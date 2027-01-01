@@ -19,6 +19,10 @@ demo: providers
 build-windows-demo:
     bash app/packaging/windows/package.sh --demo
 
+# Build the Windows launch test with sample calendars and no sync providers
+build-windows-smoke:
+    bash app/packaging/windows/package.sh --smoke
+
 # Build the app bundle without packaging or signing
 [working-directory('app')]
 build: providers
