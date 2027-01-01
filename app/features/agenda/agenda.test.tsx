@@ -202,3 +202,51 @@ test("the first draft clears the sticky agenda heading", async () => {
   if (!draft || !agenda) throw new Error("Missing agenda or draft")
   expect(draft.y - agenda.y).toBe(32)
 })
+
+// The open compose card leaves the agenda no height, where NSH doesn't keep its place.
+test("the agenda keeps its place when an earlier event goes while composing", async () => {
+  const at = (time: string) =>
+    ({ kind: "datetimeZoned", wallclock: `2026-12-08T${time}:00`, tzid: "UTC" }) as const
+  const earlier = await Caldir.createEvent({
+    calendarSlug: "personal",
+    availability: "busy",
+    summary: "Agenda earlier",
+    start: at("15:00"),
+    end: at("16:00"),
+    reminders: [],
+    attendees: [],
+  })
+  // A manual clock's waits take no real time, so wait for the reload itself.
+  let reloaded = false
+  const app = await open("../../App.tsx", {
+    ...desktop,
+    clock: { time: new Date(2026, 11, 9, 10) },
+    modules: {
+      "rencal/native": {
+        "Caldir.listEvents": async (slugs: string[], start: string, end: string) => {
+          const events = await Caldir.listEvents(slugs, start, end)
+          reloaded = !events.some((event) => event.id === earlier.id)
+          return events
+        },
+      },
+    },
+  })
+  const tomorrow = () => app.layout("id:agenda-day-2026-12-10")?.y
+  await app.waitFor("id:agenda-day-2026-12-10")
+  await app.wait(600)
+  const before = tomorrow()
+
+  await app.press("id:compose-event")
+  await app.waitFor("text:Meeting at 3pm")
+  await app.type("id:compose-input", "lunch")
+  await app.waitUntil(() => app.layout("id:agenda") === null)
+  await Caldir.deleteEvent(earlier.calendarSlug, earlier.id)
+  await app.waitUntil(() => reloaded)
+  await app.wait(100)
+  await app.keyboard.press("escape")
+  await app.keyboard.press("escape")
+  await app.waitFor("id:agenda-day-2026-12-10")
+  await app.wait(600)
+  expect(app.count("text:Agenda earlier")).toBe(0)
+  expect(tomorrow()).toBe(before)
+})

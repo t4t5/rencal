@@ -59,7 +59,7 @@ const jsonLd = JSON.stringify(softwareApplicationJsonLd)
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href={site.fontStylesheet} rel="stylesheet" />
     <script type="application/ld+json" set:html={jsonLd} />
-    <script defer data-domain={site.analyticsDomain} src={site.analyticsScript}></script>
+    <script async data-domain={site.analyticsDomain} src={site.analyticsScript}></script>
   </head>
   <body class:list={["flex flex-col", fullscreen && "lg:h-dvh"]}>
     <Header />

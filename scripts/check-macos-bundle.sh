@@ -10,6 +10,7 @@ shopt -s nullglob
 cd "$(dirname "$0")/.."
 bundle="$(realpath "${1:-app/target/macos/bundle}")"
 version="$(jq -er .version app/nsh.json)"
+min_macos="$(jq -er .macos.infoPlist.LSMinimumSystemVersion app/nsh.json)"
 readonly team=32B4PT2579 id=org.ren.rencal
 
 dmgs=("$bundle"/dmg/*.dmg)
@@ -56,6 +57,8 @@ for app in "$mount/renCal.app" "$work/update/renCal.app"; do
   plist="$app/Contents/Info.plist"
   [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == "$id" ]] || fail "Wrong bundle id in $plist"
   [[ "$(plutil -extract CFBundleShortVersionString raw "$plist")" == "$version" ]] || fail "Wrong version in $plist"
+  # Homebrew copies this into the cask's `depends_on macos:`.
+  [[ "$(plutil -extract LSMinimumSystemVersion raw "$plist")" == "$min_macos" ]] || fail "Wrong minimum macOS in $plist"
   plutil -extract CFBundleURLTypes xml1 -o - "$plist" | grep -q '<string>rencal</string>' ||
     fail "rencal:// isn't registered in $plist"
   plutil -extract CFBundleDocumentTypes xml1 -o - "$plist" | grep -q '<string>ics</string>' ||

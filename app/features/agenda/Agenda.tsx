@@ -332,12 +332,16 @@ function AgendaList() {
   let lastJump = 0
   let ghostSeen = false
 
-  const scrollToTarget = () => {
+  const scrollToActiveDate = (animated: boolean) => {
     const index = headerIndexOf(untracked(agendaRows), untracked(activeDate))
-    if (index === -1 || !target) return
+    if (index === -1) return
     // A point into the header: landing exactly on it, NSH keeps the day before's
     // header pinned over it.
-    list?.scrollToIndex({ index, animated: target.animated, viewOffset: -1 })
+    list?.scrollToIndex({ index, animated, viewOffset: -1 })
+  }
+
+  const scrollToTarget = () => {
+    if (target) scrollToActiveDate(target.animated)
   }
 
   /** Ends the jump, landing it exactly: rows measured on the way moved what it aimed for. */
@@ -379,9 +383,16 @@ function AgendaList() {
   )
 
   // New rows move what a jump aimed for; the ghost's own row is one of them.
+  let previousRows = untracked(agendaRows)
   effect(() => {
-    agendaRows()
-    scrollToTarget()
+    const rows = agendaRows()
+    const date = untracked(activeDate)
+    const shifted = headerIndexOf(rows, date) !== headerIndexOf(previousRows, date)
+    previousRows = rows
+    if (target) scrollToTarget()
+    // The compose card can leave the list no height, and then NSH doesn't keep
+    // its place when rows above it come or go.
+    else if (shifted && visible.length === 0) scrollToActiveDate(false)
   })
 
   // Group and time zone changes replace the sections: stay on the active date.
