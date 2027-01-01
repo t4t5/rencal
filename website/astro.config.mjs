@@ -76,7 +76,7 @@ export default defineConfig({
         {
           tag: "script",
           attrs: {
-            defer: true,
+            async: true,
             "data-domain": site.analyticsDomain,
             src: site.analyticsScript,
           },
