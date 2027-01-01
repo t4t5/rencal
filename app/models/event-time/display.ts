@@ -2,7 +2,6 @@ import { Temporal } from "@/platform/temporal"
 
 import { today } from "./constructors"
 import { epochDay } from "./day"
-import { getViewerTzid } from "./local-zone"
 import { dateInViewerZone, isAllDay, toViewerZonedDateTime } from "./projections"
 import type { EventTime } from "./types"
 
@@ -42,32 +41,13 @@ export function formatMonth(date: Temporal.PlainDate, style: DatePartStyle): str
   return monthFormatters[style].format(epochMilliseconds(date))
 }
 
-let timeFormatters: Partial<Record<TimeFormat, Intl.DateTimeFormat>> = {}
-let timeFormattersTzid: string | undefined
-
-function getTimeFormatter(timeFormat: TimeFormat): Intl.DateTimeFormat {
-  const tzid = getViewerTzid()
-  // Formatters bake in the timeZone, so drop the cache when the viewer's zone changes.
-  if (timeFormattersTzid !== tzid) {
-    timeFormatters = {}
-    timeFormattersTzid = tzid
-  }
-  let f = timeFormatters[timeFormat]
-  if (!f) {
-    f = new Intl.DateTimeFormat(timeFormat === "12h" ? "en-US" : "en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: timeFormat === "12h" ? "h12" : "h23",
-      timeZone: tzid,
-    })
-    timeFormatters[timeFormat] = f
-  }
-  return f
-}
-
 export function formatTime(et: EventTime, timeFormat: TimeFormat): string {
   if (isAllDay(et)) return ""
-  return getTimeFormatter(timeFormat).format(toViewerZonedDateTime(et).epochMilliseconds)
+  // NSH's Intl may not know the viewer's zone. Temporal already has the local time.
+  const { hour, minute } = toViewerZonedDateTime(et)
+  const time = formatWallclockTime(hour, minute, timeFormat)
+  // Event labels keep two-digit hours even on a 12-hour clock (09:05 AM).
+  return timeFormat === "12h" ? time.padStart(8, "0") : time
 }
 
 /**

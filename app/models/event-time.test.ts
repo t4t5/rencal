@@ -12,6 +12,7 @@ import {
   dateKeyFromEpochDay,
   epochDay,
   formatDateKey,
+  formatTime,
   isoWeekNumber,
   startOfWeek,
   computeEventDateInfo,
@@ -56,6 +57,29 @@ describe("isAllDay", () => {
     expect(isAllDay(zoned("2026-04-28T09:00:00", "Europe/Stockholm"))).toBe(false)
     expect(isAllDay(utc("2026-04-28T10:00:00Z"))).toBe(false)
     expect(isAllDay(floating("2026-04-28T09:00:00"))).toBe(false)
+  })
+})
+
+describe("formatTime", () => {
+  it("follows the viewer's zone even when NSH uses a different zone", () => {
+    const original = getViewerTzid()
+    const event = utc("2026-07-15T07:05:00Z")
+    try {
+      setViewerTzid("America/Los_Angeles")
+      expect(formatTime(event, "24h")).toBe("00:05")
+      expect(formatTime(event, "12h")).toBe("12:05 AM")
+
+      setViewerTzid("Asia/Kathmandu")
+      expect(formatTime(event, "24h")).toBe("12:50")
+      expect(formatTime(event, "12h")).toBe("12:50 PM")
+    } finally {
+      setViewerTzid(original)
+    }
+  })
+
+  it("keeps floating times at their given hour and omits all-day times", () => {
+    expect(formatTime(floating("2026-07-15T09:05:00"), "12h")).toBe("09:05 AM")
+    expect(formatTime(date("2026-07-15"), "24h")).toBe("")
   })
 })
 

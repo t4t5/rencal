@@ -1,0 +1,10 @@
+{
+  // The website imports manifest.ts without generating app/.nsh/tsconfig.json.
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true
+  }
+}
