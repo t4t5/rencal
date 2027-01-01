@@ -1,13 +1,35 @@
 # Windows x64 packages
 
-Build on x86_64 Linux with the [development dependencies](../../../README.md#contributing), rustup with stable Rust, Git, Python 3, jq, curl, tar, xz, zip, unzip and ImageMagick 7. Run these commands at the repository root.
+Build on x86_64 Linux with the [development dependencies](../../../README.md#contributing), rustup with stable Rust, Git, Python 3, jq, curl, tar, xz, zip, unzip and ImageMagick 6 or 7. Run these commands at the repository root.
 
 ```sh
 rustup target add --toolchain stable x86_64-pc-windows-gnullvm
 just package-windows
 ```
 
-Both recipes cross-compile the native NSH Windows runner, the renCal backend and the five providers from the caldir revision pinned in `flake.lock`. The providers run without a console or a separate Visual C++ runtime installation. The toolchain, caldir sources and builds are cached in `app/target/windows/`.
+The builds cross-compile the native NSH Windows runner, the renCal backend and the five providers from the caldir revision pinned in `flake.lock`. The providers run without a console or a separate Visual C++ runtime installation. The toolchain, caldir sources and builds are cached in `app/target/windows/`.
+
+## Installer
+
+For an unsigned test installer, run **NSH Windows packages** in GitHub Actions and download `unsigned-windows-x86_64`. The workflow builds on Linux, then compiles the installer and tests installation, replacement and removal on Windows.
+
+To build locally on Linux, install PowerShell 7, Wine and [Inno Setup 6](https://jrsoftware.org/inno-setup/downloads) in your Wine prefix. With Inno Setup in its default location, run this at the repository root. Adjust `ISCC_EXE` if you installed it elsewhere.
+
+```sh
+ISCC_EXE="${WINEPREFIX:-$HOME/.wine}/drive_c/Program Files (x86)/Inno Setup 6/ISCC.exe" just installer-windows
+```
+
+The installer is in `app/target/windows/bundle/windows/` and its matching update ZIP is in `app/target/windows/bundle/update/`. Run the setup executable to install for your Windows user. It creates a Start menu entry and offers a desktop shortcut. Launch renCal once to register calendar files and links. Choose **Quit renCal** in the system tray before uninstalling from **Settings → Apps → Installed apps**. Removing or replacing the app leaves calendars and preferences in place.
+
+## Signing and publishing
+
+Pushes to `main` with a new app version build Windows packages alongside Linux and macOS. Until signing is enabled, Windows builds stay in Actions. Pull requests and manual runs always produce unsigned test packages.
+
+1. Set up a public trust profile in [Microsoft Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/how-to-signing-integrations). Give the [Artifact Signing Certificate Profile Signer role](https://learn.microsoft.com/en-us/azure/artifact-signing/tutorial-assign-roles) to the release identity on that profile.
+2. Configure [GitHub OIDC for Azure](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure) for the `main` branch of `t4t5/rencal`. Restrict the federated subject to `repo:t4t5/rencal:ref:refs/heads/main`.
+3. Set the repository Actions variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `WINDOWS_SIGNING_ENDPOINT`, `WINDOWS_SIGNING_ACCOUNT` and `WINDOWS_SIGNING_PROFILE`. Use the account's regional endpoint and the account and profile names. Set `WINDOWS_SIGNING_ENABLED` to `true` last.
+
+The release job signs and timestamps renCal and the providers before making the ZIP and installer. Inno Setup signs the installer and uninstaller with the same profile. A signing or verification failure stops the release. The existing NSH update key signs the manifest that points to the Windows ZIP. The uninstaller and the Installed apps entry use NSH's expected layout so in-app updates can preserve them.
 
 ## Release ZIP
 

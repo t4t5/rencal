@@ -106,7 +106,10 @@ if grep -A1 '^name = "socket2"$' "$runner/Cargo.lock" | grep -Fq 'version = "0.6
   rustup run stable cargo update --manifest-path "$runner/Cargo.toml" -p socket2@0.6.6 --precise 0.6.7
 fi
 
-magick packaging/icons/256x256.png -define icon:auto-resize=256,128,64,48,32,16 "$app/nsh/icon.ico"
+# Ubuntu 24.04 ships ImageMagick 6, whose command is still called convert.
+imagemagick=magick
+command -v magick >/dev/null || imagemagick=convert
+"$imagemagick" packaging/icons/256x256.png -define icon:auto-resize=256,128,64,48,32,16 "$app/nsh/icon.ico"
 printf '1 ICON "%s"\n1 24 "%s"\n' "$app/nsh/icon.ico" "$PWD/packaging/windows/renCal.manifest" > "$work/app.rc"
 x86_64-w64-mingw32-windres "$work/app.rc" -o "$work/app.o"
 # The compose form uses crypto.randomUUID() for optimistic events.

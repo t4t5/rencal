@@ -180,6 +180,10 @@ package-macos:
 package-windows:
     bash app/packaging/windows/package.sh
 
+# Build a per-user Windows installer with PowerShell 7 and Inno Setup under Wine
+installer-windows: package-windows
+    pwsh -NoProfile -File app/packaging/windows/installer.ps1
+
 # Upgrade a cached Tauri rencal-bin package to the local NSH deb in a temporary pacman root
 test-upgrade previous:
     app/packaging/linux/test-upgrade.sh {{quote(previous)}}
