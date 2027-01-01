@@ -1,9 +1,9 @@
 import { Scroll, Text, View } from "nsh"
-import { Sheet } from "nsh/base"
 
 import { CloseIcon } from "@/icons"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
+import { RightSheet } from "@/ui/sheet"
 import { typography } from "@/ui/theme"
 
 import { PluginBadges } from "./PluginBadge"
@@ -21,9 +21,8 @@ export function PluginSheet(props: {
   }
 
   return (
-    <Sheet
+    <RightSheet
       open
-      side="right"
       backdropClass="bg-overlay"
       popupClass="w-[448px] max-w-full border-l border-border bg-background text-foreground"
       onOpenChange={(event) => {
@@ -54,6 +53,6 @@ export function PluginSheet(props: {
           <PluginDetails plugin={props.plugin} state={state} />
         </View>
       </Scroll>
-    </Sheet>
+    </RightSheet>
   )
 }

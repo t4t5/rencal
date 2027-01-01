@@ -2,16 +2,12 @@ import { type JSX, Text, token, View } from "nsh"
 import { titleBar } from "nsh/desktop"
 
 import { inspectable } from "@/dev/annotate/inspect"
-import { InvitesBadge } from "@/features/invites/InvitesBadge"
-import { SearchButton } from "@/features/search/SearchButton"
-import { openSettings } from "@/features/settings/window-state"
 import { CommandTooltip } from "@/features/shortcuts/CommandTooltip"
 import { formatHotkeyKey } from "@/features/shortcuts/ShortcutKeys"
 import { actionKeys, composeNewEvent } from "@/features/shortcuts/command-dispatch"
-import { SyncStatus } from "@/features/sync/SyncStatus"
 import { activeView, setCalendarView, views } from "@/features/view-switching/views"
 
-import { CheckIcon, ChevronDownIcon, PlusIcon, SettingsIcon, SidebarIcon } from "@/icons"
+import { CheckIcon, ChevronDownIcon, PlusIcon, SidebarIcon } from "@/icons"
 import { Button, buttonClass, buttonLabelClass } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { glassControl } from "@/ui/glass"
@@ -20,9 +16,12 @@ import { controlSurface, surfaceShadow, typography } from "@/ui/theme"
 
 import { formatGroupName, getGroupOptions } from "@/models/calendar-groups"
 import { today } from "@/models/event-time"
+import { isWindows } from "@/platform/os"
 import { activeGroup, navigateToDate, setActiveGroup } from "@/stores/calendar"
 import { groups } from "@/stores/settings"
 import { sidebarCollapsed, toggleSidebar } from "@/stores/sidebar"
+
+import { ToolbarActions } from "./ToolbarActions"
 
 /** A dropdown that looks like a secondary button, as the old select button did. */
 function SelectMenu(props: { label: string; children?: JSX.Element }) {
@@ -142,39 +141,37 @@ export function MainHeader() {
   return (
     <View
       ref={inspectable("Main header", "shell/MainHeader.tsx")}
-      class={cn("shrink-0 flex-row gap-2 p-(--layout-padding)", surfaceShadow("toolbar"))}
+      class={cn("shrink-0 p-(--layout-padding)", surfaceShadow("toolbar"))}
       desktop={{ windowDrag: true }}
     >
-      {/* With the sidebar hidden, this toolbar sits under the macOS traffic lights. */}
+      {/* When space is tight, wrap the actions below navigation, clear of the caption buttons. */}
       <View
-        class="flex-row gap-2 items-center"
-        style={{ paddingLeft: sidebarCollapsed() ? titleBar().left : 0 }}
+        class={cn("flex-row items-center gap-2", isWindows && "flex-wrap")}
+        style={{
+          paddingLeft: sidebarCollapsed() ? titleBar().left : 0,
+          paddingRight: titleBar().right,
+        }}
       >
-        <ToggleSidebarButton />
-        <NewEventButton />
-        <View tooltip={<CommandTooltip text="Go to Today" action="date.today" />}>
-          <Button variant="secondary" glass label="Today" onPress={() => navigateToDate(today())} />
+        <View class="flex-row gap-2 items-center">
+          <ToggleSidebarButton />
+          <NewEventButton />
+          <View tooltip={<CommandTooltip text="Go to Today" action="date.today" />}>
+            <Button
+              variant="secondary"
+              glass
+              label="Today"
+              onPress={() => navigateToDate(today())}
+            />
+          </View>
         </View>
+        <If when={!isWindows}>
+          <View class="flex-1" />
+        </If>
+        <ToolbarActions>
+          <GroupSwitcher />
+          <CalendarViewDropdown />
+        </ToolbarActions>
       </View>
-      <View class="flex-1" />
-      <View class="flex-row gap-2 items-center">
-        <SyncStatus />
-        <InvitesBadge />
-        <View tooltip={<CommandTooltip text="Settings" action="app.settings" />}>
-          <Button
-            variant="ghost"
-            size="icon"
-            glass
-            accessibilityLabel="Settings"
-            onPress={() => openSettings()}
-          >
-            <SettingsIcon />
-          </Button>
-        </View>
-      </View>
-      <GroupSwitcher />
-      <CalendarViewDropdown />
-      <SearchButton />
     </View>
   )
 }

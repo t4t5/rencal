@@ -2,6 +2,99 @@ import { expect, open, test } from "nsh/test"
 
 const desktop = { platform: "linux", width: 1400, height: 860 } as const
 
+test("window: Windows toolbar actions stay clear of the caption buttons", async () => {
+  // The headless host has no caption buttons. Model the inset reported by Windows.
+  const bar = { height: 58, left: 0, right: 138 }
+  const app = await open("../App.tsx", {
+    platform: "windows",
+    width: 1200,
+    height: 800,
+    clock: { time: new Date(2026, 10, 6, 12) },
+    reducedMotion: true,
+    modules: { "nsh/desktop": { titleBar: bar } },
+  })
+  await app.waitFor("label:Search")
+  for (const width of [1200, 768, 640, 300]) {
+    await app.setViewport(width, 800)
+    for (const label of ["Search", "More actions"]) {
+      const button = app.layout(`label:${label}`)!
+      expect(button.clipped).toBe(false)
+      expect(button.x + button.width).toBeLessThanOrEqual(width - bar.right)
+      if (width === 1200) expect(button.x).toBeLessThan(800)
+    }
+  }
+
+  await app.press("label:Search")
+  await app.waitFor("id:search-events")
+  expect(app.layout("id:search-events")!.y).toBeGreaterThanOrEqual(bar.height)
+  await app.keyboard.press("escape")
+
+  await app.waitFor("text:Team lunch")
+  await app.press("text:Team lunch")
+  await app.waitFor("label:More options")
+  expect(app.layout("label:More options")!.y).toBeGreaterThanOrEqual(bar.height)
+  await app.keyboard.press("escape")
+
+  await app.press("id:compose-event")
+  await app.waitFor("text:Meeting at 3pm")
+  const input = app.layout("id:compose-input")!
+  expect(input.x + input.width).toBeLessThanOrEqual(300 - bar.right)
+})
+
+test("window: Windows More menu opens the palette, shortcuts and Settings", async () => {
+  const app = await open("../App.tsx", {
+    platform: "windows",
+    width: 1200,
+    height: 800,
+    reducedMotion: true,
+  })
+  await app.waitFor("label:More actions")
+  expect(app.shows("label:Settings")).toBe(false)
+  await app.press("label:More actions")
+  await app.waitFor("text:Sync now")
+  await app.press("text:Command palette")
+  await app.waitFor("label:Search for a command to run")
+  await app.keyboard.press("escape")
+
+  await app.press("label:More actions")
+  await app.press("text:Keyboard shortcuts")
+  await app.waitFor("id:shortcut-date.today")
+  await app.keyboard.press("escape")
+
+  await app.setViewport(300, 800)
+  await app.press("label:More actions")
+  await app.press("text:Settings")
+  await app.waitFor("text:Time format")
+  expect(app.window("settings").state()?.focused).toBe(true)
+})
+
+test("window: Windows keeps sync errors visible until a successful sync", async () => {
+  let failing = true
+  const app = await open("../App.tsx", {
+    platform: "windows",
+    width: 1200,
+    height: 800,
+    modules: {
+      "rencal/native": {
+        "Caldir.listCalendars": () => [{ slug: "home", name: "Home", provider: "google" }],
+        "Caldir.listEvents": () => [],
+        "Caldir.listInvites": () => [],
+        "Caldir.syncPreview": () => ({
+          previews: [],
+          failures: failing ? [{ calendarSlug: "home", error: { message: "Offline" } }] : [],
+        }),
+      },
+    },
+  })
+  await app.waitFor("label:Sync")
+  const more = app.layout("label:More actions")!
+  failing = false
+  await app.press("label:More actions")
+  await app.press("text:Sync now")
+  await app.waitUntil(() => !app.shows("label:Sync"))
+  expect(app.layout("label:More actions")!.x).toBe(more.x)
+})
+
 test("runtime: reopening brings back a window hidden on close", async () => {
   const app = await open("../App.tsx", {
     ...desktop,

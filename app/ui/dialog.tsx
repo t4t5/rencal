@@ -1,6 +1,6 @@
 import { cleanup, effect, type JSX, reduceMotion, Text, View } from "nsh"
 import { Button as BaseButton, Dialog as BaseDialog } from "nsh/base"
-import { currentWindow } from "nsh/desktop"
+import { currentWindow, titleBar } from "nsh/desktop"
 
 import { CloseIcon } from "@/icons"
 import { emphasis, surfaceShadow, typography } from "@/ui/theme"
@@ -10,11 +10,12 @@ import { cn } from "./cn"
 import { DialogFocus, type FocusClaim } from "./dialog-focus"
 import { noteMainDialogOpen } from "./open-dialogs"
 
-/** A centered modal: pressing the backdrop or Escape closes it. */
+/** A modal: pressing the backdrop or Escape closes it. */
 export function Dialog(props: {
   open: boolean
   onOpenChange: (open: boolean) => void
   class?: string
+  align?: "center" | "top"
   showCloseButton?: boolean
   children?: JSX.Element
 }) {
@@ -41,10 +42,14 @@ export function Dialog(props: {
       onOpenChange={(event) => props.onOpenChange(event.open)}
       onOpen={() => claims[0]?.()?.focus()}
       animation={reduceMotion() ? "none" : "fade"}
-      style={pop.settled() ? {} : { transform: pop.motion.transform }}
+      style={{
+        ...(props.align === "top" && titleBar().right > 0 && { marginTop: titleBar().height }),
+        ...(!pop.settled() && { transform: pop.motion.transform }),
+      }}
       backdropClass="bg-overlay"
       class={cn(
         "m-auto w-[512px] max-w-full gap-4 rounded-(--radius-lg) bg-background p-6 text-foreground",
+        props.align === "top" && "mt-5 mb-auto",
         surfaceShadow("popover") ?? "border border-border shadow-lg",
         props.class,
       )}

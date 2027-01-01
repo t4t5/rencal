@@ -103,7 +103,8 @@ export function SearchPalette() {
       open={searchOpen()}
       onOpenChange={setSearchOpen}
       showCloseButton={false}
-      class="mt-5 mb-auto w-[672px] gap-0 overflow-hidden border-0 p-0"
+      align="top"
+      class="w-[672px] gap-0 overflow-hidden border-0 p-0"
     >
       <Command
         items={items()}

@@ -1,10 +1,11 @@
 import { Scroll } from "nsh"
-import { Sheet } from "nsh/base"
 
 import { annotating } from "@/dev/annotate/annotate"
 import { inspectable } from "@/dev/annotate/inspect"
 import { ComposeEventInner } from "@/features/compose/ComposeEvent"
 import { closeDraftPopover, draftPopoverOpen } from "@/features/compose/draft"
+
+import { RightSheet } from "@/ui/sheet"
 
 import { eventKey } from "@/models/cal-events"
 
@@ -19,9 +20,8 @@ export function SheetEvent() {
     return event ? [event] : []
   }
   return (
-    <Sheet
+    <RightSheet
       open={!!activeEvent() || draftPopoverOpen()}
-      side="right"
       onOpenChange={(event) => {
         // Annotate mode's presses and Escape aren't leaving.
         if (event.open || annotating()) return
@@ -42,6 +42,6 @@ export function SheetEvent() {
           {(event) => <EditEvent event={event()} onRequestSave={requestSave} />}
         </Each>
       </Scroll>
-    </Sheet>
+    </RightSheet>
   )
 }
