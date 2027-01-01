@@ -34,6 +34,7 @@ import {
   timeZoneCity,
   timeZoneOffsetLabel,
   withEventTimeZone,
+  withRangeDisplayEndDate,
   withRangeTimeZone,
   withRangeViewerZone,
   type EventTime,
@@ -282,6 +283,23 @@ describe("isSameDay", () => {
     expect(isSameDay(zoned("2026-04-28T23:00:00", tz), zoned("2026-04-29T01:00:00", tz))).toBe(
       false,
     )
+  })
+})
+
+describe("withRangeDisplayEndDate", () => {
+  const start = floating("2026-04-28T10:00:00")
+  const firstDay = Temporal.PlainDate.from("2026-04-28")
+
+  it("shortens a multi-day event to one day without changing its end time", () => {
+    const range = { start, end: floating("2026-04-29T14:00:00") }
+    const result = withRangeDisplayEndDate(range, firstDay)
+    expect(result.end.value.toString()).toBe("2026-04-28T14:00:00")
+  })
+
+  it("ignores a date that would put the end before the start", () => {
+    const overnight = { start, end: floating("2026-04-29T01:00:00") }
+    expect(withRangeDisplayEndDate(overnight, firstDay)).toBe(overnight)
+    expect(withRangeDisplayEndDate(overnight, firstDay.subtract({ days: 1 }))).toBe(overnight)
   })
 })
 

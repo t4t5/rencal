@@ -16,7 +16,6 @@ import {
   eventTzid,
   isAllDay,
   isViewerZone,
-  shouldShowDisplayEndDate,
   type EventTime,
   type EventTimeRange,
   withRangeDisplayEndDate,
@@ -27,7 +26,9 @@ import {
   withRangeViewerZone,
 } from "@/models/event-time"
 import { Temporal } from "@/platform/temporal"
+import { timeFormat } from "@/stores/settings"
 
+import { AllDayCheckbox } from "./AllDayCheckbox"
 import { DatePicker } from "./DatePicker"
 import { TimeInput } from "./TimeInput"
 import { TimeZoneSelect } from "./TimeZoneSelect"
@@ -57,6 +58,23 @@ function ZoneSwitchButton(props: { locked: boolean; readOnly?: boolean; onPress:
   )
 }
 
+/** Keep the end fields aligned, allowing extra room for AM/PM. */
+function StartColumn(props: { arrow?: boolean; children: JSX.Element }) {
+  return (
+    <View
+      class={cn(
+        "flex-row items-center justify-between",
+        timeFormat() === "12h" ? "w-[148px]" : "w-[136px]",
+      )}
+    >
+      {props.children}
+      <If when={props.arrow}>
+        <ArrowRightIcon class="mr-1.5 shrink-0" color={token("muted-foreground")} />
+      </If>
+    </View>
+  )
+}
+
 function TimeRow(props: {
   start: EventTime
   end: EventTime
@@ -68,18 +86,19 @@ function TimeRow(props: {
   const disabled = () => props.allDay || props.readOnly
   return (
     <View class={cn("flex-row items-center", props.allDay && "opacity-50")}>
-      <TimeInput
-        value={props.start}
-        prefix={
-          <ItemMedia>
-            <ClockIcon color={token("muted-foreground")} />
-          </ItemMedia>
-        }
-        disabled={disabled()}
-        accessibilityLabel="Start time"
-        onChange={props.onChangeStart}
-      />
-      <ArrowRightIcon class="mx-1" color={token("muted-foreground")} />
+      <StartColumn arrow>
+        <TimeInput
+          value={props.start}
+          prefix={
+            <ItemMedia>
+              <ClockIcon color={token("muted-foreground")} />
+            </ItemMedia>
+          }
+          disabled={disabled()}
+          accessibilityLabel="Start time"
+          onChange={props.onChangeStart}
+        />
+      </StartColumn>
       <TimeInput
         value={props.end}
         disabled={disabled()}
@@ -93,17 +112,18 @@ function TimeRow(props: {
 function DateRow(props: {
   startDate: Temporal.PlainDate
   endDate: Temporal.PlainDate
-  showEndDate: boolean
   showIcon: boolean
   readOnly?: boolean
   onChangeStart: (date: Temporal.PlainDate) => void
   onChangeEnd: (date: Temporal.PlainDate) => void
-  trailing?: JSX.Element
 }) {
   return (
-    <View class="flex-row flex-wrap items-center">
-      <View class={cn(!props.showIcon && "pl-6")}>
+    <View class="flex-row items-center">
+      <StartColumn arrow={props.showIcon}>
         <DatePicker
+          compact
+          accessibilityLabel="Start date"
+          class={cn(!props.showIcon && "ml-6")}
           date={props.startDate}
           setDate={props.onChangeStart}
           addon={
@@ -115,12 +135,18 @@ function DateRow(props: {
           }
           readOnly={props.readOnly}
         />
-      </View>
-      <If when={props.showEndDate}>
-        <ArrowRightIcon class="mx-1" color={token("muted-foreground")} />
-        <DatePicker date={props.endDate} setDate={props.onChangeEnd} readOnly={props.readOnly} />
-      </If>
-      {props.trailing}
+      </StartColumn>
+      <DatePicker
+        compact
+        accessibilityLabel="End date"
+        class={cn(
+          props.startDate.equals(props.endDate) &&
+            "opacity-70 hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100",
+        )}
+        date={props.endDate}
+        setDate={props.onChangeEnd}
+        readOnly={props.readOnly}
+      />
     </View>
   )
 }
@@ -130,6 +156,7 @@ export function DateTimeSelect(props: {
   end: EventTime
   readOnly?: boolean
   onChange: (range: DateTimeRange) => void
+  onAllDayChange: (checked: boolean) => void
 }) {
   const range = () => ({ start: props.start, end: props.end })
   const allDay = () => isAllDay(props.start)
@@ -171,18 +198,10 @@ export function DateTimeSelect(props: {
       <DateRow
         startDate={dateInEventZone(shown().start)}
         endDate={displayEndDate(shown())}
-        showEndDate={shouldShowDisplayEndDate(shown())}
         showIcon={!visibleTimeRange()}
         readOnly={inputsReadOnly()}
         onChangeStart={(date) => props.onChange(withRangeStartDate(range(), date))}
         onChangeEnd={(date) => props.onChange(withRangeDisplayEndDate(range(), date))}
-        trailing={
-          <If when={canAddTimeZone()}>
-            <Button variant="ghost" class="px-2" onPress={() => timeZoneRequested.set(true)}>
-              <Text class={cn(typography.body(), "text-muted-foreground")}>Add timezone</Text>
-            </Button>
-          </If>
-        }
       />
       <If when={showTimeZone()}>
         <View class="flex-row items-center gap-1">
@@ -202,6 +221,22 @@ export function DateTimeSelect(props: {
               readOnly={props.readOnly}
               onPress={() => unlockedTzid.set(locked() ? tzid() : null)}
             />
+          </If>
+        </View>
+      </If>
+      <If when={!props.readOnly || allDay()}>
+        <View class="flex-row items-center">
+          <StartColumn>
+            <AllDayCheckbox
+              checked={allDay()}
+              onCheckedChange={props.onAllDayChange}
+              readOnly={props.readOnly}
+            />
+          </StartColumn>
+          <If when={canAddTimeZone()}>
+            <Button variant="ghost" class="px-2" onPress={() => timeZoneRequested.set(true)}>
+              <Text class={cn(typography.body(), "text-muted-foreground")}>Add timezone</Text>
+            </Button>
           </If>
         </View>
       </If>

@@ -1,7 +1,7 @@
 import { type App, expect, open, test } from "nsh/test"
 import { Caldir, type UpdateEventInput } from "rencal/native"
 
-import { formatMonth, formatShortDate } from "@/models/event-time"
+import { formatMonth } from "@/models/event-time"
 import { Temporal } from "@/platform/temporal"
 
 const TITLE = "Datepicker lunch"
@@ -19,6 +19,7 @@ test("picks a date from another month through the month select", async () => {
   const app = await open("../App.tsx", {
     width: 1400,
     height: 900,
+    clock: { time: new Date(2026, 10, 5, 10) },
     modules: {
       "rencal/native": {
         "Caldir.updateEvent": (input: UpdateEventInput) => {
@@ -40,12 +41,12 @@ test("picks a date from another month through the month select", async () => {
   await app.waitFor("id:compose-event", { timeout: 3000 })
   await app.wait(500)
 
-  const tomorrow = Temporal.Now.plainDateISO().add({ days: 1 })
+  const tomorrow = Temporal.PlainDate.from("2026-11-06")
   // The month select keeps the shown year.
-  const target = tomorrow.with({ month: tomorrow.month > 6 ? 2 : 10, day: 15 })
+  const target = tomorrow.with({ month: 2, day: 15 })
 
   await tap(app, `text:${TITLE}`)
-  await tap(app, `text:${formatShortDate(tomorrow)}`)
+  await tap(app, "label:Start date")
   await app.waitFor(`id:date-picker-${tomorrow.toString()}`)
   await tap(app, "label:Month")
   // The month list opens over the calendar, so its row is the month's last match.
@@ -53,7 +54,7 @@ test("picks a date from another month through the month select", async () => {
   await app.waitFor(month)
   await app.press(`${month} >> nth=${app.count(month) - 1}`)
   await tap(app, `id:date-picker-${target.toString()}`)
-  await app.waitFor(`text:${formatShortDate(target)}`)
+  await app.waitUntil(() => app.count("text:Sun, 15 Feb") === 2)
   await app.waitUntil(() => app.count(`id:date-picker-${target.toString()}`) === 0)
 
   await tap(app, "label:More options")
@@ -61,7 +62,7 @@ test("picks a date from another month through the month select", async () => {
   await app.waitFor("text:DELETE")
   await app.keyboard.press("escape")
   await app.waitUntil(() => app.count("text:DELETE") === 0)
-  await app.waitFor(`text:${formatShortDate(target)}`)
+  await app.waitUntil(() => app.count("text:Sun, 15 Feb") === 2)
 
   await tap(app, "label:More options")
   await tap(app, "text:Delete event")

@@ -1,7 +1,6 @@
 import { expect, open, type OpenOptions, test } from "nsh/test"
 import { Caldir, type CreateEventInput } from "rencal/native"
 
-// Keep the default one-hour draft on one day so it has a single date picker.
 const openApp = (modules?: OpenOptions["modules"]) =>
   open("../../App.tsx", {
     width: 1400,
@@ -127,10 +126,10 @@ test("compose: Tab moves between the field and the draft card's title", async ()
   await leave(app)
 })
 
-// Compose, title, location, start and end times, date, timezone, All-day, Repeat,
+// Compose, title, location, start and end times and dates, All-day, timezone, Repeat,
 // participant, link, reminders, calendar, Busy and notes. Local calendars have no
 // Google Meet or event color control.
-const draftStops = 15
+const draftStops = 16
 
 // Past the fields there are controls (the date, the selects): Tab is the app's
 // "next event" key once one has the focus, unless the open card keeps it off.
