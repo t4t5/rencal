@@ -1,0 +1,26 @@
+/*
+ * Prose for the Markdown legal pages (privacy, terms).
+ * Global rather than Astro-scoped, to reach the rendered Markdown.
+ */
+
+.legal {
+  line-height: 1.6;
+}
+
+.legal > * {
+  margin: 0;
+}
+
+.legal > * + * {
+  margin-top: 1rem;
+}
+
+.legal h2 {
+  font-size: 1.25rem;
+  margin-top: 2.5rem;
+}
+
+.legal a {
+  color: var(--foreground);
+  text-decoration: underline;
+}

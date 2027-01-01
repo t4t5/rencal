@@ -1,0 +1,28 @@
+---
+import "../styles/index.css"
+import "../styles/legal.css"
+
+import BaseLayout from "./BaseLayout.astro"
+
+interface Props {
+  frontmatter: {
+    title: string
+    description: string
+    updated: string
+  }
+}
+
+const { title, description, updated } = Astro.props.frontmatter
+---
+
+<BaseLayout title={`renCal ${title}`} description={description}>
+  <section class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 md:px-10 pt-6">
+    <div class="flex flex-col gap-2">
+      <h1 class="text-3xl">{title}</h1>
+      <p class="text-sm text-muted opacity-70">Last updated: {updated}</p>
+    </div>
+    <div class="legal">
+      <slot />
+    </div>
+  </section>
+</BaseLayout>

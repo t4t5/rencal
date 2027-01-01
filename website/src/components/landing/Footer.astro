@@ -2,7 +2,7 @@
 import RenLogo from "./RenLogo.astro"
 ---
 
-<div class="mt-auto flex justify-between px-8 pb-6">
+<div class="mt-auto flex flex-wrap items-center justify-between gap-4 px-8 pb-6">
   <p class="text-sm text-muted opacity-70">
     Built by <a href="https://t4t5.com" class="text-foreground underline" target="_blank">T4T5</a> +
     <a
@@ -12,7 +12,11 @@ import RenLogo from "./RenLogo.astro"
     >
   </p>
 
-  <a href="https://ren.org" target="_blank">
-    <RenLogo class="opacity-50" />
-  </a>
+  <div class="flex items-center gap-5 text-sm text-muted">
+    <a href="/privacy/" class="opacity-70 hover:underline">Privacy</a>
+    <a href="/terms/" class="opacity-70 hover:underline">Terms</a>
+    <a href="https://ren.org" target="_blank">
+      <RenLogo class="opacity-50" />
+    </a>
+  </div>
 </div>
