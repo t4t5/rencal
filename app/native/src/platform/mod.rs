@@ -3,6 +3,8 @@
 
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+pub mod popover_gate;
 // Built everywhere: it looks for Omarchy's theme files at runtime.
 pub mod omarchy;
 

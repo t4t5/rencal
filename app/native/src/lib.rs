@@ -91,6 +91,7 @@ fn native(registry: &mut Registry) {
 #[native_components(linux)]
 fn components(components: &nsh_platform_linux::Components) {
     plugins::view_host::register(components);
+    platform::popover_gate::install();
 }
 
 #[cfg(target_os = "macos")]
