@@ -1,10 +1,10 @@
 import { computed, Scroll, signal, Text, View } from "nsh"
-import { Sheet } from "nsh/base"
 
 import { CloseIcon, SearchIcon } from "@/icons"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { Input } from "@/ui/input"
+import { RightSheet } from "@/ui/sheet"
 import { emphasis, typography } from "@/ui/theme"
 
 import { ShortcutKeys } from "./ShortcutKeys"
@@ -95,9 +95,8 @@ export function ShortcutsOverlay() {
   })
 
   return (
-    <Sheet
+    <RightSheet
       open={shortcutsOpen()}
-      side="right"
       onOpenChange={(event) => setShortcutsOpen(event.open)}
       onClose={() => query.set("")}
       backdropClass="bg-overlay"
@@ -165,6 +164,6 @@ export function ShortcutsOverlay() {
           </View>
         </Scroll>
       </View>
-    </Sheet>
+    </RightSheet>
   )
 }

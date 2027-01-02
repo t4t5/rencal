@@ -14,6 +14,14 @@ dev: providers
 demo: providers
     scripts/nsh-sandbox.sh run
 
+# Cross-build the Windows x64 demo from x86_64 Linux
+build-windows-demo:
+    bash app/packaging/windows/package.sh --demo
+
+# Build the Windows launch test with sample calendars and no sync providers
+build-windows-smoke:
+    bash app/packaging/windows/package.sh --smoke
+
 # Build the app bundle without packaging or signing
 [working-directory('app')]
 build: providers
@@ -170,6 +178,14 @@ package-linux:
 # Build, sign and notarize the macOS app, DMG and update archive (SKIP_NOTARIZE=1 to only sign)
 package-macos:
     app/packaging/macos/package.sh
+
+# Cross-build and verify the Windows x64 release ZIP from x86_64 Linux
+package-windows:
+    bash app/packaging/windows/package.sh
+
+# Build a per-user Windows installer with PowerShell 7 and Inno Setup under Wine
+installer-windows: package-windows
+    pwsh -NoProfile -File app/packaging/windows/installer.ps1
 
 # Upgrade a cached Tauri rencal-bin package to the local NSH deb in a temporary pacman root
 test-upgrade previous:

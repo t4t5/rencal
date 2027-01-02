@@ -1,0 +1,90 @@
+name: NSH Windows packages
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      sign:
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/actions/setup/**
+      - .github/workflows/nsh-windows.yml
+      - .github/workflows/release.yml
+      - app/packaging/windows/**
+      - app/packaging/icons/**
+      - app/native/Cargo.toml
+      - app/nsh*.json
+      - flake.lock
+      - scripts/write-update-manifests.sh
+      - justfile
+
+permissions:
+  contents: read
+
+jobs:
+  payload:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          windows: "true"
+      - run: just package-windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-payload
+          path: app/target/windows/renCal-*-windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  installer:
+    needs: payload
+    runs-on: windows-2025
+    env:
+      SIGN_RELEASE: ${{ inputs.sign || false }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-payload
+          path: app/target/windows
+      - name: Install pinned Inno Setup
+        run: |
+          $file = "$env:RUNNER_TEMP\innosetup.exe"
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe -OutFile $file
+          if ((Get-FileHash $file).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
+            throw 'Inno Setup checksum mismatch.'
+          }
+          $dir = "$env:RUNNER_TEMP\Inno"
+          $p = Start-Process $file -Wait -PassThru -ArgumentList "/CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=`"$dir`""
+          if ($p.ExitCode -ne 0) { throw "Installing Inno Setup failed ($($p.ExitCode))." }
+          "ISCC_EXE=$dir\ISCC.exe" >> $env:GITHUB_ENV
+      - name: Authenticate to Artifact Signing
+        if: inputs.sign && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Package installer and update ZIP
+        env:
+          WINDOWS_SIGNING_ENDPOINT: ${{ vars.WINDOWS_SIGNING_ENDPOINT }}
+          WINDOWS_SIGNING_ACCOUNT: ${{ vars.WINDOWS_SIGNING_ACCOUNT }}
+          WINDOWS_SIGNING_PROFILE: ${{ vars.WINDOWS_SIGNING_PROFILE }}
+        run: ./app/packaging/windows/installer.ps1 -Sign:($env:SIGN_RELEASE -eq 'true')
+      - name: Check install, upgrade and uninstall
+        run: ./app/packaging/windows/test-installer.ps1 -Signed:($env:SIGN_RELEASE -eq 'true')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.sign && 'renCal-windows-x86_64' || 'unsigned-windows-x86_64' }}
+          path: |
+            app/target/windows/bundle/windows/
+            app/target/windows/bundle/update/
+          if-no-files-found: error
+          compression-level: 0

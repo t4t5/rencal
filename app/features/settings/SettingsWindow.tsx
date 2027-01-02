@@ -6,11 +6,11 @@ import { createPluginData, PluginData } from "@/features/settings/plugins/plugin
 import { Toaster } from "@/ui/toaster"
 
 import { needsNativeDecorations } from "@/api/internal"
+import { isMacOS, isWindows } from "@/platform/os"
 
 import { NAV_ITEMS, SettingsSidebar } from "./SettingsSidebar"
 import { SETTINGS_WINDOW, setSettingsOpen, settingsOpen, settingsTab } from "./window-state"
 
-const isMacOS = platform.os === "macos"
 // GTK gives a dialog a title bar of its own; Omarchy's compositor draws one, with its close button.
 const settingsFrameless = platform.os === "linux" && !needsNativeDecorations()
 
@@ -21,10 +21,16 @@ function SettingsPanel() {
   return (
     <PluginData.Provider value={plugins}>
       <View class="flex-1 flex-row bg-background text-foreground">
-        {/* macOS draws its traffic lights over the sidebar, which keeps the title bar's height
-          clear (and draggable); the pages run to the top, with only the sidebar's edge between. */}
-        <SettingsSidebar topInset={win.titleBar().height} />
+        {/* Keep the draggable area on the side with the window controls. */}
+        <SettingsSidebar topInset={win.titleBar().right > 0 ? 0 : win.titleBar().height} />
         <View class="min-h-0 min-w-0 flex-1">
+          <If when={win.titleBar().right > 0}>
+            <View
+              class="shrink-0"
+              style={{ height: win.titleBar().height }}
+              desktop={{ windowDrag: true }}
+            />
+          </If>
           <Each of={NAV_ITEMS} key={(item) => item.tab}>
             {(item) => (
               <If when={settingsTab() === item().tab}>
@@ -51,7 +57,7 @@ export function SettingsWindow() {
       title="Settings"
       defaultSize={{ width: 800, height: 500 }}
       resizable={false}
-      titleBar={isMacOS ? { style: "hidden" } : undefined}
+      titleBar={isMacOS || isWindows ? { style: "hidden" } : undefined}
       frame={settingsFrameless ? "none" : undefined}
       open={settingsOpen()}
       onOpenChange={(event) => setSettingsOpen(event.open)}

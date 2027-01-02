@@ -20,5 +20,6 @@ Checks record eligible reminders even when notifications are disabled, so turnin
 
 - **Linux** uses `notify-send`. The [app](../../src/notifications/linux.rs) enables the [systemd user service](../notifierd/rencal-notifierd.service) on first launch if installed and disabled. The [daemon](../notifierd/src/main.rs) runs throughout the graphical session and exits on binary replacement so systemd restarts it after upgrades. Use `just install-notifierd` and `just uninstall-notifierd` for local builds, and `just notifierd-logs` for the journal.
 - **macOS** uses [UNUserNotificationCenter](../../src/notifications/macos.rs). NSH forwards clicks to renCal, which queues event links until the backend is ready. With `APPLE_SIGNING_IDENTITY` set, run `SKIP_NOTARIZE=1 just package-macos` and open `app/target/macos/bundle/macos/renCal.app`.
+- **Windows** sends [reminders](../../src/notifications/windows.rs) to NSH as native notifications. The event link doubles as the notification ID so a click can open the same occurrence even after a restart. Closing the main window leaves the release build running in the system tray. **Quit renCal** stops reminders until the next launch.
 
 `just test-notification` creates a real event in the active calendar with a reminder due in about a minute. Keep the app open unless the Linux daemon is running.

@@ -1,14 +1,13 @@
-import { Scroll } from "nsh"
 import { Sheet } from "nsh/base"
 
 import { annotating } from "@/dev/annotate/annotate"
-import { inspectable } from "@/dev/annotate/inspect"
 import { ComposeEventInner } from "@/features/compose/ComposeEvent"
 import { closeDraftPopover, draftPopoverOpen } from "@/features/compose/draft"
 
 import { eventKey } from "@/models/cal-events"
 
 import { EditEvent } from "./EditEvent"
+import { EventSheetContent } from "./EventSheetContent"
 import { activeEvent, setActiveEventKey } from "./editor-state"
 import { requestSave } from "./recurrence"
 
@@ -20,8 +19,8 @@ export function SheetEvent() {
   }
   return (
     <Sheet
-      open={!!activeEvent() || draftPopoverOpen()}
       side="right"
+      open={!!activeEvent() || draftPopoverOpen()}
       onOpenChange={(event) => {
         // Annotate mode's presses and Escape aren't leaving.
         if (event.open || annotating()) return
@@ -31,17 +30,14 @@ export function SheetEvent() {
       backdropClass="bg-overlay"
       popupClass="w-3/4 min-w-72 max-w-sm border-l border-border bg-background shadow-lg"
     >
-      <Scroll
-        ref={inspectable("Event sheet", "features/event-editor/SheetEvent.tsx", { floating: true })}
-        class="flex-1 min-h-0"
-      >
-        <If when={draftPopoverOpen()}>
+      <If when={draftPopoverOpen()}>
+        <EventSheetContent>
           <ComposeEventInner autoFocusSummary onCreated={closeDraftPopover} />
-        </If>
-        <Each of={shown()} key={eventKey}>
-          {(event) => <EditEvent event={event()} onRequestSave={requestSave} />}
-        </Each>
-      </Scroll>
+        </EventSheetContent>
+      </If>
+      <Each of={shown()} key={eventKey}>
+        {(event) => <EditEvent sheet event={event()} onRequestSave={requestSave} />}
+      </Each>
     </Sheet>
   )
 }

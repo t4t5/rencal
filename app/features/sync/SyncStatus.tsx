@@ -71,13 +71,14 @@ const hintText = (text: string | null) => (
   <Text class={cn(typography.caption(), "text-tooltip-foreground")}>{text}</Text>
 )
 
-export function SyncStatus() {
+export function SyncStatus(props: { hideWhenSynced?: boolean }) {
   const pendingCount = () =>
     pendingPreviews().reduce((sum, p) => sum + p.toPushCount + p.toPullCount, 0)
   const state = () => shown(pendingCount())
 
   return (
     <View
+      class={cn(props.hideWhenSynced && state() === "synced" && "hidden")}
       tooltip={
         <Tooltip placement="bottom" class="max-w-64">
           <If when={state() === "pending" && !autoSyncEnabled()}>

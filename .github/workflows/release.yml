@@ -35,6 +35,16 @@ jobs:
     if: needs.version.outputs.new != ''
     uses: ./.github/workflows/nsh-linux.yml
 
+  windows:
+    needs: version
+    if: needs.version.outputs.new != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/nsh-windows.yml
+    with:
+      sign: ${{ vars.WINDOWS_SIGNING_ENABLED == 'true' }}
+
   macos:
     needs: version
     if: needs.version.outputs.new != ''
@@ -61,12 +71,13 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [version, check, linux, macos]
+    needs: [version, check, linux, macos, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
       VERSION: ${{ needs.version.outputs.new }}
+      WINDOWS_SIGNED: ${{ vars.WINDOWS_SIGNING_ENABLED == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -84,16 +95,30 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          windows=()
+          if [[ "$WINDOWS_SIGNED" == true ]]; then
+            windows=("bundle/update/renCal-$VERSION-windows-x86_64.zip")
+            test -s "bundle/windows/renCal-$VERSION-windows-x86_64-setup.exe"
+            test -s "${windows[0]}"
+          fi
           scripts/write-update-manifests.sh bundle \
             "bundle/update/renCal-$VERSION-linux-x86_64.tar.gz" \
             "bundle/update/renCal-$VERSION-linux-aarch64.tar.gz" \
-            "bundle/update/renCal-$VERSION-macos-aarch64.tar.gz"
+            "bundle/update/renCal-$VERSION-macos-aarch64.tar.gz" "${windows[@]}"
+          if [[ "$WINDOWS_SIGNED" == true ]]; then
+            jq -e --arg sha "$(sha256sum "${windows[0]}" | cut -d' ' -f1)" \
+              '.platforms["windows-x86_64"].sha256 == $sha' bundle/nsh-latest.json
+          fi
       - name: Publish verified packages and both update manifests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          installer=()
+          if [[ "$WINDOWS_SIGNED" == true ]]; then
+            installer=("bundle/windows/renCal-$VERSION-windows-x86_64-setup.exe")
+          fi
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --draft \
-            bundle/{appimage,deb,rpm,dmg,update}/* bundle/{latest.json,latest.json.sig,nsh-latest.json}
+            bundle/{appimage,deb,rpm,dmg,update}/* "${installer[@]}" bundle/{latest.json,latest.json.sig,nsh-latest.json}
           gh release edit "v$VERSION" --draft=false
 
   aur:
