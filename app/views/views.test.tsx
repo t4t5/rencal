@@ -76,6 +76,31 @@ test("view: dragging an event across the month previews it, and Escape cancels",
   expect(app.count("id:drag-preview")).toBe(0)
 })
 
+test("view: the line between months steps around the 1st", async () => {
+  const app = await openView("month")
+  await app.waitUntil(() => app.count("id:month-divider-side") > 0)
+  const all = (id: string) =>
+    Array.from({ length: app.count(id) }, (_, nth) => app.layout(`${id} >> nth=${nth}`)!)
+  const topmost = (id: string) => all(id).sort((a, b) => a.y - b.y)[0]!
+
+  // November 2026 starts on the Sunday of the week at the top.
+  const above = topmost("id:month-divider-above")
+  const side = topmost("id:month-divider-side")
+  const below = topmost("id:month-divider-below")
+  const week = all("id:day")
+    .filter((day) => day.y === above.y + 1)
+    .sort((a, b) => a.x - b.x)
+  const [monday, sunday] = [week[0]!, week[6]!]
+
+  expect(above.x).toBe(sunday.x - 1)
+  expect(above.x + above.width).toBe(sunday.x + sunday.width)
+  expect(side.x).toBe(above.x)
+  expect(side.y).toBe(above.y + above.height)
+  expect(below.y).toBe(side.y + side.height)
+  expect(below.x).toBe(monday.x)
+  expect(below.x + below.width).toBe(side.x + side.width)
+})
+
 test("view: a opens the draft beside the selected month cell", async () => {
   const app = await openView("month")
   await app.waitFor("id:day")

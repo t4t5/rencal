@@ -26,6 +26,7 @@ import { Temporal } from "@/platform/temporal"
 import { activeDate, onNavigate } from "@/stores/calendar"
 import { firstDayOfWeek } from "@/stores/settings"
 
+import { MonthDivider } from "./MonthDivider"
 import { WeekRow } from "./WeekRow"
 import { centerTrack, TRACK_WEEKS, trackIndex, trackOrigin } from "./layout"
 
@@ -223,6 +224,16 @@ export function MonthView() {
               <Each of={track.slots()}>
                 {(slot) => (
                   <WeekRow index={() => track.indexOf(slot())} height={rowHeight} width={width} />
+                )}
+              </Each>
+              {/* After every row: recycled rows paint in any order, and dividers cross their edges. */}
+              <Each of={track.slots()}>
+                {(slot) => (
+                  <MonthDivider
+                    index={() => track.indexOf(slot())}
+                    height={rowHeight}
+                    width={width}
+                  />
                 )}
               </Each>
             </View>
