@@ -100,28 +100,6 @@ function Day(props: {
   )
 }
 
-/** Where a month starts in this row: a line above it, or a mark between its days. */
-function MonthBoundary(props: { column: () => number; width: () => number }) {
-  return (
-    <If when={props.column() >= 0}>
-      <View
-        class="absolute bg-foreground/28"
-        style={
-          props.column() === 0
-            ? { left: 0, right: 0, top: -1, height: 3, pointerEvents: "none" }
-            : {
-                top: 0,
-                bottom: 0,
-                width: 2,
-                left: (props.column() / 7) * props.width() - 1,
-                pointerEvents: "none",
-              }
-        }
-      />
-    </If>
-  )
-}
-
 export function WeekRow(props: { index: () => number; height: () => number; width: () => number }) {
   const days = computed(() => {
     const start = trackOrigin().add({ weeks: props.index() })
@@ -160,7 +138,6 @@ export function WeekRow(props: { index: () => number; height: () => number; widt
       .filter(isEventBar)
       .sort((a, b) => a.lane - b.lane)
       .map((bar) => bar.item.event)
-  const monthStart = () => days().findIndex((day) => day.day === 1)
 
   return (
     <View
@@ -191,7 +168,6 @@ export function WeekRow(props: { index: () => number; height: () => number; widt
           {(bar) => <SelectionBar bar={bar} width={props.width} inset={BAR_INSET} />}
         </If>
       </View>
-      <MonthBoundary column={monthStart} width={props.width} />
       <If when={showWeekNumbers()}>
         <Text
           class={cn(typography.numericalSm(), "absolute left-1 top-1 text-muted-foreground")}

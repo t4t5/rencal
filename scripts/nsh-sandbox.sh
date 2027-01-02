@@ -99,6 +99,6 @@ case "$mode" in
         ln -sfn "$HOME/.config/$name" "$dir/xdg/$name"
       fi
     done
-    exec nsh run .
+    exec "$repo/scripts/nsh-dev.sh"
     ;;
 esac
