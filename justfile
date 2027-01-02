@@ -7,9 +7,8 @@ install:
     pnpm install
 
 # Run with your calendars and hot reload
-[working-directory('app')]
 dev: providers
-    RENCAL_ANNOTATE=1 nsh run .
+    RENCAL_ANNOTATE=1 scripts/nsh-dev.sh
 
 # Run with a generated calendar for this week
 demo: providers

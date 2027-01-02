@@ -138,7 +138,7 @@
           inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.rencal ];
           packages = with pkgs; [
             clippy rustfmt rust-analyzer just python3 jq librsvg libnotify
-            libarchive desktop-file-utils
+            libarchive desktop-file-utils bubblewrap
           ];
         };
       });
