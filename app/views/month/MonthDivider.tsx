@@ -2,8 +2,8 @@ import { computed, View } from "nsh"
 
 import { trackOrigin } from "./layout"
 
-const LINE = "absolute bg-foreground/28"
-const THICKNESS = 3
+const LINE = "absolute bg-[color-mix(in_srgb,var(--foreground)_28%,var(--background))]"
+const THICKNESS = 2
 
 /**
  * The line between two months, drawn from the week a month starts in: above its
@@ -21,7 +21,6 @@ export function MonthDivider(props: {
   // Starts on the grid's own line, the last pixel of the cell before.
   const left = () => (column() === 0 ? 0 : (column() / 7) * props.width() - 1)
 
-  // The color is translucent, so the three lines meet without overlapping.
   return (
     <If when={column() < 7}>
       <View
