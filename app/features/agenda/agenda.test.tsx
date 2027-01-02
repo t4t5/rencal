@@ -3,8 +3,12 @@ import { Caldir } from "rencal/native"
 
 const desktop = { width: 1400, height: 860, platform: "linux" } as const
 
+// A fixed busy day: event-flows.test.tsx edits the same calendar around the real date.
 const opened = async () => {
-  const app = await open("../../App.tsx", desktop)
+  const app = await open("../../App.tsx", {
+    ...desktop,
+    clock: { time: new Date(2026, 10, 6, 10) },
+  })
   await app.waitFor("id:agenda")
   return app
 }
